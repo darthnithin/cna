@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { gunLots } from '../auxiliary.ts'
 import {
@@ -383,7 +384,7 @@ export function canFuelMove(s: Game, u: Unit, cp: number, previousCp = 0, source
 export function supplyProbe(s: Game, side: Side) {
   let finder: ReturnType<typeof pathfinder> | undefined
   let max = 25
-  for (const u of Object.values(s.units)) if (u.side === side) max = Math.max(max, range(u))
+  for (const u of rosterValues(s.units)) if (u.side === side) max = Math.max(max, range(u))
   const sources = new Map<Supply, Map<string, number>>()
   const coverage = new Map<string, Map<string, number>>()
   const personal = new Map<string, number>()
@@ -638,7 +639,7 @@ const scuttle = order('supply.scuttle', 'movement', 'active', '32.17', z.strictO
 }), (s, actor, data) => {
   check(!s.registers.movement.started, '§32.17 — scuttle before moving any unit')
   const targets = Object.values(s.depots).filter(d => d.side === actor && d.hex === data.hex)
-  const crew = Object.values(s.units).filter(u => u.side === actor && u.status === 'active' && u.hex === data.hex)
+  const crew = rosterValues(s.units).filter(u => u.side === actor && u.status === 'active' && u.hex === data.hex)
   check(targets.length && targets.length === Object.keys(data.rolls).length && crew.length,
     '§32.17 — a unit and one die per counter are required')
   const mod = Number(crew.reduce((n, u) => n + stacking(s, u), 0) <= 1)
@@ -722,7 +723,7 @@ export const supply: RulePack = {
     const state = s.registers.supply
     if (s.phase === 'stores' && s.logistics) {
       for (const d of Object.values(s.depots)) evaporation(s, d.side, d.stock, d.hex)
-      for (const u of Object.values(s.units)) if (u.status === 'active') evaporation(s, u.side, u.stock, u.hex)
+      for (const u of rosterValues(s.units)) if (u.status === 'active') evaporation(s, u.side, u.stock, u.hex)
       for (const m of Object.values(s.registers.breakdown.markers)) {
         const stock = { ...emptyStock(), fuel: m.fuel }
         evaporation(s, m.side, stock, m.hex)

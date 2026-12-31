@@ -1,5 +1,6 @@
 // §§3, 4.42–49. The printed O/A assignment is immutable. Current assignment,
 // physical attachment, strength and weapon holdings are properties of a game.
+import { editUnits } from '../rosters.ts'
 import cw from '../../data/oa/cw.json' with { type: 'json' }
 import it from '../../data/oa/it.json' with { type: 'json' }
 import de from '../../data/oa/de.json' with { type: 'json' }
@@ -791,7 +792,7 @@ function raider(s:Game,oa:OACounter,side:Side,at:string) {
   const setup=s.phase==='setup'
   s.registers.recon.raiders[u.id]={hidden:false,water:setup,supplied:setup,raids:[],reaction:false,replaceAt:0}
   s.registers.movement.profiles[u.id]={mobility:'standard',flak:false}
-  s.units[u.id]=u
+  editUnits(s)[u.id]=u
   return u
 }
 
@@ -839,7 +840,7 @@ export function addCounter(s:Game,key:string,at:string,override:CounterOverride=
   const equipment=s.registers.oa ??= {}
   equipment[key]={code,holdings}
   if (!toe && normal.length) equipment[key].emptyModel=normal[0].weapon
-  s.units[key]=u
+  editUnits(s)[key]=u
   f.profiles[key]=profile
   if (old) {
     for (const record of [f.guns,f.held,f.training,f.assigned,f.attached]) delete record[key]

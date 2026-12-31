@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import type { Game, Side, Unit } from '../model.ts'
 import { roll } from '../random.ts'
@@ -143,7 +144,7 @@ function shortage(s: Game, u: Unit) {
   const carried = new Map<Unit['stock'], number>()
   let publicNeed = 0
   let common = 0
-  for (const v of Object.values(s.units)) {
+  for (const v of rosterValues(s.units)) {
     if (!fed(v) || v.side !== u.side || v.hex !== u.hex ||
       freeSupply(s, v) || s.registers.rations.units[v.id]?.stores) continue
     const trucks = firstLineStock(s, v, 'stores')
@@ -220,7 +221,7 @@ function issueStores(s: Game, u: Unit, request?: StoresOrder, backups?: Backups)
 
 function distributeStores(s: Game) {
   const ledger = s.registers.rations.units
-  for (const u of Object.values(s.units)) if (fed(u) && !ledger[u.id]?.stores) issueStores(s, u)
+  for (const u of rosterValues(s.units)) if (fed(u) && !ledger[u.id]?.stores) issueStores(s, u)
 
   // §§19.12, 51.21. Attached subunits affect their physical parent only once.
   const charged = new Set<string>()
@@ -327,7 +328,7 @@ const vulnerable = (s: Game, u: Unit) =>
   (u.kind === 'infantry' || !vehicle(s, u)) && u.kind !== 'sgsu'
 
 function distributeWater(s: Game) {
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (!regular(u)) continue
     const a = account(s, u)
     if (a.water === null) {
@@ -340,7 +341,7 @@ function distributeWater(s: Game) {
 }
 
 function attrition(s: Game) {
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     const a = s.registers.rations.units[u.id]
     if (!regular(u) || !a) continue
     // R-030: only an actual issue can avert loss when attrition runs first.
@@ -436,7 +437,7 @@ export function raiderWater(s: Game, u: Unit, kind: 'bir' | 'oasis'): boolean {
 export function autoRations(s: Game, nearest: (s: Game, side: Side, at: string) => Backups) {
   if (!s.world || !s.logistics || !['stores', 'water', 'distribution'].includes(s.phase)) return
   const r = s.registers.rations
-  const units = Object.values(s.units).filter(regular)
+  const units = rosterValues(s.units).filter(regular)
   if (s.phase === 'stores') {
     const priority = (u: Unit) => guard(s, u) ? 0 : storesDue(s, u)
     for (const u of units.filter(fed).sort((a, b) => priority(a) - priority(b))) {
@@ -620,7 +621,7 @@ export const rations: RulePack = {
       check(s.registers.rations.pipes[d.hex] && !s.registers.rations.broken[d.hex], '§52.25 No intact pipeline')
       check(railAt(s, d.hex) !== 'built', '§52.25 Railroad water requires a rail hit or a raider')
       if (s.phase === 'movement') {
-        check(Object.values(s.units).some(u => u.side === actor && u.status === 'active' && u.hex === d.hex),
+        check(rosterValues(s.units).some(u => u.side === actor && u.status === 'active' && u.hex === d.hex),
           '§52.25 Requires presence in the pipeline hex')
       }
       destroyPipeline(s, d.hex)

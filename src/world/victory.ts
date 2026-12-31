@@ -1,5 +1,6 @@
 /** Objective evidence is computed from a single board snapshot. No die rolls,
  * debits to the live game or input from either commander are involved. */
+import { rosterValues } from '../rosters.ts'
 import { copyGame } from '../copy.ts'
 import coastalShips from '../../data/tables/axis-coastal-ships.json' with { type: 'json' }
 import truckChart from '../../data/tables/truck-characteristics.json' with { type: 'json' }
@@ -260,7 +261,7 @@ function lift(s: Game, from: Depot, to: string) {
   const fields = s.registers.air.bases
   const destinations = Object.values(fields).filter(b => b.side === 'axis' && b.hex === to)
   const length = airDistance(s, from.hex, to)
-  const all = Object.values(s.registers.air.planes)
+  const all = rosterValues(s.registers.air.planes)
   const carriers = all.filter(p => p.side === 'axis' && fields[p.base]?.hex === from.hex &&
     p.damage === null && p.fueled && p.refitted && !p.flight && !p.flown && !p.temporary &&
     p.available <= index(s) + 1 && s.registers.air.squadrons[p.squadron]?.role === 'support' &&

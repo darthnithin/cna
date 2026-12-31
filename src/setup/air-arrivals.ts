@@ -1,5 +1,6 @@
 /** §§34.8, 35, 43. Routine orders for both air staffs. The clock, chart
  * cells, actual local capacity and owned squadrons determine what enters. */
+import { editSquadrons, rosterValues } from '../rosters.ts'
 import type { Game, Side } from '../model.ts'
 import type { AirBase, Plane } from '../rules/air.ts'
 import { canCommission, capacity, fighter } from '../rules/air.ts'
@@ -97,7 +98,7 @@ export function airManifest(side: Side, turn: number): Arrival[] {
 
 function members(s: Game): Map<string, Plane[]> {
   const map = new Map<string, Plane[]>()
-  for (const p of Object.values(s.registers.air.planes)) {
+  for (const p of rosterValues(s.registers.air.planes)) {
     if (!map.has(p.squadron)) map.set(p.squadron, [])
     map.get(p.squadron)!.push(p)
   }
@@ -172,7 +173,7 @@ export function airWithdrawals(s: Game): void {
   if (!l.due.length || (calendar(s.turn).week !== 1 && s.turn !== 8)) return
   const a = s.registers.air
   const stock = members(s)
-  const eligible = Object.values(a.squadrons).filter(q => q.side === 'cw' && q.lostOn === null &&
+  const eligible = rosterValues(a.squadrons).filter(q => q.side === 'cw' && q.lostOn === null &&
     a.bases[q.base].side === 'cw' && (stock.get(q.id)?.length ?? 0) >= 12)
   const { selected, pending, pilotCounts } = matchWithdrawals(l.due, eligible, stock, a.pilots)
   for (const [q, o] of selected) {
@@ -181,16 +182,16 @@ export function airWithdrawals(s: Game): void {
     stock.delete(q.id)
     l.withdrawn.push({ ...o, removed: s.turn, squadron: q.id, planes, pilots: pilotCounts.get(q.id) ?? 0 })
     // Virtual groups have no physical counter to retain.
-    if (!s.units[q.id]) delete a.squadrons[q.id]
+    if (!s.units[q.id]) delete editSquadrons(s)[q.id]
   }
   l.due = pending
-  const mobile = Object.values(a.squadrons).filter(q => q.side === 'cw' && q.lostOn === null && s.units[q.id]?.status === 'active')
-  const onMap = Object.values(a.planes).filter(p => p.side === 'cw' && a.bases[p.base].region === 'map').length
+  const mobile = rosterValues(a.squadrons).filter(q => q.side === 'cw' && q.lostOn === null && s.units[q.id]?.status === 'active')
+  const onMap = rosterValues(a.planes).filter(p => p.side === 'cw' && a.bases[p.base].region === 'map').length
   let excess = mobile.length - Math.ceil(onMap / 12) - 2
   for (const q of mobile) if (excess > 0 && !stock.get(q.id)?.length &&
     (selected.has(q) || !pilotCounts.has(q.id))) {
     s.units[q.id].status = 'withdrawn'
-    delete a.squadrons[q.id]
+    delete editSquadrons(s)[q.id]
     excess--
   }
 }
@@ -202,7 +203,7 @@ function relocate(s: Game) {
   const a = s.registers.air
   if (!a.bases.ethiopia) return
   const moved = new Set<string>(), stayed = new Set<string>()
-  for (const p of Object.values(a.planes)) if (p.side === 'cw') {
+  for (const p of rosterValues(a.planes)) if (p.side === 'cw') {
     if (p.base === 'ethiopia' && !p.flight) moved.add(p.squadron)
     else stayed.add(p.squadron)
   }
@@ -220,11 +221,11 @@ function openBases(s: Game) {
   const a = s.registers.air
   if (s.turn >= 35) for (const key of ['crete', 'ethiopia']) a.bases[key] ??= fixedBase(key)
   if (s.turn < 35) return
-  const german = Object.values(a.planes).filter(p => p.side === 'axis' && !p.temporary && medBomber(p.model))
+  const german = rosterValues(a.planes).filter(p => p.side === 'axis' && !p.temporary && medBomber(p.model))
   let need = Math.ceil(german.length / 2) - german.filter(p => a.bases[p.base].region === 'crete').length
   if (need <= 0) return
   const groups = members(s)
-  for (const q of Object.values(a.squadrons)) {
+  for (const q of rosterValues(a.squadrons)) {
     if (need <= 0) break
     if (!['sicily', 'italy'].includes(a.bases[q.base].region) || s.units[q.id] || q.nation !== 'german') continue
     const planes = groups.get(q.id)
@@ -252,7 +253,7 @@ function westernBasin(s: Game) {
       if (same) continue
       issue(s, 'air.base', 'axis', { id, hex: b.hex, kind: 'basin', region: 'tripoli', maximum: 3 })
     }
-    if (Object.values(a.squadrons).filter(q => q.base === id && q.lostOn === null).length < a.bases[id].level) break
+    if (rosterValues(a.squadrons).filter(q => q.base === id && q.lostOn === null).length < a.bases[id].level) break
   }
 }
 
@@ -275,7 +276,7 @@ function receiving(s: Game, l: AirSchedule) {
   const local = new Map<string, Squadron[]>()
   for (const b of sites) local.set(b.id, [])
   let physical = 0
-  for (const q of Object.values(a.squadrons)) {
+  for (const q of rosterValues(a.squadrons)) {
     if (q.lostOn !== null) {
       // A fresh serial number cannot release a recently lost counter early.
       if (q.side === 'cw' && s.units[q.id] && index(s) + 1 < q.lostOn + 3) physical++
@@ -284,7 +285,7 @@ function receiving(s: Game, l: AirSchedule) {
     local.get(q.base)!.push(q)
     if (q.side === 'cw' && s.units[q.id]?.status === 'active') physical++
   }
-  let onMap = Object.values(a.planes).filter(p => p.side === 'cw' && a.bases[p.base].region === 'map').length
+  let onMap = rosterValues(a.planes).filter(p => p.side === 'cw' && a.bases[p.base].region === 'map').length
   const month = monthly(s.turn)
   if (month !== l.maltaMonth) { l.maltaMonth = month; l.maltaCount = 0 }
   const allotment = Math.floor(schedule('cw').filter(r => monthly(r.game_turns.from) === month)
@@ -404,7 +405,7 @@ function pilots(s: Game, l: AirSchedule) {
   const existing = new Map<string, number>()
   const key = (p: { squadron: string, model: string }) => p.squadron + '/' + p.model
   for (const p of Object.values(a.pilots)) existing.set(key(p), (existing.get(key(p)) ?? 0) + 1)
-  const fighters = Object.values(a.planes).filter(p => fighter(p) && !p.temporary && p.damage === null &&
+  const fighters = rosterValues(a.planes).filter(p => fighter(p) && !p.temporary && p.damage === null &&
     a.squadrons[p.squadron].lostOn === null && a.squadrons[p.squadron].nation === p.nation)
   const rank = (p: Plane) => Number(!p.reserve) * 1000 + Number(p.refitted) * 100 + p.maneuver + p.tacAir
   fighters.sort((x, y) => rank(y) - rank(x))

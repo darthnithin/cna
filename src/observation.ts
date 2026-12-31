@@ -2,6 +2,7 @@
  * The agent boundary, §§3.6, 4.25. Build from explicit grants. Never send the
  * Game, the random stream, or an unfiltered world or register to a commander.
  */
+import { rosterValues } from './rosters.ts'
 import { copyView } from './copy.ts'
 import { other, type Game, type Side, type Unit } from './model.ts'
 import { check } from './rules.ts'
@@ -47,7 +48,7 @@ function opposingMap(s: Game, actor: Side) {
   const convoys: string[] = []
   const guards: string[] = []
   const abandoned: string[] = []
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     const { id, hex, kind, side, stacking } = u
     if (side === actor || !onMap(hex) || isReplacement(s, u)) continue
     if (transport.abandoned[id]) {
@@ -111,7 +112,7 @@ function movementView(s: Game, actor: Side, owns: (id: string) => boolean) {
   if (active && s.phase === 'movement') {
     const index = boardIndex(s)
     const embarked = atSea(s)
-    for (const u of Object.values(s.units)) {
+    for (const u of rosterValues(s.units)) {
       if (u.side !== actor || u.status !== 'active' || u.kind === 'raider' || !onMap(u.hex) || u.hex in contact) continue
       if (m.transit[u.id] || embarked.has(u.id) || s.registers.recon.escort?.sas === u.id) continue
       contact[u.hex] = index.zocs(u.hex, other(actor)).map(z => z.hex)
@@ -284,10 +285,10 @@ function visibleFlights(s: Game, actor: Side) {
   type Contact = { target: string, night: boolean, classes: string[], raids: string[] }
   const contacts = new Map<string, Contact>()
   if (!s.air || !['airDeployment', 'airCombat', 'suppression', 'flak', 'airMission', 'airReturn'].includes(s.phase)) return []
-  const defended = new Set(Object.values(s.units).filter(u => u.side === actor && u.status === 'active' &&
+  const defended = new Set(rosterValues(s.units).filter(u => u.side === actor && u.status === 'active' &&
     (u.kind === 'sgsu' || counterBlocks(s, u).some(b => b.antiAir > 0 && b.points > 0))).map(u => u.hex))
   const patrols = new Set<string>()
-  const planes = Object.values(air.planes)
+  const planes = rosterValues(air.planes)
   for (const p of planes) {
     const f = p.flight
     if (p.side === actor && f?.status === 'flying' && f.theater === 'support' && cap(p)) {
@@ -324,7 +325,7 @@ function visibleFlights(s: Game, actor: Side) {
 function airCombatView(s: Game, actor: Side, owns: (id: string) => boolean) {
   const { air, aircombat } = s.registers
   const orders = s.world?.aircombat
-  const flights = new Set(Object.values(air.planes).filter(p => p.side === actor).map(p => p.flight?.id))
+  const flights = new Set(rosterValues(air.planes).filter(p => p.side === actor).map(p => p.flight?.id))
   const ownFlight = (id: string) => flights.has(id)
   return {
     patrol: select(orders?.patrol ?? {}, ownFlight), intercept: select(orders?.intercept ?? {}, ownFlight),

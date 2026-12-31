@@ -2,6 +2,7 @@
  * Land combat, §§10.3–15 and 17.2. A target is a battalion for barrage and a
  * non-phasing hex for assault. The full registers remain private to the engine.
  */
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, supplies, type Game, type Side, type Unit } from '../model.ts'
 import { check, count, die, hex, id, order, positive, unit, type RulePack } from '../rules.ts'
@@ -134,7 +135,7 @@ function fresh(profiles: Combat['profiles'] = {}, penalized: string[] = []): Com
 const book = (s: Game) => s.registers.combat
 const unique = <T>(list: T[]) => [...new Set(list)]
 const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((n, x) => n + f(x), 0)
-const stack = (s: Game, at: string, side: Side) => Object.values(s.units).filter(
+const stack = (s: Game, at: string, side: Side) => rosterValues(s.units).filter(
   u => u.status === 'active' && u.hex === at && u.side === side && u.kind !== 'raider' && u.id !== s.registers.recon.escort?.sas)
 const fields = (s: Game, at: string, side: Side) =>
   book(s).forces.filter(f => f.target === at && f.side === side && s.units[f.unit].status === 'active' && f.anti + f.close + f.guns)
@@ -435,7 +436,7 @@ function applyBarrages(s: Game) {
       if (t.facility === 'air' || t.facility === 'boat') {
         for (const base of Object.values(s.registers.air.bases)) {
           if (base.hex !== p.at || ['basin', 'alighting'].includes(base.kind) !== (t.facility === 'boat')) continue
-          const parked = Object.values(s.registers.air.planes).filter(plane => plane.base === base.id && grounded(plane))
+          const parked = rosterValues(s.registers.air.planes).filter(plane => plane.base === base.id && grounded(plane))
           for (const plane of parked.slice(0, Math.floor(parked.length * hit.loss / 10))) destroyPlane(s, plane)
         }
       }
@@ -551,7 +552,7 @@ function reservation(s: Game, actor: Side, participants: { unit: string }[]): Ga
   const b = book(s), r = s.registers
   const units = { ...s.units }, rations = { ...r.rations.units }
   const origins = new Set(participants.map(f => s.units[f.unit]?.hex))
-  for (const u of Object.values(s.units)) if (u.side === actor && origins.has(u.hex)) {
+  for (const u of rosterValues(s.units)) if (u.side === actor && origins.has(u.hex)) {
     units[u.id] = { ...u, stock: { ...u.stock } }
     if (rations[u.id]) rations[u.id] = { ...rations[u.id] }
   }

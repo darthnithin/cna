@@ -1,5 +1,6 @@
 /** §§33–46. Aircraft move through assignment, flight, recovery and maintenance.
  * The play layer derives terrain, routes, distances and dice for these private events. */
+import { editUnits, editPlanes, editSquadrons, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import availability from '../../data/tables/axis-malta-availability.json' with {type:'json'}
 import refitChart from '../../data/tables/aircraft-refit.json' with {type:'json'}
@@ -95,8 +96,8 @@ declare module '../model.ts' {
 }
 
 const state = (s: Game) => s.registers.air
-const planes = (s: Game) => Object.values(state(s).planes)
-const units = (s: Game) => Object.values(state(s).squadrons)
+const planes = (s: Game) => rosterValues(state(s).planes)
+const units = (s: Game) => rosterValues(state(s).squadrons)
 const fields = (s: Game) => Object.values(state(s).bases)
 const water = (kind: AirBase['kind']) => kind === 'basin' || kind === 'alighting'
 const mediterranean = (b: AirBase) => ['italy', 'sicily', 'crete'].includes(b.region)
@@ -249,12 +250,12 @@ const setup = [
           check(side === 'cw' ? atCWCenter(b) : b.region === 'tripoli', '§34.82 Arrive in Alexandria/Cairo or Tripoli/Tunisia')
           check(canCommission(s,d.nation,d.usa), '§34.82 SGSU counter or on-map aircraft limit reached')
         }
-        if (!s.units[d.id] || prior) s.units[d.id] = makeUnit(side, {id: d.id, kind: 'sgsu', hex: b.hex, cpa: d.usa ? 30 : d.nation === 'italian' ? 20 : 25, toe: 1, stacking: 0, motorized: true, italian: d.nation === 'italian'})
+        if (!s.units[d.id] || prior) editUnits(s)[d.id] = makeUnit(side, {id: d.id, kind: 'sgsu', hex: b.hex, cpa: d.usa ? 30 : d.nation === 'italian' ? 20 : 25, toe: 1, stacking: 0, motorized: true, italian: d.nation === 'italian'})
         const u = unit(s, d.id, side)
         check(u.kind === 'sgsu' && u.hex === b.hex, '§35.11 SGSU unit and base must match')
         if (prior) delete s.registers.rations.units[d.id]
       } else check(!s.units[d.id], '§35.11 Virtual squadron ID conflicts with a ground counter')
-      state(s).squadrons[d.id] = { ...d, side, role: 'support', lostOn: null }
+      editSquadrons(s)[d.id] = { ...d, side, role: 'support', lostOn: null }
     }, airGame),
   order('air.add', ['setup', 'arrivals'], 'both', '34,35,59.32',
     z.strictObject({ ids: list, squadron: id, kind: type, model: id, range: positive, nation: nation.optional(),
@@ -289,7 +290,7 @@ const setup = [
         if (active >= ready) p.reserve = true
         if (!p.reserve) active++
         assigned.push(p)
-        state(s).planes[key] = p
+        editPlanes(s)[key] = p
       }
     }, airGame),
   order('air.pilot', ['setup', 'arrivals', 'reorganization'], 'both', '34.83,40.1',
@@ -324,7 +325,7 @@ function capturePlane(s: Game, p: Plane) {
   state(s).captured[p.id] = { plane: p, by: p.side === 'cw' ? 'axis' : 'cw', after: ord(s) + 3 }
   p.flight = null
   p.pilot = 0
-  delete state(s).planes[p.id]
+  delete editPlanes(s)[p.id]
 }
 function takeField(s: Game, b: AirBase, side: Side) {
   for (const p of planes(s)) if (p.base === b.id && p.side !== side && grounded(p)) capturePlane(s, p)
@@ -425,7 +426,7 @@ const management = [
         accepts(s, q, p)
         p.side = side
         p.squadron = q.id
-        state(s).planes[p.id] = p
+        editPlanes(s)[p.id] = p
       }
       delete state(s).captured[d.plane]
     }, airGame),
@@ -471,7 +472,7 @@ const malta = [
           let key: string
           do { key = 'Malta-' + ++sequence } while (Object.hasOwn(a.planes, key))
           const p = group[i % group.length]
-          a.planes[key] = { ...p, id: key, available: 0, temporary: true, fueled: true, refitted: true,
+          editPlanes(s)[key] = { ...p, id: key, available: 0, temporary: true, fueled: true, refitted: true,
             reserve: false, armed: true, loaded: ordnance(p), tankReady: !!p.extendedRange, pilot: 0, flight: null, flown: false }
         }
       }
@@ -529,7 +530,7 @@ function reconcileRaid(s: Game) {
   }
   for (const p of planes(s)) if (p.temporary) {
     confirmKill(s, p)
-    delete a.planes[p.id]
+    delete editPlanes(s)[p.id]
   }
 }
 
@@ -948,7 +949,7 @@ export function destroyPlane(s: Game, p: Plane) {
   confirmKill(s, p)
   discardCargo(s, p)
   if (p.flight) p.flight.status = 'aborted'
-  delete state(s).planes[p.id]
+  delete editPlanes(s)[p.id]
 }
 export function strafePlane(s: Game, p: Plane) {
   check(grounded(p), '§40.63 Select a grounded plane')

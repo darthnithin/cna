@@ -1,5 +1,6 @@
 /** Formation links, training and replacements. The authoritative play pack
  * derives counter data, production, supplies and itineraries before dispatch. */
+import { editUnits, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import type { AuxiliaryGuns } from '../auxiliary.ts'
 import { emptyStock, other, type Game, type Moment, type Side, type Stage, type Unit } from '../model.ts'
@@ -437,7 +438,7 @@ export function settleAssignments(s: Game) {
   }
   if (s.phase !== 'reorganization') return
   if (s.stage === 1 && [19,71,92].includes(s.turn)) {
-    for (const p of Object.values(s.units)) {
+    for (const p of rosterValues(s.units)) {
       if (p.side !== 'cw' || p.status !== 'active') continue
       const row = chart(s,p)
       if (!row || row.turns?.from !== s.turn) continue
@@ -513,7 +514,7 @@ function reconcile(s: Game) {
     const u = s.units[key], parent = s.units[f.attached[key]]
     if (u?.status !== 'active' || parent?.status !== 'active' || u.hex !== parent.hex) unlink(f,key)
   }
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.status !== 'eliminated' && u.status !== 'captured') continue
     if (f.guns[u.id]) loseGuns(s,u,f.guns[u.id].quantity)
     if (u.status === 'eliminated' && s.scenario !== 'last-chance' && !f.forfeited.includes(u.id) &&
@@ -875,7 +876,7 @@ const planning = [
       f.held[u.id] = 'australian'
     } else check(cairo(u.hex), '§20.14 Commonwealth reinforcements arrive at Cairo')
     f.newcomers.push(u.id)
-    s.units[u.id] = u
+    editUnits(s)[u.id] = u
   }, production),
   order('forces.unplan', ['setup','convoySchedule'], 'both', '20.6–7', z.strictObject({ lot: id }), (s, actor, d) => {
     const l = lot(s,d.lot,actor)
@@ -1129,7 +1130,7 @@ const replacements = [
     const dest = assignTarget(s,l.target,actor)
     check(d.to !== l.hex && l.cp + d.cp <= effectiveCPA(dest) && d.sandCp <= d.cp, '§20.42 Invalid delivery or movement over CPA')
     const sourceHex = d.offmap && d.origin ? d.origin : l.hex
-    if (d.enemyZoc) check(Object.values(s.units).some(u => u.side === actor && u.status === 'active' && u.hex === d.to),
+    if (d.enemyZoc) check(rosterValues(s.units).some(u => u.side === actor && u.status === 'active' && u.hex === d.to),
       '§20.42 Cannot enter an unsupported enemy ZOC')
     if (s.logistics && !l.storesPaid) {
       drawAt(s,actor,sourceHex,'stores',4 * l.quantity,d.source)
@@ -1226,7 +1227,7 @@ const withdrawals = [
         toe: u.toe, maxToe: u.maxToe, out: date(s), returned: null })
     } else {
       if (d.reason === 'byType' && !enough) {
-        check(!Object.values(s.units).some(c => c.side === 'cw' && c.status === 'active' && c.kind === u.kind &&
+        check(!rosterValues(s.units).some(c => c.side === 'cw' && c.status === 'active' && c.kind === u.kind &&
           level(s,c) === level(s,u) && c.toe * u.maxToe > u.toe * c.maxToe), '§20.82 Choose the strongest remaining unit of this type')
       }
       if (!atBase(u) || !enough) {
@@ -1253,7 +1254,7 @@ const withdrawals = [
 
 function holdRefits(s: Game) {
   const f = book(s)
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.side !== 'cw' || !atBase(u) || ['hq','truck','sgsu','recovery'].includes(u.kind)) continue
     f.held[u.id] = info(s,u)?.seventhArmored ? u.kind === 'armor' ? 'tank' : 'other' : 'regular'
   }

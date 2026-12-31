@@ -1,3 +1,4 @@
+import { editUnits } from './rosters.ts'
 import { z } from 'zod'
 import { emptyStock, unitKinds, type Game, type Side, type Unit } from './model.ts'
 import { check, count, hex, id, order, positive, unit, type RulePack } from './rules.ts'
@@ -72,7 +73,7 @@ export const units: RulePack = {
     order('unit.add', 'setup', 'both', '3, 4, 8.86, 59', unitSchema, (s, actor, spec) => {
       check(spec.kind !== 'raider', '§27 Use recon.form to create a raiding party')
       check(!Object.hasOwn(s.units, spec.id), 'Unit already registered')
-      s.units[spec.id] = makeUnit(actor, spec)
+      editUnits(s)[spec.id] = makeUnit(actor, spec)
     }),
     order('reserve.designate', 'reserve', 'active', '18.1', selection, (s, actor, data) => {
       for (const key of data.units) {

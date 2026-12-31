@@ -1,3 +1,4 @@
+import { indexRosters } from './rosters.ts'
 import { copyGame } from './copy.ts'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
@@ -98,7 +99,11 @@ export class Match {
   }
   // Every reader gets the last committed position, even between validate
   // and submit. A read can materialize it without discarding the candidate.
-  get #current(): Game { return this.#state ??= this.#restore() }
+  get #current(): Game {
+    const s = this.#state ??= this.#restore()
+    indexRosters(s)
+    return s
+  }
   get actor() { return this.#prepared?.action.actor ?? nextPlayer(this.#current) }
   get phase() { return this.#prepared?.before.phase ?? this.#current.phase }
   get length() { return this.#history.length }

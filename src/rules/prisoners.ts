@@ -1,3 +1,4 @@
+import { editUnits } from '../rosters.ts'
 import { z } from 'zod'
 import { gunLots } from '../auxiliary.ts'
 import { emptyStock, other, phases, sides, supplies, type Game, type Side, type Stock, type Unit } from '../model.ts'
@@ -465,7 +466,7 @@ function newGuard(s: Game, side: Side, key: string, at: string, origin?: Unit) {
     lose(origin, 1)
   }
   state(s).guards[key] = { origin: origin?.id ?? null }
-  s.units[key] = g
+  editUnits(s)[key] = g
   // A new counter for infantry already here has not entered the hex.
   if (origin) for (const p of parties(s)) if (p.state === 'escaped' && p.hex === at &&
     p.present.includes(origin.id)) p.present.push(key)
@@ -525,7 +526,7 @@ const guardOrders = [
     delete s.registers.movement.progress[g.id]
     delete s.registers.combat.profiles[g.id]
     delete state(s).guards[d.guard]
-    delete s.units[d.guard]
+    delete editUnits(s)[d.guard]
   }, (s, actor) => Object.keys(state(s).guards).some(key => s.units[key]?.side === actor)),
 ]
 

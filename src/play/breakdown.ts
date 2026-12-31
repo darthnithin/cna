@@ -1,5 +1,6 @@
 // Agent commands contain choices only. The rule layer accounts for the
 // supplies, damaged vehicles, service crews and resulting replacement lots.
+import { editUnits } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Side, type Unit } from '../model.ts'
 import { pair, roll } from '../random.ts'
@@ -22,7 +23,7 @@ function addCrews(s: Game, owner: Side, at: string) {
   for (const key of owner === 'cw' ? ['cw:A', 'cw:B', 'cw:C'] : ['de:M']) {
     const id = 'recovery:' + key
     if (s.units[id]) continue
-    const u = s.units[id] = makeUnit(owner, { id, kind: 'recovery', hex: at, toe: 1, stacking: 0, cpa: 25 })
+    const u = editUnits(s)[id] = makeUnit(owner, { id, kind: 'recovery', hex: at, toe: 1, stacking: 0, cpa: 25 })
     if (s.logistics) u.stock.fuel = tankCapacity(s, u)
   }
 }

@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, supplies, type Game, type Phase, type Side, type Unit } from '../model.ts'
 import { check, count, die, hex, id, order, positive, side, unit, type RulePack } from '../rules.ts'
@@ -148,7 +149,7 @@ const unique = (items: string[]) => new Set(items).size === items.length
 const active = (p: Plane) => !p.damage && (p.flight?.status === 'flying' || p.flight?.status === 'complete')
 export function onSortie(s: Game): Plane[] {
   if (s.phase !== 'airReturn') return flying(s)
-  return Object.values(s.registers.air.planes).filter(p => active(p) && p.flight!.theater === 'support' && !p.flight!.oneWay)
+  return rosterValues(s.registers.air.planes).filter(p => active(p) && p.flight!.theater === 'support' && !p.flight!.oneWay)
 }
 export const cap = (p: Plane) => ['capO', 'capD', 'scramble'].includes(p.flight!.mission)
 const offensive = (p: Plane) => cap(p) && p.flight!.mission !== 'capD'
@@ -912,7 +913,7 @@ function completeStrike(s: Game, actor: Side, d: Strike) {
     case 'airfield': case 'grounded': {
       const base = d.target && s.registers.air.bases[d.target]
       check(base && base.side !== actor && base.hex === at && !['italy', 'sicily', 'crete'].includes(base.region), '§41.36 Select a hostile target field')
-      const planes = prioritized(Object.values(s.registers.air.planes).filter(p => p.base === base.id && grounded(p)), d.priority)
+      const planes = prioritized(rosterValues(s.registers.air.planes).filter(p => p.base === base.id && grounded(p)), d.priority)
       if (objective === 'grounded') {
         check(base.region !== 'tripoli', '§41.84 Bomb rather than strafe the Tripoli boxes')
         for (const p of planes.slice(0, strafed)) strafePlane(s, p)

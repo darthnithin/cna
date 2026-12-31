@@ -1,5 +1,6 @@
 /** Command decisions for §§16 and 27. Routes, target eligibility, losses and
  * restricted disclosures are derived here from the active map and counters. */
+import { rosterValues } from '../rosters.ts'
 import { copyGame } from '../copy.ts'
 import { z } from 'zod'
 import { other, supplies, type Game, type Side, type Unit } from '../model.ts'
@@ -266,7 +267,7 @@ const objective = z.discriminatedUnion('kind', [
 
 function casualties(s: Game, side: Side, h: string, percent: number, sas = false, priority: string[] = []) {
   const air = s.registers.air
-  const planes = Object.values(air.planes).filter(p => p.side !== side && grounded(p) &&
+  const planes = rosterValues(air.planes).filter(p => p.side !== side && grounded(p) &&
     air.bases[p.base]?.hex === h && (sas || p.kind !== 'boat'))
   check(planes.length, '§27.54 No eligible aircraft on the ground')
   const rank = new Map(priority.map((key, i) => [key, i]))

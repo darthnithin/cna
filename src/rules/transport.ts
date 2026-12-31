@@ -1,3 +1,4 @@
+import { editUnits, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import {
   emptyStock, organization, phases, supplies, type Depot, type Game, type Side, type Stock, type Supply, type Unit,
@@ -108,7 +109,7 @@ export function addTrucks(s: Game, side: Side, key: string, location: string, ty
   const u = makeUnit(side, { id: key, kind: 'truck', hex: location, toe: quantity,
     cpa: extended(type), fuelRate: 1, stacking: roadSpace(quantity), italian: side === 'axis' && origin === 'italian' })
   check(u.id === key && u.hex === location, 'Use trimmed truck ID and location')
-  s.units[key] = u
+  editUnits(s)[key] = u
   s.registers.transport.trucks[key] = newTruck(type, origin)
 }
 export function truckOrigin(s: Game, u: Unit): Origin {
@@ -462,7 +463,7 @@ export function truckLoss(s: Game, u: Unit, quantity: number, at: string, destro
     points -= Math.ceil(cargo[r] / cap)
   }
   if (!destroyed && hasCargo({ cargo })) {
-    const eligible = Object.values(s.units).filter(v =>
+    const eligible = rosterValues(s.units).filter(v =>
       v.status === 'active' && v.side === u.side && v.kind === 'truck' && v.hex === at).map(v => v.id)
     const remaining = { ...t.remaining }
     for (const r of supplies) if (cargo[r]) remaining[r] ??= Math.max(0, u.cpa - u.cp)
@@ -574,7 +575,7 @@ function price(s: Game, u: Unit, steps: Route, engineer: boolean, rolls: number[
   let cp = 0, bp = 0, sandCp = 0, losses = 0, n = 0
   for (const step of steps) {
     check(!inBox(from) && !inBox(step.to) && !/^Transit /.test(step.to), '§8.83 Use off-map transit for the western boxes')
-    const here = Object.values(s.units).filter(v => v.status === 'active' && v.hex === step.to && v.kind !== 'raider' && !moving.includes(v))
+    const here = rosterValues(s.units).filter(v => v.status === 'active' && v.hex === step.to && v.kind !== 'raider' && !moving.includes(v))
     check(here.every(v => v.side === u.side), '§8.13 Enemy occupies convoy route')
     checkStack(s, step, here, moving, false)
     const c = cost(s, rated, from, step, undefined, engineer)
@@ -656,7 +657,7 @@ const split = order('transport.split', ['reorganization', 'trucks'], 'both', '8.
     '§59.66 Keep sufficient motorization points with initial loads')
   checkCapacity(t, u.toe)
   checkCapacity(detached, v.toe)
-  s.units[v.id] = v
+  editUnits(s)[v.id] = v
   s.registers.transport.trucks[v.id] = detached
   const tracks = s.registers.transport.routes
   if (tracks[u.id]) tracks[v.id] = tracks[u.id]
@@ -704,7 +705,7 @@ const recover = order('transport.recover', 'movement', 'active', '53.32', z.stri
   check(u && u.status === 'eliminated' && amount && generalEngineer(s, engineer) &&
     u.hex !== engineer.hex && (distance(u.hex, engineer.hex) ?? 1) === 1 && terrainAt(s, engineer.hex) !== 'marsh',
     '§53.32 Requires adjacent engineers and abandoned equipment')
-  check(s.world || !Object.values(s.units).some(v => isCombat(v) && v.side !== actor &&
+  check(s.world || !rosterValues(s.units).some(v => isCombat(v) && v.side !== actor &&
     [engineer.hex, u.hex].some(h => (distance(h, v.hex) ?? 2) <= 1)), '§53.32 Enemy blocks recovery')
   spend(engineer, 10)
   u.toe = amount
@@ -873,7 +874,7 @@ const motor = order('transport.motor', ['movement', 'trucks', 'reaction'], 'both
       const ids = new Set(movers.map(u => u.id))
       trigger.adjacent = trigger.adjacent.filter(id => !ids.has(id))
       trigger.ground = trigger.ground.filter(id => !ids.has(id))
-      if (!Object.values(s.units).some(u => u.status === 'active' && u.hex === d.hex && u.kind !== 'raider'))
+      if (!rosterValues(s.units).some(u => u.status === 'active' && u.hex === d.hex && u.kind !== 'raider'))
         satisfy(s, d.hex, 'vacated')
     }
     if (s.depots[d.id]) {
@@ -906,7 +907,7 @@ const airlift = order('transport.airlift', ['reorganization', 'airMission'], 'bo
         hq && hq.kind === 'hq' && hq.hex === data.to && (s.world || hq.stacking >= 2),
         '§32.37 Requires legal sites, five clear hexes, a brigade/division HQ, and unused weekly airlift')
       check([d.hex, data.to].every(h => !['rain', 'sand'].includes(weatherAt(s, h))), '§29 Storm prevents flight')
-      check(s.world || !Object.values(s.units).some(u => u.side !== actor && u.status === 'active' &&
+      check(s.world || !rosterValues(s.units).some(u => u.side !== actor && u.status === 'active' &&
         !['truck', 'sgsu', 'recovery', 'raider'].includes(u.kind) && (distance(u.hex, d.hex) ?? 6) <= 5),
         '§32.37 An enemy combat unit is within five hexes')
       drawAt(s, actor, d.hex, 'fuel', 12, data.source)
@@ -923,7 +924,7 @@ const airlift = order('transport.airlift', ['reorganization', 'airMission'], 'bo
 const track = z.array(hex).max(1000)
 function checkLine(s: Game, line: string[], actor: Side, operating = true) {
   const seen = new Set<string>()
-  const occupied = new Set(Object.values(s.units).filter(u => u.status === 'active' &&
+  const occupied = new Set(rosterValues(s.units).filter(u => u.status === 'active' &&
     u.side !== actor && u.kind !== 'raider').map(u => u.hex))
   for (let i = 0; i < line.length; i++) {
     const here = line[i]
@@ -950,7 +951,7 @@ function isCombat(u: Unit) {
 function reconcileTrack(s: Game) {
   const r = s.registers.transport
   if (s.world || !r.axisTrack.length) return
-  const blocked = new Set(Object.values(s.units).filter(u => isCombat(u) && u.side === 'cw').map(u => u.hex))
+  const blocked = new Set(rosterValues(s.units).filter(u => isCombat(u) && u.side === 'cw').map(u => u.hex))
   if (!r.axisTrack.some(h => blocked.has(h))) return
   let best: string[] = [], segment: string[] = []
   for (const h of r.axisTrack) {
@@ -1073,7 +1074,7 @@ function rail(s: Game, actor: Side, data: z.output<typeof railOrder>) {
   }
   if (actor === 'cw' && !s.world) {
     const positions = route.map(easting).filter(x => x !== null)
-    const axisRail = Object.values(s.units).filter(u => isCombat(u) && u.side === 'axis' &&
+    const axisRail = rosterValues(s.units).filter(u => isCombat(u) && u.side === 'axis' &&
       (r.axisTrack.includes(u.hex) || railAt(s, u.hex) === 'built'))
     check(!axisRail.some(u => positions.some(x => x < (easting(u.hex) ?? -1))),
       '§8.78 Cannot use rail west of an Axis combat unit on the line')
@@ -1232,7 +1233,7 @@ export const transport: RulePack = {
     const r = s.registers.transport
     if (s.phase === 'declaration') {
       r.starts = {}
-      for (const u of Object.values(s.units)) if (u.status === 'active') r.starts[u.id] = u.hex
+      for (const u of rosterValues(s.units)) if (u.status === 'active') r.starts[u.id] = u.hex
     }
     if (s.phase === 'organization' && s.logistics && s.pending.length === organization.length) evaporateCargo(s)
     if (s.phase === 'reserve' || s.phase === 'release' || s.phase === 'trucks') {
@@ -1251,7 +1252,7 @@ export const transport: RulePack = {
     if (s.phase === 'turnEnd') r.airlift = []
     if (s.phase === 'setup' || s.phase === 'arrivals') {
       r.byHost = {}
-      for (const u of Object.values(s.units)) if (u.kind === 'truck' && u.status === 'active') indexTruck(s, u.id, truck(s, u))
+      for (const u of rosterValues(s.units)) if (u.kind === 'truck' && u.status === 'active') indexTruck(s, u.id, truck(s, u))
     }
     if (s.phase === 'stageEnd') {
       r.rail = emptyRail()

@@ -1,3 +1,4 @@
+import { editUnits } from '../rosters.ts'
 import { z } from 'zod'
 import { other, supplies, type Game, type Side, type Unit } from '../model.ts'
 import { index as stageNo, isCampaign } from '../calendar.ts'
@@ -383,7 +384,7 @@ const formationOrders = [
       addCounter(s, key, location, { returning: true })
       return
     }
-    s.units[key] = makeUnit(actor, { id: key, kind: 'raider', hex: location, toe: 1, cpa: 50, stacking: 0 })
+    editUnits(s)[key] = makeUnit(actor, { id: key, kind: 'raider', hex: location, toe: 1, cpa: 50, stacking: 0 })
     s.registers.recon.raiders[key] = {
       hidden: false, water: s.phase === 'setup', supplied: s.phase === 'setup',
       raids: [], reaction: false, replaceAt: 0,

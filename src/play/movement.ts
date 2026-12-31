@@ -1,5 +1,6 @@
 // Agents choose a destination, route and companions. Everything observable on
 // the game board, including contact before an approach, comes from the draft.
+import { rosterValues } from '../rosters.ts'
 import { copyGame } from '../copy.ts'
 import { z } from 'zod'
 import { other, type Game, type Side, type Unit } from '../model.ts'
@@ -90,7 +91,7 @@ function allowances(s: Game, b: Board) {
   const world = s.world!
   if (!world.stackAllowance) {
     const raised: Record<string, number> = {}
-    const spots = new Set(Object.values(s.units).filter(u => u.status === 'active' && isLand(u.hex)).map(u => u.hex))
+    const spots = new Set(rosterValues(s.units).filter(u => u.status === 'active' && isLand(u.hex)).map(u => u.hex))
     for (const at of spots) {
       const n = Math.max(b.stackValue(at, 'cw'), b.stackValue(at, 'axis'))
       if (n > stackLimit(at)) raised[at] = n
@@ -204,7 +205,7 @@ export function needsReaction(s: Game): boolean {
 // hold-off check. A reaction interrupt must not erase spending or stops.
 function observe(s: Game, b: Board, start: boolean) {
   const near = new Map<string, boolean>()
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.status !== 'active' || !isLand(u.hex) || !start && u.side !== s.phasing) continue
     const p = progress(s, u)
     if (start && (p.cp || p.stopped)) continue

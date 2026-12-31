@@ -1,5 +1,6 @@
 /** Land reinforcement track, §§4.42–44 and 20. Aircraft, production and
  * convoy cargo have separate clocks. No player supplies arrival facts. */
+import { rosterValues } from '../rosters.ts'
 import { copyGame } from '../copy.ts'
 import { catalog, index } from '../calendar.ts'
 import type { Game, Side, Stage, Unit } from '../model.ts'
@@ -133,7 +134,7 @@ function ledger(s: Game): Ledger {
 function link(s: Game, units: Unit[]) {
   const f = s.registers.forces
   const landed = new Set(units.map(u => u.id))
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     const parent = oaCounters.get(u.id)?.parent
     if (!parent || (!landed.has(u.id) && !landed.has(parent)) || u.status !== 'active' ||
       s.units[parent]?.status !== 'active' || f.assigned[u.id]) continue
@@ -451,7 +452,7 @@ export function divert(s: Game, id: string, trucks: number): void {
   check(port.side === 'axis' && port.efficiency >= 3 && !controlled(s, port.hex, 'cw'),
     '§20.15 Benghazi must be friendly and at efficiency level three')
   const matruh = cell(place('mersa-matruh')[0])
-  const clear = !Object.values(s.units).some(v => {
+  const clear = !rosterValues(s.units).some(v => {
     const at = cells.get(v.hex)
     return v.side === 'cw' && at && at.sheet !== 'M' && 2 * at.q + at.row <= 2 * matruh.q + matruh.row && isCombat(s, v)
   })
@@ -524,7 +525,7 @@ function parties(s: Game, r: Entry): Party[] {
   const schedule = track()
   const named = r.units.map(name => ({ name, units: present(s, schedule.branch(name, r)) }))
   const booked = new Set(named.flatMap(group => group.units.map(u => u.id)))
-  const reserve = Object.values(s.units).filter(u => u.status === 'active' && u.side === 'cw' && oaCounters.has(u.id))
+  const reserve = rosterValues(s.units).filter(u => u.status === 'active' && u.side === 'cw' && oaCounters.has(u.id))
   const result: Party[] = []
   for (const { name, units } of named) {
     if (!units.length) continue

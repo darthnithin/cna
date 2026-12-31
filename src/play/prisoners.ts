@@ -1,5 +1,6 @@
 /** §§17, 28. Human and bot choices consist of units, routes and quantities.
  * Material, map evidence, search results and dice are resolved here. */
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Side, type Unit } from '../model.ts'
 import { roll } from '../random.ts'
@@ -27,7 +28,7 @@ import { play, type PlayPack } from './types.ts'
 const book = (s: Game) => s.registers.prisoners
 const parties = (s: Game) => Object.values(book(s).parties)
 const field = (u: Unit) => u.status === 'active' && u.kind !== 'raider' && isLand(u.hex)
-function locations(s: Game, side: Side, units = Object.values(s.units)) {
+function locations(s: Game, side: Side, units = rosterValues(s.units)) {
   const result = new Set<string>()
   const escort = s.registers.recon.escort?.sas
   for (const u of units) if (u.side === side && field(u) && u.id !== escort) result.add(u.hex)
@@ -143,7 +144,7 @@ export function inspectZoc(s: Game, closingReaction = false) {
   if (!s.world || !s.phasing || s.registers.combat.pending) return
   // §3.36 applies immediately, even if a reaction created the enemy ZOC.
   // §10.29 applies to the other exposed units only in the enemy's phase.
-  const units = Object.values(s.units)
+  const units = rosterValues(s.units)
   const sites = { axis: locations(s, 'axis', units), cw: locations(s, 'cw', units) }
   const candidates = units.filter(u => (u.side !== s.phasing || u.kind === 'hq') &&
     field(u) && neighbors(u.hex).some(h => sites[other(u.side)].has(h)) && defenseless(s, u))
@@ -249,7 +250,7 @@ function accepts(s: Game, u: Unit) {
 
 function surrenderAvailable(s: Game, actor: Side) {
   if (!s.world || s.registers.recon.patrol) return false
-  const units = Object.values(s.units)
+  const units = rosterValues(s.units)
   const here = locations(s, actor, units)
   for (const lot of Object.values(s.registers.forces.lots)) {
     if (lot.side === actor && lot.state === 'landed') here.add(lot.hex)
@@ -268,10 +269,10 @@ const surrender = play('prisoners.surrender', surrenderPhases, 'both', '17.51–
   hex, to: hex, recipient: id.optional(), weapons: choice.optional(), trucks: choice.optional(),
 }), (s, actor, d) => {
   check(adjacent(d.hex, d.to), '§17.52 Adjacent enemy position required')
-  const receiver = Object.values(s.units).find(u => u.side !== actor && u.hex === d.to &&
+  const receiver = rosterValues(s.units).find(u => u.side !== actor && u.hex === d.to &&
     (!d.recipient || u.id === d.recipient && !book(s).guards[u.id] && !s.registers.forces.attached[u.id]) && accepts(s, u))
   check(receiver, '§17.54 No eligible receiving unit')
-  const stack = Object.values(s.units).filter(u => u.side === actor && field(u) && u.hex === d.hex)
+  const stack = rosterValues(s.units).filter(u => u.side === actor && field(u) && u.hex === d.hex)
   for (const u of stack) {
     check(u.kind !== 'gun' || u.cpa > 0, '§§3.4, 17.52 Emplaced guns cannot cross into the receiving hex')
     stepFor(s, u, d.hex, receiver.hex)
@@ -440,7 +441,7 @@ function canDetail(s: Game, side: Side) {
   if (!s.world || s.registers.recon.patrol || s.registers.combat.pending) return false
   if (!['reorganization', 'movement', 'position', 'trucks'].includes(s.phase) &&
     !parties(s).some(g => g.side !== side && g.state === 'intake')) return false
-  return Object.values(s.units).some(u => u.side === side && u.kind === 'infantry' && field(u) && u.toe && !isReplacement(s, u) &&
+  return rosterValues(s.units).some(u => u.side === side && u.kind === 'infantry' && field(u) && u.toe && !isReplacement(s, u) &&
     !book(s).guards[u.id] && !u.work && !u.reserve && !u.pinned && !u.engaged && u.cohesion > -26)
 }
 

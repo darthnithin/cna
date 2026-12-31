@@ -1,5 +1,6 @@
 /** §§59.31–35. The scenario is playable as dealt. During setup a commander
  * may redistribute that same inventory, including swaps between full fields. */
+import { editSquadrons, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Side } from '../model.ts'
 import { issue } from '../registry.ts'
@@ -17,8 +18,8 @@ import { play, type PlayPack } from './types.ts'
 type Squadron = Game['registers']['air']['squadrons'][string]
 const enabled = (s: Game) => !!s.world && s.air
 const air = (s: Game) => s.registers.air
-const planes = (s: Game) => Object.values(air(s).planes)
-const groups = (s: Game) => Object.values(air(s).squadrons)
+const planes = (s: Game) => rosterValues(air(s).planes)
+const groups = (s: Game) => rosterValues(air(s).squadrons)
 const members = (s: Game, q: Squadron) => planes(s).filter(p => p.squadron === q.id)
 const island = (b: AirBase) => b.region === 'malta'
 const italy = (b: AirBase) => b.region === 'italy' || b.region === 'sicily'
@@ -237,7 +238,7 @@ const roster = play('setup.air.roster', 'setup', 'both', '35.2,43.1,59.33',
     }
     // Disband empty administrative records only after all pilot assignments
     // have been checked. Physical crews remain in play when emptied.
-    for (const q of retired) delete a.squadrons[q.id]
+    for (const q of retired) delete editSquadrons(s)[q.id]
     checkDeployment(s, side)
   }, enabled)
 

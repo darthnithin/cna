@@ -1,5 +1,6 @@
 // Live land board. Geography is immutable, but every order can change
 // occupiers, organizations, supplies or engineering work on the same draft.
+import { rosterValues } from '../rosters.ts'
 import { other, type Game, type Side, type Unit } from '../model.ts'
 import { check } from '../rules.ts'
 import { replacementStack } from '../rules/breakdown.ts'
@@ -109,7 +110,7 @@ export function isCombat(s: Game, u: Unit): boolean {
 }
 
 export function occupied(s: Game, at: string, side?: Side): Unit[] {
-  return Object.values(s.units).filter(u => u.hex === at && (!side || u.side === side) && present(s, u))
+  return rosterValues(s.units).filter(u => u.hex === at && (!side || u.side === side) && present(s, u))
 }
 
 /** Ordinary terrain limit. §9.33 road space is a separate moving limit. */
@@ -215,7 +216,7 @@ export function recordOccupation(s: Game, at: string, side: Side, combat: boolea
 
 export function updateControl(s: Game): void {
   if (!s.world) return
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (!present(s, u) || !isLand(u.hex)) continue
     // Attached combat counters are stored individually, so a separate HQ
     // pass would add nothing to rail ownership.
@@ -311,7 +312,7 @@ function projector(s: Game, hex: string, side: Side, here: Unit[]): Projector {
  * loss, attachment change or supply draw. Nothing is stored on the game. */
 export function boardIndex(s: Game) {
   const byHex = new Map<string, Unit[]>()
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (!present(s, u)) continue
     const occupants = byHex.get(u.hex)
     if (occupants) occupants.push(u)

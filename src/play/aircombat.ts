@@ -1,5 +1,6 @@
 // §§39–46. Commanders choose targets and patrol doctrine. A phase closes
 // with the same deterministic resolver whether one, both, or neither gave orders.
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Phase, type Side, type Unit } from '../model.ts'
 import { roll, pair } from '../random.ts'
@@ -64,7 +65,7 @@ function mission(s: Game, actor: Side, key: string) {
 
 function assigned(s: Game, actor: Side) {
   const theater = s.phase === 'airAssignment' ? 'support' : 'malta'
-  return Object.values(s.registers.air.planes).filter(p => p.side === actor &&
+  return rosterValues(s.registers.air.planes).filter(p => p.side === actor &&
     p.flight?.theater === theater && p.flight.status === 'assigned')
 }
 
@@ -519,7 +520,7 @@ function hit(s: Game, group: Plane[], choice: Aim, goal: Objective) {
   }
   let losses = choice.priority ?? []
   if (goal === 'grounded' || goal === 'airfield') {
-    losses = shuffle(s, Object.values(s.registers.air.planes).filter(x => x.base === choice.id && grounded(x)))
+    losses = shuffle(s, rosterValues(s.registers.air.planes).filter(x => x.base === choice.id && grounded(x)))
   }
   const named = ['port', 'mines', 'ship', 'airfield', 'grounded', 'attachedTruck', 'dump', 'tank', 'personnel'].includes(goal)
   const defenderSees = observedRaid(s, p)
