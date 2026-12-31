@@ -21,6 +21,8 @@ npm run viewer -- --log examples/commanders.json.gz --out dist/commanders.html
 
 You can substitute another trusted v2 engine log, plain JSON or gzip. Always give another game its own `--out` path if you want to keep the campaign.
 
+The [portable build](portable.md) can also export a recording with `node dist/cna.mjs viewer --log game.json.gz --out game.html`. It verifies the log from scratch using the bundled engine and writes a standalone page. This works offline on another computer with only Node.js and the built directory. The resulting HTML needs only a browser.
+
 ## Follow a tank battalion
 
 1. In the full campaign, press **T** and enter decision **1518**. The movement report lists each counter that reached Emr Eivallis.

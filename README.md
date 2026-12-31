@@ -68,4 +68,11 @@ To watch another match, use `npm run viewer -- --log game.json --out dist/game.h
 
 `npm run verify` runs the offline data comparisons, type check, tests, build and example replay. `npm run verify:scenarios` is a longer check of every scenario in every mode with both sides taking the default decisions. The former includes active play. The latter stresses the calendar, compulsory effects, scoring and exact replay.
 
-`npm run build` produces a portable `dist/` directory. Keep its files together. It includes the CLI, a JavaScript module, the data, `orders.json` and the state machine in JSON and Graphviz DOT. Run `node dist/cna.mjs --help` for commands.
+`npm run build` produces a [portable distribution](docs/portable.md). Keep its files together. It includes the CLI, a JavaScript module, the data, the example agents and logs, `orders.json` and the state machine in JSON and Graphviz DOT. Run `node dist/cna.mjs --help` for commands.
+
+You can copy `dist/` to another computer with Node.js 24 and play, replay and generate a new 3D viewer offline without installing packages. Run these commands inside that directory.
+
+```sh
+node cna.mjs play --scenario last-chance --axis commander --cw scripted --log new.json.gz
+node cna.mjs viewer --log new.json.gz --out new.html
+```

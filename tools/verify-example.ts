@@ -12,7 +12,7 @@ import { readJson } from '../src/files.ts'
 // everything from options and decisions, including non-public registers.
 const file = (path: string) => fileURLToPath(new URL('../' + path, import.meta.url))
 const read = (path: string) => readJson(file(path))
-const { values } = parseArgs({ options: { log: { type: 'string' } } })
+const { values } = parseArgs({ options: { log: { type: 'string' }, viewer: { type: 'boolean' } } })
 const path = values.log ? resolve(values.log) : file('examples/last-chance.json')
 const record = readJson(path)
 const source = replay(record)
@@ -42,6 +42,15 @@ try {
   assert.equal(cli.actions, source.length)
   assert.equal(readFileSync(output, 'utf8'), JSON.stringify(source.snapshot(), null, 2) + '\n')
   console.log('Source and built CLI reproduce the same complete state after', source.length, 'actions.', source.hash)
+  if (!values.log || values.viewer) {
+    const html = join(dir, 'new recording.html')
+    const named = join(dir, 'game recording.json.gz')
+    cpSync(path, named)
+    execFileSync(process.execPath, [join(root, 'cna.mjs'), 'viewer', '--log', named, '--out', html],
+      { cwd: dir, stdio: 'inherit' })
+    execFileSync(process.execPath, [file('tools/verify-viewer.ts'), '--log', named, '--html', html],
+      { cwd: dir, stdio: 'inherit' })
+  }
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }
