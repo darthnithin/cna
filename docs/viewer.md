@@ -1,4 +1,31 @@
-# North Africa campaign replay
+# North Africa viewer
+
+## Watch a live match
+
+With Node.js 24 or later, run `npm ci` once in the project directory. Then start a game.
+
+```sh
+npm run watch -- --axis commander --cw scripted --log live.json.gz
+```
+
+Open the private link in the terminal. The match starts when the first viewer connects or after five seconds. Open the link in a second tab for an independent view. You can join at any point during play and rewind to setup.
+
+| To do this | Use |
+| --- | --- |
+| Hold the board while the agents play | **Space**, the pause button or the green **Live** indicator |
+| Review earlier decisions | Drag the timeline, press **←** or open the action log with **J** |
+| Watch from one side | Choose **Axis**, **Commonwealth** or **All sides** under the eye icon |
+| Return to the current position | **Go live** or **End**. The number by the button counts new decisions ahead of you. |
+| Keep the camera in one place | Turn off the camera button beside the action log, or pan the map |
+| Jump to the score after play ends | **See result**, then **Final** for the breakdown |
+
+The host pauses for 1.6 seconds after non-routine orders so you can follow the action. To run at full speed, add `--watch-ms 0`. Several quick decisions can appear together. Every accepted order remains available on the timeline. Playback speed affects only the recording you are reviewing.
+
+**Keep the link private.** The viewer receives both sides’ records. A perspective changes the display, so a spectator can always switch back to All sides. The host listens only on this computer and accepts no orders over the viewer connection. The [player protocol](playing.md#run-external-agents) stays separate.
+
+After scoring, you can keep watching in the open tab. The link expires when the host exits. To reopen the game later, run `npm run viewer -- --log live.json.gz --out dist/live.html`. If you stop play with Ctrl+C after at least one decision, the requested log contains the accepted orders through that point. You can review the partial game or [resume with an external agent](playing.md#run-external-agents).
+
+## Open a recording
 
 Open `dist/campaign.html` in a current browser. The map, typefaces, miniatures and complete postgame recording travel together. There is no account, server or network request. WebGL 2 gives you the three-dimensional board. A flat map and the records remain available without it.
 
@@ -46,7 +73,7 @@ For an endgame decision in `commanders.html`, go to **33482**. The Commonwealth 
 - **Weather** is recorded separately on each of the five joined sheets. Try decisions **465** and **1012** in the full game to compare rain with sandstorms. The atmospheric shading blends across sheet edges for readability. The weather label gives the game condition.
 - **Convoys** use the recorded origin and weight class. An empty bed means no recorded cargo. Drums indicate liquid cargo and cases indicate dry goods. Mixed, gun-carrying and undisclosed loads stay under canvas. Read the unit record for exact quantities. Try searching for **German medium trucks** in The Last Chance.
 - **Strength** uses active table of organization and equipment points (TOE). A fall in strength can reflect changes of status or organization. It cannot be read directly as casualties or vehicle counts. CP shows spending against the unit allowance. The record separates supplies held for use from cargo in transit. Open the balance at the top for the totals, history and final score in victory points.
-- **Perspective** hides opposing orders and private details. Use it for postgame study only. Both sides’ data remain embedded in the file. Never send a full replay to a player who should lack that information.
+- **Perspective** hides opposing orders and private details. Both sides’ data remain available to the spectator. Only give a player the information from its own player port.
 
 ## Move through time
 
@@ -63,7 +90,7 @@ The timeline measures decisions. Bars count non-routine orders in each interval.
 | [ / ] | Previous or next order |
 | Shift + ← / → | Previous or next stage |
 | Shift + [ / ] | Previous or next turn |
-| Home / End | Opening or final position |
+| Home / End | Opening or latest position, including a return to live play |
 | / | Find a unit, place, aircraft, ship or hex |
 | J / T | Action log or jump to time |
 | F / R | Toggle theater or return to opening area |
@@ -78,7 +105,7 @@ The [compiler](../ui/reel-source.ts) checks the decision sequence, actors, rolls
 
 ```sh
 npm run check
-node --test tests/reel.test.ts tests/viewer.test.ts
+node --test tests/reel.test.ts tests/viewer.test.ts tests/live.test.ts tests/watch.test.ts
 node tools/verify-viewer.ts
 node tools/verify-viewer.ts --log examples/last-chance.json --html dist/last-chance.html
 node tools/verify-viewer.ts --log examples/western-desert.json.gz --html dist/western-desert.html

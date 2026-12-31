@@ -25,6 +25,16 @@ Choose one of the [eight scenarios](scenarios.md). The CLI starts with `last-cha
 
 For a shorter training game, use `node src/cli.ts play --scenario brevity`. [Operation Brevity](decisions/brevity.md) covers two stages of land movement and combat on map C. Both verification scripts also accept `--scenario brevity` without a mode. The `--check` receipts cover the eight printed scenarios. The training game has its own [paired comparison](brevity-comparison.md).
 
+## Watch the agents
+
+```sh
+node src/cli.ts play --watch --axis-agent examples/agent.mjs --cw commander --log live.json.gz
+```
+
+The host prints a private loopback link to stderr. Each spectator can [review the action independently](viewer.md#watch-a-live-match). Use `--watch-ms 0` to run without a display delay. The display delay falls outside each agent’s decision timer. The game log and the JSON on stdout have the same format as in ordinary play.
+
+If you drive both seats from another program, launch `node src/cli.ts session --watch`. Read the link from stderr. Input and output stay on the usual JSON Lines streams, with no startup wait or display delay. Each successful `submit` advances the timeline. A query, validation or rejected submission leaves it unchanged. Keep the link out of both player streams.
+
 ## Choose the players
 
 Use `--axis` and `--cw` with `play`. Leaving either side unspecified selects the original `scripted` player. A replay uses the recorded decisions and needs no bot settings.

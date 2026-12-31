@@ -33,6 +33,7 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 ## 3. 3D campaign viewer — verified
 
 - [x] Render the real board, terrain, key routes and positions from a recorded campaign. Deliver a portable viewer that works offline.
+- [x] [Watch live matches](docs/viewer.md#watch-a-live-match) between built-in or external agents. Pause, rewind, change perspectives and catch up independently of play. Match the full live campaign against the offline recording.
 - [x] Make time navigable by turn, stage and action. Support inspection of units, movement, combat and supply without changing the replay. Distinguish the two player perspectives from an omniscient postgame view.
 - [x] [Read all four exported files back](tools/verify-viewer.ts) and match every order, die and final digest to its log. Check both perspectives and the map at 429 original campaign positions, 440 commander campaign positions, 152 Italian Campaign positions and 47 Last Chance positions.
 - [x] [Export new replays offline](docs/portable.md) without the development environment. Test the extracted package outside the checkout. Reproduce the 333-stage campaign HTML byte for byte.

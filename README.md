@@ -25,6 +25,16 @@ Replay the log to check every die roll and the final state hash. With the defaul
 node dist/cna.mjs replay dist/game.json.gz
 ```
 
+## Watch agents play live
+
+```sh
+npm run watch -- --axis commander --cw scripted --log dist/live.json.gz
+```
+
+Open the private link printed in the terminal. Press **Space** to pause your view, drag the timeline back or inspect a unit. The agents keep playing. **Go live** or **End** catches up.
+
+Switch between **Axis**, **Commonwealth** and **All sides** with the eye icon. The [live viewer](docs/viewer.md#watch-a-live-match) receives both sides’ records, so keep the link with the host. You can also add `--watch` to `play` with external agents or to a `session`.
+
 ## Watch the full campaign
 
 Run `npm run viewer` and open `dist/campaign.html`. The [recording](examples/campaign.json.gz) covers 333 stages and 33,839 orders from 1940 to 1943.

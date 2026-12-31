@@ -16,6 +16,16 @@ The first command plays a complete game. The second reconstructs both private le
 
 Use `node cna.mjs scenarios` for the nine starts. `campaign` spans 333 stages. `brevity` is a two-stage introductory exercise. The eight printed starts support `--mode land`, `air`, `logistics` and `full`. The default is `full` with two `scripted` commanders. `--axis commander` and `--cw commander` select the improved policy. Keep output paths separate from inputs.
 
+## Watch live
+
+```sh
+node cna.mjs play --watch --axis commander --cw scripted --log live.json.gz
+```
+
+Open the private link printed in the terminal. Play starts on the first connection or after five seconds. **Space** pauses your view, **←** steps back and **End** or **Go live** returns to the latest decision. The agents continue while you review. Use the eye icon to switch perspectives. The link carries both sides’ records and works only on this computer.
+
+Add `--watch-ms 0` to skip the default 1.6-second delay after non-routine orders. You can also use `--watch` with external players or a JSON Lines `session`. The session runs at the controller’s pace. After the host exits, keep the tab open to review the game or export the saved log with `node cna.mjs viewer --log live.json.gz --out live.html`.
+
 ## Four recordings
 
 To recreate any included page from its log, use `node cna.mjs viewer --log examples/campaign.json.gz --out campaign.html` with the filenames below.
@@ -36,7 +46,7 @@ node cna.mjs play --scenario last-chance --axis-agent examples/agent.mjs --cw-ag
 node cna.mjs replay agents.json.gz
 ```
 
-Only run trusted local programs. The host uses separate streams for each side. Programs inherit your operating system permissions. Keep the log, snapshots and HTML private until play ends. The viewer's perspectives are for studying a finished game.
+Only run trusted local programs. The host uses separate streams for each side. Programs inherit your operating system permissions. Keep the spectator link, log, snapshots and HTML private until play ends.
 
 `examples/agent.mjs` shows the protocol. Each program reads one JSON line at a time from stdin, sends requests on stdout and reserves stderr for diagnostics. A `turn` gives the actor, phase, revision and order names in `status`. Query `view`, `moves`, `hex`, `place`, `distance`, `schema` or `validate`. Send `submit` with the current revision and action. Wait for the next `turn` or a `finished` result. A rejected order leaves the board and revision unchanged. The host computes all geography, visibility, costs, rolls and scoring.
 

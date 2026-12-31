@@ -43,6 +43,12 @@ npm run verify:example -- --log examples/commanders.json.gz
 
 The [external player tests](../tests/agents.test.ts) deliver the 368 orders of The Last Chance through two independent processes with separate input and output. They also exercise rejection, timeout, disconnection and resumption. Running two copies of the [minimal external example](../examples/agent.mjs) at the same seed produces a separate 334-order game with six moves, 1,368 rolls and a Commonwealth tactical victory, 164 to 0.
 
+## Live spectators
+
+The packaged CLI played the 333-stage scripted campaign with `--watch --watch-ms 0`. One spectator received the entire stream while a second joined in Chrome, paused, rewound to setup, switched perspectives and rejoined late in the game. The first spectator reconstructed the same board history, orders, rolls, score and final digest as the published offline recording. The compressed log matched [the original](../examples/campaign.json.gz) byte for byte.
+
+The [timeline tests](../tests/live.test.ts) compare all 369 positions in The Last Chance with the offline viewer. The [host tests](../tests/watch.test.ts) check independent readers, reconnects, JSON sessions, external agents, interrupted play and resumption.
+
 ## Mandatory procedures
 
 The default policy takes the pass option whenever a decision is required. This exercises mandatory rules, clocks, receipts and scoring through all 3,032 stages across 32 games. Each entry below is the number of accepted orders. Each game passed a separate public replay and deep private-state comparison.
