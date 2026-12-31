@@ -2,8 +2,23 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { replay, scriptedBot } from '../src/index.ts'
 import { paired, playLeg, samples, summarize, type Entrant } from '../tools/tournament.ts'
+import { checkLog, checkReceipt } from '../tools/verify-tournament.ts'
 
 const original = { name: 'scripted', create: scriptedBot }
+
+test('tournament audit | require the exact orders, roll count, terminal state and scored evidence', () => {
+  const { receipt, log } = playLeg('brevity', 1979, 'cw', original, original)
+  checkReceipt(receipt)
+  checkLog(receipt, log, true)
+  assert.throws(() => checkReceipt({ ...receipt, facts: { objectives: 4 } }), /Victory facts/)
+  assert.throws(() => checkReceipt({ ...receipt, orders: receipt.orders + 1 }), /Combined order count/)
+  assert.throws(() => checkReceipt({ ...receipt, illegal: 1 }))
+  assert.throws(() => checkLog({ ...receipt, dice: receipt.dice + 1 }, log))
+  assert.throws(() => checkLog({ ...receipt, stateHash: '0'.repeat(64) }, log))
+  const switched = structuredClone(log)
+  switched.actions[0].actor = switched.actions[0].actor === 'cw' ? 'axis' : 'cw'
+  assert.throws(() => checkLog(receipt, switched))
+})
 
 test('paired tournament | same opening, mirror assignments and replay both private states', () => {
   const seeds = Object.values(samples).flat()
