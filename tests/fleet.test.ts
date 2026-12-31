@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { index } from '../src/calendar.ts'
+import { interrupt, runAction } from '../src/gameplay.ts'
 import { createGame } from '../src/engine.ts'
 import { createMatch, orderCatalog, replay } from '../src/match.ts'
 import { scenarios, type Game, type Mode, type Phase, type ScenarioId, type Side } from '../src/model.ts'
@@ -682,4 +683,41 @@ test('Both commanders can plot privately through the player protocol and replay 
   assert.equal(state.damage, 0)
   assert.equal(state.ships.Valiant.hex, 'C4807')
   assert.equal(replay(m.log()).hash, m.hash)
+})
+
+test('§27.77 Layforce can defend then satisfy a mandatory retreat on its own landing ship', () => {
+  let s = units(world('crusader'), 'L')
+  s = act(s, 'forces.profile', 'cw', { unit: 'L', specialty: 'layforce' })
+  s = act(s, 'unit.add', 'axis', { id: 'g', hex: 'C4807', kind: 'infantry', toe: 8, cpa: 10 })
+  f(s).ready.L = 3
+  at(s, 'declaration')
+  at(s, 'fleetAssignment')
+  s = choose(s, 'cw', 'assign', { ship:'Valiant', to:'C4806', passenger:'L' })
+  at(s, 'reserve')
+  s.phasing = s.initiative = s.first = 'axis'
+  s.units.g.stock.ammo = 100
+  s.phase = 'position'
+  for (const [actor,unit] of [['cw','L'],['axis','g']] as const)
+    s = act(s, 'combat.position', actor, {unit,position:'front',ratings:{attack:10,defense:10}})
+  s.phase = 'forcePlan'
+  runAction(s,{actor:'axis',name:'combat.force',data:{assignments:[{unit:'g',target:'C4806',close:8}]}})
+  runAction(s,{actor:'axis',name:'pass',data:{}})
+  runAction(s,{actor:'cw',name:'combat.force',data:{assignments:[]}})
+  runAction(s,{actor:'cw',name:'pass',data:{}})
+  assert.equal(s.phase,'assault')
+  runAction(s,{actor:'axis',name:'pass',data:{}})
+  assert.deepEqual(interrupt(s),{kind:'fallback',actor:'cw'})
+  const embark = {actor:'cw',name:'combat.fallback',data:{layforce:'L'}} as const
+  const invalid=structuredClone(s)
+  f(invalid).ships.Valiant.landingParty=null
+  assert.throws(()=>runAction(invalid,embark),/27.77/)
+  const onShore=structuredClone(s)
+  runAction(onShore,{actor:'cw',name:'combat.fallback',data:{path:[]}})
+  assert.ok(onShore.units.L.toe < 4)
+  runAction(s,embark)
+  assert.equal(s.units.L.toe,4)
+  assert.equal(s.units.L.hex,'E3613')
+  assert.equal(f(s).ships.Valiant.hex,'E3613')
+  assert.equal(f(s).ships.Valiant.landingParty,null)
+  assert.equal(interrupt(s),null)
 })

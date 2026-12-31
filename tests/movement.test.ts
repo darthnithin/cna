@@ -460,6 +460,9 @@ test('§32.58 D Unescorted supply reactions use the approaching force’s effect
     assert.equal(match.phase, 'reaction')
     assert.deepEqual(match.registers.movement.trigger?.adjacent, ['motor'])
     assert(moveOptions(match, 'cw', 'motor').includes('D2004'))
+    const passed = structuredClone(match)
+    runAction(passed, { name: 'pass', actor: 'cw', data: {} })
+    assert.equal(passed.units.motor.status, stacking === 2 ? 'captured' : 'active')
     runAction(match, { name: 'transport.motor', actor: 'cw', data: { depot: 'load', path: ['D2004'] } })
     assert.deepEqual(match.registers.movement.trigger?.adjacent, [])
     assert.equal(match.depots.load.hex, 'D2004')
@@ -529,6 +532,12 @@ test('§§3.61, 26.11 Real and dummy fields reject the same impossible continuat
     assert.equal(t.units.v.hex, 'D2004')
     assert.equal(t.units.v.status, dummy ? 'active' : 'eliminated')
     assert.equal(t.world!.draws, dummy ? 0 : 1)
+    stationed(s, 'wing', 'axis', 'D2003')
+    stationed(s, 'defender', 'cw', 'D2005', { motorized: true, cpa: 18, stacking: 1 })
+    const arrival = submit({ stack: ['wing'], declareAssault: true })
+    assert.equal(arrival.registers.movement.trigger?.mover, dummy ? 'v' : 'wing')
+    assert.equal(arrival.registers.movement.trigger?.declared, dummy ? 'D2005' : null)
+    assert.equal(needsReaction(arrival), !dummy)
   }
 })
 

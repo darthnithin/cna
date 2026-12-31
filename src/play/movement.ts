@@ -301,6 +301,11 @@ function marchOrder(s: Game, actor: Side, d: March, declare: boolean | string = 
   }
   const legs = plan.slice(0, until)
   mineDice(s, units, legs)
+  const end = legs.at(-1)!
+  if (phasing && lead && end.mineRolls) {
+    const survivor = units.find(v => isCombat(s, v) && !(v.toe === 1 && end.mineRolls![v.id] >= 5))
+    if (survivor && survivor !== lead) trigger = approach(s, b, survivor, end.to, false)
+  }
   const t = apply(s, legs, interrupted ? false : declare, !rehearse)
   if (phasing && t && trigger) {
     t.adjacent = t.adjacent.filter(k => trigger!.adjacent.includes(k))

@@ -1,6 +1,6 @@
 /** §§34–36, 43–44, 59.3 and the four scenario starts.
- * Placement and pilot choices are deterministic. No plane, rating or map
- * assertion comes from an agent. All aircraft use the patched chart IDs. */
+ * Supply deterministic defaults for the discretionary orders in play/skies.ts.
+ * The engine supplies every aircraft card, pilot rating and map fact. */
 import type { Game, Side } from '../model.ts'
 import type { AirBase, Plane } from '../rules/air.ts'
 import { issue } from '../registry.ts'

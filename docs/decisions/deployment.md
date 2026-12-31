@@ -11,6 +11,31 @@ I checked the [September 1979 SPI errata](https://grognard.com/scans/CNA%20Adden
 - **§§32.8, 47, R-114.** Keep AA in both air modes. Suppress counters and weapon points as directed by §32.8 in the modes without aircraft. The truck ledger retains each original group index, including rows emptied by this rule.
 - **§§27, 30, 31, R-135, R-147, R-151.** A deployed raider is an independent, already formed counter. Rommel occupies the DAK headquarters' hex at the Tobruk start and the 21st Panzer headquarters' hex in later starts. His command register avoids counting him as a combat unit. The San Giorgio's fixed gun and port blockage use the fleet and port registers. The September additions in §§61.41, 62.31, 62.41, 63.31 and 63.41 for delivery and recovery squadrons use the breakdown setup.
 
+## Commander choices
+
+During setup, each commander sees their own `view().deployment` rows. The row's `unitIds` identify the counters and its `hexes` give the printed area. Rows may also show a minimum distance (`apart`), an even split (`splitEvenly`), eligible headquarters (`hosts`), or permission to place `rommel`. The areas are independent of hidden enemy information. The engine checks a proposed arrangement on the actual board. Passing keeps the current positions and locks that commander's choices.
+
+For example, the following [setup order](../../src/play/deployment.ts) swaps two of the four Italian divisions in Race for Tobruk. Each keeps its subordinate units, trucks and loads. The simultaneous swap leaves the four division locations equally far apart.
+
+```json
+{
+  "actor": "axis",
+  "name": "setup.deploy",
+  "data": {
+    "placements": [
+      { "unit": "unit:it:17th-pavia-div-hq", "hex": "A2205" },
+      { "unit": "unit:it:25th-bologna-div-hq", "hex": "A2006" }
+    ],
+    "rommel": "A1716"
+  }
+}
+```
+
+- **§§3.6, 19.4–5, 59.2, E-011, R-135, R-189.** Listing any member moves its whole physical formation. To detach a subordinate, include `"attachTo": null` on that subordinate's placement. To change its parent, supply the new parent's ID instead. Detachment leaves its historical assignment intact. The engine detaches first, places all groups, then checks the new attachments and both ends of each move. Every member retains its own printed area. An order cannot create a new stacking exception. Rommel's optional separate `rommel` hex must contain a German counter after the changes.
+- **§§8.37, 8.44–45, 59.2, 59.42–45, 63.35, 63.82–83, R-162, local judgment.** A setup order costs no movement points. For a discretionary placement in a swamp, salt marsh or desert, require a legal approach for each counter and its vehicles using the map's actual roads, tracks, railroads and hexsides. Fixed sites, opposing occupants, supply counters and air installations stay protected. Moving away restores underlying control, including separate railway ownership. The engine checks both sides' chosen works, the supply front and convoy sites after the order. For a convoy that would lose its only supporting combat unit, move the convoy with `setup.convoy` first or keep another supporting unit there. The engine leaves sealed enemy choices intact.
+- **§§17.35, 60.41, R-150, local judgment.** Keep a trained instructor with the opening trainees. If a different center is chosen without the original instructor, use the first qualified battalion there in roster order. Reject a placement leaving any trainee without such a battalion. A refitting tank counter in §61.32 keeps its broken-down vehicles and their fuel at the counter's chosen starting hex.
+- **§§61.41, 62.41, R-136, local judgment.** Measure the required separation between all occupied hexes of different printed divisions, including detached elements. For Trieste, count the O/A counters in each of the three named hexes and permit a spread of one counter. Its trucks follow the formations they serve. For III(M) and LII(M), the printed permission to use any Italian infantry division covers motorized and semi-motorized divisions, including Savona on either side of the frontier inside its triangle. The general Libya label in the transcription supplies no further printed limit. Each tank battalion must remain attached to an eligible division under §19.5.
+
 ## Graziani, Italian Campaign and Campaign
 
 - **SPI §4.44b, §§60.31, 60.41, R-094, R-096.** Include Cirene and Marmarica now and leave Sirte for its scheduled arrival. Assign the 1st Buffs and 1st Hampshires to the Matruh Garrison. The French Motor Marines begin at C3926. Count 4/1AR and XXI Corps artillery once each. For the two Autoblinda 40 points choose trained replacements at Tobruk. The 6th Australian Division begins at its lower morale in Cairo with the trained 1st Welch as instructor. It receives no advance training credit.
@@ -32,4 +57,4 @@ I checked the [September 1979 SPI errata](https://grognard.com/scans/CNA%20Adden
 - **§§63.41–42, 63.77, local judgments.** Place the detached 12th Bersaglieri and its trucks at D3133. The printed E3133 would put the regiment deep in the Nile Delta. D3133 adjoins its parent Littorio division at D3232 and carries an Axis minefield. The named XXIV Corps artillery has no O/A entry or counter. Use XXV, paired with XXVI on the counter sheet. The 21st Artillery Battalion is the remaining member of Littorio's 3rd Articelere grouping with no separate HQ. Place its two substitute tank battalions under the 133rd Tank Regiment, and Ariete's LII(M) under the 132nd.
 - **§63.41, R-176.** The 21st Panzer inherits the 5th Light's remaining units, with II/155 replacing I/75. The 104th is assigned but separately deployed. The 200th starts detached without a separate listed hex, so keep it at D2831 as a separate stack. Place the 155th Artillery HQ independently as the scenario directs, along with its subordinates, Arko 104, both African artillery HQs, all other independent German artillery and AA allowed by mode, the first four oasis companies and the naval engineers. Use D3029 behind the Axis front as the center for the discretionary rear placements.
 
-The [deployment tests](../../tests/deployment.test.ts) check all 32 scenario and mode combinations, the inherited rosters, corrected identities, placement areas, physical parent links, stacking and repeat-setup rejection.
+The [deployment tests](../../tests/deployment.test.ts) check all 32 opening rosters, corrected identities, placement areas, physical parent links and stacking. They replay changed openings in every scenario and exercise rejected orders, instructor changes, tank markers, convoy dependencies and simultaneous exchanges.

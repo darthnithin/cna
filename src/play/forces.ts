@@ -7,7 +7,10 @@ import { roll } from '../random.ts'
 import { issue, ready } from '../registry.ts'
 import { check, hex, id, positive, unit } from '../rules.ts'
 import { effectiveCPA, makeUnit } from '../units.ts'
-import { forces as rules, forcesProfile, isCommando, isReplacement, landHomeLot, ramcke, settleAssignments } from '../rules/forces.ts'
+import {
+  forces as rules, forcesProfile, isCommando, isReplacement, landHomeLot, ramcke,
+  settleAssignments, tripoliQuota, validatePlans,
+} from '../rules/forces.ts'
 import { replacementStack } from '../rules/breakdown.ts'
 import { checkStack, cost, enterMap, offMapDistance } from '../rules/movement.ts'
 import { mineAt, revealMine } from '../rules/engineering.ts'
@@ -132,7 +135,7 @@ function seed(s: Game) {
   }
 }
 
-function rate(s: Game, pool: Pool, gt: number) {
+function rate(pool: Pool, gt: number) {
   const { row } = sources.get(pool.id)!
   const p = row.periods.find(p => p.from_turn <= gt && gt <= (p.to_turn ?? 111))
   check(p, '§§20.66, 20.78 Production unavailable at the planning date')
@@ -206,7 +209,7 @@ const request = choice('plan', z.strictObject({
   const pool = book(s).pools[d.pool]
   check(pool?.side === actor && sources.has(pool.id), '§20.6–7 Unknown or automatically generated production row')
   const planned = s.phase === 'setup' ? d.turn - (actor === 'axis' ? 2 : 4) : s.turn
-  const source = rate(s,pool,planned)
+  const source = rate(pool,planned)
   check(!source.tunis_box, '§20.66 These weapons are called up in Tunis')
   if (d.target) check(pool.kind !== 'truck' && validTarget(s,pool,unit(s,d.target,actor)), '§20.3 Incompatible recipient')
   if (actor === 'axis') {
@@ -298,6 +301,28 @@ const logistics: Play[] = [
     check(actor === 'axis', '§20.74 Commonwealth stages are committed together')
     issue(s,'forces.unplan',actor,d)
   }),
+  play('forces.reschedule',['setup','convoySchedule'],'cw','20.74',z.strictObject({
+    moves:z.array(z.strictObject({
+      lot:id, stage:z.union([z.literal(1),z.literal(2),z.literal(3)]), quantity:positive.optional(),
+    })).min(1).max(1000),
+  }), (s,actor,d)=>{
+    const f=book(s)
+    const available=new Set(Object.keys(f.lots))
+    for (const move of d.moves) {
+      const l=f.lots[move.lot]
+      check(available.delete(move.lot) && l?.side===actor && l.pool && l.state==='planned' &&
+        same(s,l.planned) && l.due.stage!==move.stage, '§20.74 Move each current production lot at most once')
+      const due={turn:l.due.turn,stage:move.stage}, n=move.quantity ?? l.quantity
+      check(n<=l.quantity && index(due)<=index(catalog[s.scenario].end), '§20.74 Invalid quantity or arrival stage')
+      if (n===l.quantity) l.due=due
+      else {
+        const key=next(s)
+        l.quantity-=n
+        f.lots[key]={...l,id:key,due,quantity:n}
+      }
+    }
+    validatePlans(s)
+  }, s=>enabled(s) && Object.values(book(s).lots).some(l=>l.side==='cw' && l.pool && l.state==='planned' && same(s,l.planned))),
   play('forces.destination',['setup','convoySchedule'],'cw','20.74–78',z.strictObject({
     lot: id, destination: hex, quantity: positive.optional(),
   }), (s, actor, d) => {
@@ -655,12 +680,16 @@ function homeDeliveries(s: Game) {
   for (const l of Object.values(book(s).lots)) {
     if (l.side !== 'cw' || !l.pool || l.state !== 'planned' || index(l.due) > index(s)) continue
     const city = place('cairo').includes(l.hex) ? place('cairo') : place('alexandria')
+    // Count the prospective load with the same grouping and recovery-crew
+    // allowance as the rest of the board. A partial last SP can be shared.
+    const f=book(s)
+    const projected:Game = l.kind === 'truck' ? s : { ...s, registers:{ ...s.registers,
+      forces:{ ...f,lots:{ ...f.lots,[l.id]:{ ...l,state:'landed' as const } } } } }
     const destination = [l.hex,...city.filter(h => h !== l.hex)].find(h => {
       if (board.controlled(h,'axis')) return false
       if (l.kind === 'truck') return true
       const base = stackLoad(s,h,board.occupied(h,'cw'),null).points
-      // The lot is still planned and is not in replacementStack yet.
-      return base + replacementStack(s,'cw',h) + Math.ceil(l.quantity/5) <= stackLimit(h)
+      return base + replacementStack(projected,'cw',h,l.id) <= stackLimit(h)
     })
     if (destination) landHomeLot(s,l.id,destination)
   }
@@ -681,8 +710,8 @@ function releaseTripoli(s: Game) {
   if (s.scenario !== 'long-retreat' || s.stage !== 1 || ![106,108].includes(s.turn)) return
   const f = book(s)
   for (const l of Object.values(f.lots)) {
-    if (!l.pool || !l.locked) continue
-    const amount = Math.min(l.locked,f.releaseQuota[l.pool] ?? 0)
+    if (l.side !== 'axis' || !l.pool || !l.locked || (s.turn===106 && index(l.due)>=index(s))) continue
+    const amount = Math.min(l.locked,f.releaseQuota[s.turn===106 ? 'total' : l.pool] ?? 0)
     if (amount) issue(s,'forces.releaseLot','axis',{ lot:l.id, quantity:amount, as:next(s,'axis') })
   }
 }
@@ -703,7 +732,7 @@ function deployDefenders(s: Game) {
     const v = makeUnit(l.side,{id:key,hex:l.hex,toe:l.quantity-l.locked,kind:l.kind === 'tank' ? 'armor' : l.kind,
       cpa:dest ? effectiveCPA(dest) : 0, stacking:1, motorized, morale:-3, cohesion:l.cohesion,
       italian:l.side === 'axis' && l.italian, fuelRate:w?.fuel_rate ?? Number(motorized)})
-    v.cp=l.cp
+    v.cp=Math.min(l.cp,effectiveCPA(v))
     s.units[key]=v
     const stats = dest && s.registers.combat.profiles[dest.id]
     const defense = w ? rating(w.close_assault_defence) : stats && dest && dest.kind === v.kind ? stats.defense : 2
@@ -734,7 +763,7 @@ function retireDefenders(s: Game) {
       if (!l.quantity) delete f.lots[l.id]
       else if (survivors) {
         l.hex=u.hex
-        l.cp=u.cp
+        l.cp=Math.max(l.cp,u.cp)
         l.cohesion=u.cp > effectiveCPA(u) ? -26 : u.cohesion
       }
     }
@@ -770,8 +799,16 @@ export const forces: PlayPack = {
         draft(s,106)
       }
     }
-    if (s.phase === 'convoySchedule' && enabled(s)) draft(s,s.turn+4)
+    if (s.phase === 'convoySchedule' && enabled(s)) {
+      for (const [key,src] of sources) {
+        const pool=book(s).pools[key]
+        if (pool && src.row.periods.some(p=>p.from_turn<=s.turn && (p.to_turn ?? 111)>=s.turn)) rate(pool,s.turn)
+      }
+      draft(s,s.turn+4)
+    }
     if (s.phase === 'arrivals' && enabled(s)) homeDeliveries(s)
+    // GT 108 uses all points available after this phase's convoy unloads.
+    if (s.phase === 'arrivals' && s.scenario === 'long-retreat' && s.turn === 108 && s.stage === 1) tripoliQuota(s)
     if (s.phase === 'movement' || s.phase === 'forcePlan') deployDefenders(s)
     if (s.phase === 'release') retireDefenders(s)
     if (s.phase === 'trainingComplete') {

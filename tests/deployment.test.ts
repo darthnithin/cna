@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame } from '../src/engine.ts'
 import { configSchema, nextPlayer, runAction, startGame } from '../src/gameplay.ts'
+import { Match } from '../src/match.ts'
 import { modes, scenarios, sides, type Game, type Mode, type ScenarioId } from '../src/model.ts'
 import { stacking } from '../src/rules/forces.ts'
 import { arrivals } from '../src/setup/arrivals.ts'
@@ -264,4 +265,174 @@ test('R-096 and R-189 survive complete setup including repairs, both locks and t
       assert.equal(assignments(s, 'cw:4-rtr'), key('cw:4th-armored-bde-hq'))
     }
   }
+})
+
+type Placement = { unit: string, hex: string, attachTo?: string | null }
+function order(...placements: Placement[]) {
+  return { name: 'setup.deploy', data: { placements } }
+}
+const pass = (m: Match) => m.submit({ actor: m.actor!, name: 'pass' })
+
+test('Both commanders can change the opening and replay their choices in every scenario', () => {
+  const changes = new Map<number, Placement[][]>([
+    [1, [[{ unit: key('it:1st-bn-1-arty-rgppmnto'), hex: 'C4707' }], [{ unit: key('cw:2-nz-hq'), hex: 'E3714' }]]],
+    [26, [[{ unit: key('it:17th-pavia-div-hq'), hex: 'A2205' }, { unit: key('it:25th-bologna-div-hq'), hex: 'A2006' }],
+      [{ unit: key('cw:7th-armored-div-hq'), hex: 'E3714' }]]],
+    [57, [[{ unit: key('it:102nd-trento-div-hq'), hex: 'C4706' }], [{ unit: key('cw:32-army-tank-bde-hq'), hex: 'C4708' }]]],
+    [102, [[{ unit: key('it:xxvi-corps-artillery-regt'), hex: 'D2828' }], [{ unit: key('cw:1-freefr-hq'), hex: 'E2303' }]]],
+  ])
+  for (const [i, scenario] of scenarios.entries()) {
+    const m = new Match({ scenario, mode: modes[i % modes.length] })
+    const orders = changes.get(m.port('axis').status().turn)!
+    for (const [j, actor] of sides.entries()) {
+      const port = m.port(actor), view = port.view()
+      const areas = view.deployment!
+      assert.ok(areas.every(g => g.unitIds.every(k => view.units[k]?.side === actor)))
+      const choice = orders[j][0]
+      const area = areas.find(row => row.unitIds.includes(choice.unit))!
+      assert.ok(area.hexes.includes(choice.hex))
+      area.hexes.splice(0)
+      assert.ok(port.view().deployment!.find(row => row.group === area.group)!.hexes.includes(choice.hex))
+      const action = order(...orders[j])
+      const before = m.snapshot()
+      assert.notEqual(before.units[choice.unit].hex, choice.hex)
+      m.submit({ actor, ...action })
+      const s = m.snapshot()
+      assert.equal(s.units[choice.unit].hex, choice.hex)
+      assert.equal(s.world!.control[choice.hex], actor)
+      assert.equal(s.world!.draws, before.world!.draws)
+      assert.deepEqual(s.depots, before.depots)
+      assert.deepEqual(s.registers.transport.trucks, before.registers.transport.trucks)
+      for (const [id, parent] of Object.entries(s.registers.forces.attached))
+        assert.equal(s.units[id].hex, s.units[parent].hex, id)
+      for (const [id, truck] of Object.entries(s.registers.transport.trucks))
+        if (truck.host && truck.duty !== 'supply') assert.equal(s.units[id].hex, s.units[truck.host].hex, id)
+      for (const row of s.world!.deployment![actor]) for (const id of row.unitIds)
+        assert.ok(row.hexes.includes(s.units[id].hex), id)
+      pass(m)
+      assert.equal(port.validate(action).ok, false)
+    }
+    assert.notEqual(m.phase, 'setup')
+    assert.equal(m.port('axis').view().deployment, undefined)
+    assert.equal(Match.replay(m.log()).hash, m.hash)
+  }
+})
+
+test('§59.2 Setup orders cannot move hostile counters, transports, fixed groups or invalid stacks', () => {
+  const m = new Match({ scenario: 'tobruk', mode: 'full' })
+  const axis = m.port('axis'), before = m.hash
+  const unit = key('it:25th-bologna-div-hq')
+  const illegal = [
+    order({ unit: key('cw:24-aus'), hex: 'A4828' }),
+    order({ unit: 'unknown', hex: 'A4828' }),
+    order({ unit: 'truck:axis:convoy:0:medium:8', hex: 'A1816' }),
+    order({ unit: key('de:1-oasis-koy'), hex: 'A1716' }),
+    order({ unit, hex: 'A2007' }), // R-136 separation
+    order({ unit, hex: 'A1816' }), // Out of area
+    order({ unit, hex: 'A0000' }),
+    order({ unit, hex: 'A2006' }, { unit, hex: 'A2206' }),
+    order({ unit: key('it:ariete-132nd-div-hq'), hex: 'A1816' }),
+    order({ unit, hex: 'A2206', attachTo: key('cw:7th-armored-div-hq') }),
+    { name: 'setup.deploy', data: { rommel: 'A1615' } },
+  ]
+  for (const action of illegal) {
+    assert.deepEqual(axis.validate(action), axis.validate(illegal[1]))
+    assert.throws(() => m.submit({ actor: 'axis', ...action }))
+  }
+  assert.equal(m.hash, before)
+  assert.equal(m.length, 0)
+  m.submit({ actor: 'axis', name: 'setup.deploy', data: { rommel: 'A1716' } })
+  assert.equal(m.snapshot().registers.command.hex, 'A1716')
+  pass(m)
+  assert.equal(m.port('cw').validate({ name: 'setup.deploy', data: { rommel: 'A1816' } }).ok, false)
+})
+
+test('§§59.44, 61.32 Move the supporting convoy first and preserve tank damage on redeployment', () => {
+  const m = new Match({ scenario: 'tobruk', mode: 'full' })
+  const move = { actor: 'axis' as const, ...order({ unit: key('it:ariete-132nd-div-hq'), hex: 'A1616' }) }
+  assert.throws(() => m.submit(move), /Unsupported convoy/)
+  m.submit({ actor: 'axis', name: 'setup.convoy', data: { truck: 'truck:axis:convoy:0:medium:8', to: 'A1816' } })
+  m.submit(move)
+  const after = m.snapshot()
+  assert.equal(occupied(after, 'A1615').length, 0)
+  assert.equal(after.world!.control.A1615, undefined)
+  assert.equal(after.world!.control.A1616, 'axis')
+  pass(m)
+  const unit = key('cw:4-rtr'), hex = 'E3714'
+  const marker = (s: Game) => Object.values(s.registers.breakdown.markers).find(t => t.model === 'weapon:cw:matilda-mk-ii')!
+  const old = marker(m.snapshot())
+  m.submit({ actor: 'cw', ...order({ unit, hex, attachTo: null }) })
+  const s = m.snapshot()
+  assert.deepEqual(marker(s), { ...old, hex })
+  assert.equal(s.units[unit].toe, 0)
+  assert.equal(s.registers.forces.held[unit], 'tank')
+  assert.equal(s.registers.forces.assigned[unit], key('cw:4th-armored-bde-hq'))
+  assert.equal(s.registers.forces.attached[unit], undefined)
+  assert.equal(at(s, 'cw:4th-armored-bde-hq'), 'E3613')
+  assert.equal(Match.replay(m.log()).hash, m.hash)
+})
+
+test('§§17.35, 60.41 Helwan training requires a qualified instructor at the new location', () => {
+  const m = new Match({ scenario: 'campaign', mode: 'full' })
+  pass(m)
+  const students = { unit: key('cw:6-aus-hq'), hex: 'E1430' }
+  assert.throws(() => m.submit({ actor: 'cw', ...order(students) }), /instructor/)
+  const teacher = { unit: key('cw:8-med'), hex: 'E1430' }
+  m.submit({ actor: 'cw', ...order(students, teacher) })
+  const s = m.snapshot()
+  assert.equal(s.units[teacher.unit].work, 'training')
+  assert.equal(s.units[key('cw:1-wlch')].work, null)
+  for (const course of Object.values(s.registers.forces.training))
+    assert.deepEqual(course, { hex: teacher.hex, trainer: teacher.unit, stages: 0 })
+})
+
+test('§62.41 Italian tanks require eligible hosts, and Trieste can exchange whole regiments', () => {
+  const m = new Match({ scenario: 'crusader', mode: 'full' })
+  const unit = key('it:iiim-tank-bn'), attachTo = key('it:102nd-trento-div-hq')
+  const hex = 'C4706'
+  assert.throws(() => m.submit({ actor: 'axis', ...order({ unit, hex: 'C4606', attachTo: null }) }), /Italian infantry/)
+  m.submit({ actor: 'axis', ...order({ unit, hex, attachTo }, { unit: attachTo, hex }) })
+  const s = m.snapshot()
+  assert.equal(s.registers.forces.attached[unit], attachTo)
+  assert.equal(s.units[unit].hex, hex)
+  assert.ok(s.world!.deployment!.axis[18].hexes.includes(hex))
+  assert.throws(() => m.submit({ actor: 'axis', ...order({ unit: key('it:liim-tank-bn'), hex, attachTo }) }), /Attachment limit/)
+  m.submit({ actor: 'axis', ...order({ unit: attachTo, hex: 'C4606' }) })
+  assert.equal(m.snapshot().units[unit].hex, 'C4606')
+  const first = { unit: key('it:66th-regt-mtr-hq'), hex: 'C4303' }
+  const second = { unit: key('it:9th-bersaglieri-regt-hq'), hex: 'B4432' }
+  const truck = s.registers.transport.byHost[key('it:101st-trieste-div-hq')][0]
+  const cargo = s.registers.transport.trucks[truck].cargo
+  m.submit({ actor: 'axis', name: 'setup.firstLine', data: { trucks: [{ truck }], target: first.unit, duty: 'cargo' } })
+  assert.throws(() => m.submit({ actor: 'axis', ...order(first) }), /Trieste/)
+  m.submit({ actor: 'axis', ...order(first, second) })
+  const updated = m.snapshot()
+  assert.equal(at(updated, 'it:i-66-bn'), first.hex)
+  assert.equal(at(updated, 'it:28th-bersaglieri-mtr-bn'), second.hex)
+  assert.equal(updated.units[truck].hex, first.hex)
+  assert.equal(updated.registers.transport.trucks[truck].host, first.unit)
+  assert.deepEqual(updated.registers.transport.trucks[truck].cargo, cargo)
+  assert.equal(Match.replay(m.log()).hash, m.hash)
+})
+
+test('§§63.41, 63.77 Terrain, enemy sites and company stacking apply equally to real and dummy fields', () => {
+  const positions: string[] = scenarioData('long-retreat').construction.minefield_sets[1].hexes
+  const unit = key('de:778-naval-eng-koy')
+  const games = [positions, [...positions].reverse()].map(sites => {
+    const m = new Match({ scenario: 'long-retreat', mode: 'full' })
+    m.submit({ actor: 'axis', name: 'setup.minefields', data: { real: sites.slice(0, 11), dummy: sites.slice(11) } })
+    const before = m.snapshot()
+    for (const [hex, error] of [['D3033', /Conflicting opening site/], ['D2933', /terrain/], ['D2929', /stack/]] as const) {
+      assert.throws(() => m.submit({ actor: 'axis', ...order({ unit, hex }) }), error)
+    }
+    m.submit({ actor: 'axis', ...order({ unit, hex: 'D3133' }) })
+    const after = m.snapshot()
+    assert.deepEqual(after.registers.engineering.sites, before.registers.engineering.sites)
+    assert.deepEqual(after.depots, before.depots)
+    assert.equal(after.world!.draws, before.world!.draws)
+    assert.equal(Match.replay(m.log()).hash, m.hash)
+    return m
+  })
+  assert.notEqual(games[0].hash, games[1].hash)
+  assert.deepEqual(games[0].port('cw').view(), games[1].port('cw').view())
 })

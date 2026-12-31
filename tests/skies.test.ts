@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createGame } from '../src/engine.ts'
+import { Match, type Decision } from '../src/match.ts'
 import type { Game, Mode, ScenarioId, Side } from '../src/model.ts'
 import { scenarios } from '../src/model.ts'
 import { pair } from '../src/random.ts'
@@ -274,4 +275,179 @@ test('§24.73 Reject a discretionary facility on ground held by the enemy', () =
   const s = createGame({ scenario: 'last-chance', mode: 'full' })
   s.world = { seed: 42, draws: 0, control: { E3817: 'axis' } }
   assert.throws(() => skies(s), /Enemy holds E3817/)
+})
+
+test('§§59.32–35 The agent port exposes its own roster and can redeploy without editing cards, pilots or stock', () => {
+  const m = new Match({ scenario: 'graziani', mode: 'full', seed: 42 })
+  const initial = m.snapshot()
+  const axis = m.port('axis')
+  const a = axis.view().registers.air
+  for (const key of ['bases', 'planes', 'pilots', 'squadrons'] as const) {
+    assert.deepEqual(Object.keys(a[key]), Object.values(initial.registers.air[key]).filter(x => x.side === 'axis').map(x => x.id))
+  }
+  assert.ok(axis.status().orders.includes('setup.air.ready'))
+  assert.ok(!axis.status().orders.includes('setup.air.malta'))
+  const first = a.squadrons['sgsu:italian:1']
+  const second = a.squadrons['sgsu:italian:2']
+  const group = Object.values(a.planes).filter(p => p.squadron === first.id)
+  const selected = group.slice(-9).map(p => p.id)
+  const name = 'setup.air.ready'
+  const data = { squadron: first.id, planes: selected }
+  for (const bad of [{ ...data, planes: selected.slice(1) }, { ...data, refitted: true },
+    { ...data, planes: [...selected, selected[0]] }, { ...data, planes: [...selected.slice(1), 'plane:opening:cw:1'] }]) {
+    assert.equal(axis.validate({ name, data: bad }).ok, false)
+  }
+  m.submit({ actor: 'axis', name, data })
+  const after = axis.view().registers.air
+  assert.deepEqual(group.map(p => after.planes[p.id].reserve), group.map(p => !selected.includes(p.id)))
+  assert.deepEqual(group.map(p => after.planes[p.id].refitted), group.map(p => p.refitted))
+
+  const pilot = a.pilots['pilot:italian:1']
+  const target = Object.values(a.planes).find(p => p.model === 'aircraft:it:c-r-32')!
+  const posted = { id: pilot.id, squadron: target.squadron, model: target.model }
+  for (const bad of [{ ...posted, rating: 6 }, { ...posted, id: 'pilot:cw:1' }, { ...posted, model: group[0].model }]) {
+    assert.equal(axis.validate({ name: 'setup.air.pilot', data: bad }).ok, false)
+  }
+  m.submit({ actor: 'axis', name: 'setup.air.pilot', data: posted })
+  assert.deepEqual(axis.view().registers.air.pilots[pilot.id], { ...pilot, ...posted })
+
+  const placement = { squadron: first.id, base: second.base }
+  const rebase = 'setup.air.base'
+  for (const base of ['sicily', 'airfield:E3212', 'nonexistent', 'basin:B5331']) {
+    assert.equal(axis.validate({ name: rebase, data: { assignments: [{ ...placement, base }] } }).ok, false)
+  }
+  m.submit({ actor: 'axis', name: rebase, data: { assignments: [placement] } })
+  const relocated = m.snapshot()
+  assert.deepEqual(relocated.units[first.id], { ...initial.units[first.id], hex: a.bases[second.base].hex })
+  assert.ok(group.every(p => relocated.registers.air.planes[p.id].base === second.base))
+  assert.deepEqual(relocated.depots, initial.depots)
+  assert.deepEqual(relocated.registers.transport, initial.registers.transport)
+  const further = { squadron: 'sgsu:italian:3', base: second.base }
+  assert.equal(axis.validate({ name: rebase, data: { assignments: [further] } }).ok, false)
+  m.submit({ actor: 'axis', name: rebase, data: { assignments: [further, { squadron: first.id, base: first.base }] } })
+
+  const assigned = 'setup.air.roster'
+  const into = { squadron: second.id, planes: [group[0].id] }
+  const moving = group.slice(0, 2).map(p => p.id)
+  const unchanged = m.hash
+  for (const assignments of [[{ ...into, planes: moving }], [into, { ...into, squadron: first.id }],
+    [{ ...into, squadron: 'sgsu:italian:15' }], [{ ...into, squadron: 'sgsu:cw:1' }],
+    [{ offmap: 'sicily', kind: 'fighter', planes: moving }]]) {
+    assert.equal(axis.validate({ name: assigned, data: { assignments } }).ok, false)
+  }
+  assert.equal(m.hash, unchanged)
+  m.submit({ actor: 'axis', name: assigned, data: { assignments: [into] } })
+  const destination = axis.view().registers.air.planes[group[0].id]
+  assert.equal(destination.squadron, second.id)
+  assert.equal(destination.base, second.base)
+  assert.equal(destination.refitted, group[0].refitted)
+  m.submit({ actor: 'axis', name: 'pass' })
+
+  const cw = m.port('cw')
+  const c = cw.view().registers.air
+  const sunderland = Object.values(c.planes).find(p => p.kind === 'boat' && p.refitted)!
+  const box = { offmap: 'port-said', planes: [sunderland.id], kind: 'bomber' }
+  assert.equal(cw.validate({ name: assigned, data: { assignments: [{ ...box, offmap: 'fayid' }] } }).ok, false)
+  m.submit({ actor: 'cw', name: assigned, data: { assignments: [box] } })
+  const listed = cw.view().registers.air.planes[sunderland.id]
+  assert.equal(listed.base, 'port-said')
+  assert.ok(!m.snapshot().units[listed.squadron])
+  m.submit({ actor: 'cw', name: assigned, data: { assignments: [{ planes: [listed.id], squadron: sunderland.squadron }] } })
+  assert.equal(cw.view().registers.air.squadrons[listed.squadron], undefined)
+
+  const result = m.snapshot()
+  for (const side of ['cw', 'axis'] as const) assert.deepEqual(counts(result, side), counts(initial, side))
+  assert.equal(result.world!.draws, initial.world!.draws)
+  integrity(result)
+  m.submit({ actor: 'cw', name: 'pass' })
+  assert.notEqual(m.phase, 'setup')
+  assert.equal(axis.validate({ name, data }).ok, false)
+  assert.equal(Match.replay(m.log()).hash, m.hash)
+})
+
+test('R-165 Malta capacity, AA and pilots are separate from African rosters and conserved across a swap', () => {
+  const m = new Match({ scenario: 'graziani', mode: 'air' })
+  m.submit({ actor: 'axis', name: 'pass' })
+  const cw = m.port('cw')
+  const a = cw.view().registers.air
+  const q = Object.values(a.squadrons).find(q => q.base === 'safi')!
+  const name = 'setup.air.malta'
+  const levels = [{ base: q.base, level: 0 }, { base: 'luqa', level: 2 }]
+  const aa = [{ base: 'luqa', light: 17 }]
+  const assignments = [{ squadron: q.id, base: 'luqa' }]
+  const adjust = { levels, aa, assignments }
+  const hash = m.hash
+  const invalid: Decision['data'][] = [{ levels }, { levels: [levels[1]] }, { aa: [{ base: 'luqa', light: 16 }] },
+    { aa: [{ base: 'luqa', light: 17, heavy: 1 }] }, { aa: [{ base: 'fayid', light: 17 }] },
+    { ...adjust, levels: [{ base: 'valletta', level: 2 }] }, { ...adjust, assignments: [...assignments, ...assignments] }]
+  for (const data of invalid) {
+    assert.equal(cw.validate({ name, data }).ok, false)
+  }
+  assert.equal(m.hash, hash)
+  const ace = Object.values(a.pilots).find(p => a.squadrons[p.squadron].base === 'takali')!
+  const fighter = Object.values(a.planes).find(p => p.model === ace.model && a.bases[p.base].region === 'map')!
+  assert.equal(cw.validate({ name: 'setup.air.pilot',
+    data: { id: ace.id, squadron: fighter.squadron, model: fighter.model } }).ok, false)
+  assert.equal(cw.validate({ name: 'setup.air.roster', data: { assignments: [
+    { squadron: ace.squadron, planes: [fighter.id] },
+  ] } }).ok, false)
+  m.submit({ actor: 'cw', name, data: adjust })
+  const s = m.snapshot()
+  assert.equal(s.registers.air.bases.safi.level, 0)
+  assert.equal(s.registers.air.bases.luqa.level, 2)
+  assert.equal(s.registers.air.squadrons[q.id].base, 'luqa')
+  assert.deepEqual(s.registers.aircombat.malta.batteries, { [a.bases.luqa.hex]: { light: 17, heavy: 0 } })
+  integrity(s)
+  assert.equal(Match.replay(m.log()).hash, m.hash)
+})
+
+test('§§61.33, 62.43, 63.33 and 63.46 Printed locations and Mediterranean ceilings override free placement', () => {
+  const name = 'setup.air.base'
+  const march = new Match({ scenario: 'tobruk', mode: 'air' })
+  march.submit({ actor: 'axis', name: 'pass' })
+  const cw = march.port('cw')
+  const roster = cw.view().registers.air
+  const stationed = Object.values(roster.planes).filter(p => p.base === 'strip:C4807')
+  const squadron = stationed[0].squadron
+  assert.equal(cw.validate({ name, data: { assignments: [{ squadron, base: 'airfield:E3212' }] } }).ok, false)
+  march.submit({ actor: 'cw', name: 'setup.air.ready', data: { squadron, planes: stationed.slice(4).map(p => p.id) } })
+  assert.ok(cw.view().registers.air.planes[stationed[0].id].reserve)
+
+  const nov = new Match({ scenario: 'crusader', mode: 'full' })
+  const axis = nov.port('axis')
+  const a = axis.view().registers.air
+  const italian = Object.values(a.planes).find(p => fighter(p) && p.nation === 'italian')!
+  assert.equal(axis.validate({ name: 'setup.air.pilot', data: {
+    id: 'pilot:marseille', squadron: italian.squadron, model: italian.model,
+  } }).ok, false)
+  const transfers = Object.values(a.squadrons).filter(q => q.base === 'crete').map(q => ({ squadron: q.id, base: 'italy' }))
+  assert.equal(axis.validate({ name, data: { assignments: transfers } }).ok, false)
+  const extra = Object.values(a.squadrons).find(q => q.base === 'tripoli' && q.nation === 'italian')!
+  assert.equal(axis.validate({ name, data: { assignments: [{ squadron: extra.id, base: italian.base }] } }).ok, false)
+  nov.submit({ actor: 'axis', name, data: { assignments: transfers.slice(0, 1) } })
+  assert.equal(axis.view().registers.air.squadrons[transfers[0].squadron].base, 'italy')
+  assert.equal(Match.replay(nov.log()).hash, nov.hash)
+
+  const july = new Match({ scenario: 'last-chance', mode: 'full' })
+  const x = july.port('axis')
+  const f = Object.values(x.view().registers.air.planes)
+  const crete = f.find(p => p.base === 'crete')!
+  assert.equal(x.validate({ name, data: { assignments: [{ squadron: crete.squadron, base: 'sicily' }] } }).ok, false)
+  const detach = (index: number, n: number) => ({
+    offmap: 'italy', kind: 'fighter', planes: f.filter(p => p.squadron === 'sgsu:italian:' + index).slice(0, n).map(p => p.id),
+  })
+  const post = 'setup.air.roster'
+  assert.equal(x.validate({ name: post, data: { assignments: [detach(5, 9), detach(6, 8)] } }).ok, false)
+  july.submit({ actor: 'axis', name: post, data: { assignments: [detach(5, 8), detach(6, 8)] } })
+  assert.equal(Object.values(x.view().registers.air.planes).filter(p => p.base === 'italy' || p.base === 'sicily').length, 74)
+  july.submit({ actor: 'axis', name: 'pass' })
+  const british = july.port('cw').view().registers.air
+  const complex = Object.values(british.squadrons).filter(q => distance(british.bases[q.base].hex, 'E3212') <= 1)
+  const alt = complex.find(q => q.base !== complex[0].base)!
+  const place = { squadron: complex[0].id, base: alt.base }
+  assert.equal(july.port('cw').validate({ name, data: { assignments: [{ ...place, base: 'airfield:E3109' }] } }).ok, false)
+  july.submit({ actor: 'cw', name, data: { assignments: [place, { squadron: alt.id, base: complex[0].base }] } })
+  assert.equal(july.snapshot().units[complex[0].id].hex, british.bases[alt.base].hex)
+  integrity(july.snapshot())
+  assert.equal(Match.replay(july.log()).hash, july.hash)
 })

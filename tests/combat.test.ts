@@ -1,5 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { interrupt, nextPlayer, runAction } from '../src/gameplay.ts'
+import { plays } from '../src/play/registry.ts'
+import { observe } from '../src/observation.ts'
 import { act, advance, fixture } from '../src/testing.ts'
 import { combat as worldCombat, barrageTargets, checkDeclaredAssault } from '../src/play/combat.ts'
 import { addCounter, counterBlocks } from '../src/setup/oa.ts'
@@ -623,4 +626,43 @@ test('World E-050 uses the attached carriers’ fuel and foot CPA for a dry defe
   assert.equal(defense.units[unit].cohesion, -3)
   assert.equal(defense.units[unit].motorized, true)
   assert.ok(defense.units[unit].cpa > footCPA)
+})
+
+test('§15.82 and R-012 give the defender a choice after both selected and automatic assaults', () => {
+  const s = mapped([foot('a', 'axis', 10, 'C3308'), foot('b', 'cw', 10, 'C3309')])
+  let n = play(resolveTo(s, 'forcePlan'), 'force', 'axis', {
+    assignments: [{ unit: 'a', close: 10, target: 'C3309' }],
+  })
+  n = play(n, 'force', 'cw', { assignments: [] })
+  n = resolveTo(n, 'assault')
+  const same = structuredClone(n)
+  runAction(n, {actor:'axis',name:'combat.assault',data:{target:'C3309'}})
+  runAction(same, {actor:'axis',name:'pass',data:{}})
+  assert.deepEqual(n,same)
+  assert.equal(nextPlayer(n),'cw')
+  assert.deepEqual(interrupt(n),{kind:'fallback',actor:'cw'})
+  assert.deepEqual(plays(n,'cw').map(x=>x.name),['combat.fallback'])
+  assert.deepEqual(plays(n,'axis'),[])
+  assert.deepEqual(observe(n,'cw').registers.combat.fallback,{target:'C3309',hexes:3})
+  assert.equal(observe(n,'axis').registers.combat.fallback,null)
+  const draws = n.world!.draws
+  const decide = (path: string[]) => {
+    const copy = structuredClone(n)
+    runAction(copy, {actor:'cw',name:'combat.fallback',data:{path}})
+    assert.equal(copy.world!.draws, draws)
+    assert.equal(interrupt(copy),null)
+    return copy.units.b
+  }
+  assert.throws(()=>decide(['C3308']))
+  assert.throws(()=>decide(['C3324']))
+  assert.throws(()=>decide(['C3310','C3311','C3312','C3313']))
+  assert.throws(()=>runAction(structuredClone(n), {actor:'axis',name:'pass',data:{}}))
+  assert.throws(()=>runAction(structuredClone(n), {actor:'cw',name:'combat.fallback',data:{layforce:'b'}}))
+  assert.equal(decide([]).toe,7)
+  assert.equal(decide(['C3310']).toe,8)
+  assert.equal(decide(['C3310','C3311']).toe,9)
+  const full = decide(['C3310','C3311','C3312'])
+  assert.equal(full.hex,'C3312')
+  assert.equal(full.toe,10)
+  assert.equal(n.units.b.toe,10)
 })

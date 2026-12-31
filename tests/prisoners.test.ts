@@ -4,6 +4,7 @@ import { createGame, publicState } from '../src/engine.ts'
 import { configSchema, nextPlayer, runAction, startGame } from '../src/gameplay.ts'
 import { emptyStock, type Game, type Side, type UnitKind } from '../src/model.ts'
 import { createMatch, replay } from '../src/match.ts'
+import { movement } from '../src/play/movement.ts'
 import { autoFeed, inspectZoc, intakeWindow, nearestRations, passIntake, prisoners as play } from '../src/play/prisoners.ts'
 import { plays, resolvePlay } from '../src/play/registry.ts'
 import { ensureSite } from '../src/rules/engineering.ts'
@@ -676,6 +677,13 @@ test('§§17.52, 28.24 an opening Last Chance surrender across the D/E seam clos
   const n = groups(s).reduce((sum, g) => sum + g.points, 0)
   assert.equal(n, 48)
   assert.ok(groups(s).every(g => g.state === 'intake' && g.hex === 'D3133'))
+  // 56 captured RP plus two existing SP. The compulsory load may shrink only.
+  assert.equal(s.world!.stackAllowance?.D3133, 14)
+  const staffed = structuredClone(s)
+  runAction(staffed, { actor: 'axis', name: 'prisoners.detail', data: { unit: 'unit:it:23rd-bersaglieri-mtr-bn' } })
+  runAction(staffed, { actor: 'axis', name: 'pass', data: {} })
+  assert.equal(book(staffed).camps.D3133, 'axis')
+  assert.equal(groups(staffed).filter(g => g.state === 'held').reduce((sum, g) => sum + g.points, 0), 40)
   assert.equal(nextPlayer(s), 'axis')
   pass()
   assert.equal(s.phase, 'railPlan')
@@ -685,6 +693,25 @@ test('§§17.52, 28.24 an opening Last Chance surrender across the D/E seam clos
   const repatriated = Object.values(s.registers.forces.lots).filter(l => l.model === 'repatriated')
   assert.equal(repatriated.reduce((sum, l) => sum + l.quantity, 0), n)
   assert.ok(repatriated.every(l => l.side === 'cw' && !l.ready && l.due.turn === 106 && l.due.stage === 1))
+})
+
+test('§§9.14, 17.54, R-152, R-189 only compulsory capture raises the limit, and relief expires as RP depart', () => {
+  let s = authority(front(3))
+  s.units.tank = victim('cw', 'tank', 'C3219', 31, 'armor')
+  s = choose(s, 'surrender', 'cw', terms)
+  passIntake(s, 'axis')
+  assert.equal(s.world!.stackAllowance?.C3220, 8)
+  s.phase = 'stageEnd'
+  const [lot] = Object.values(s.registers.forces.lots)
+  lot.quantity -= 5
+  movement.auto!(s)
+  assert.equal(s.world!.stackAllowance?.C3220, 7)
+  s.units.extra = victim('axis', 'extra', 'C3220', 6)
+  assert.throws(() => movement.auto!(s), /9.14/)
+  delete s.units.extra
+  lot.quantity -= 5
+  movement.auto!(s)
+  assert.equal(s.world!.stackAllowance?.C3220, undefined)
 })
 
 test('§28.12 the capturing commander gets the first decision after an opposing voluntary surrender', () => {

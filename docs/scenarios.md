@@ -1,6 +1,8 @@
 # Setting up a scenario
 
-Choose a scenario and a rules combination before play. The machine sets the clock, initiative procedure, phase order and scoring rules. **The players supply the order of battle.** Use the map, counters, organization at arrival (OA) sheets, reinforcement schedules and the scenario’s deployment lists for actual locations, equipment, quantities and hidden information. Completing setup confirms those choices. An empty register means that the machine is tracking no pieces of that kind.
+Use `node src/cli.ts scenarios` to list the eight starts. Choose a scenario ID, mode and seed. The engine reads the map, corrected charts, organization at arrival (O/A) sheets and scenario lists. It builds both armies with equipment, stocks, initial plans, airfields, ships and works. Both commanders get a playable starting position. Each may change permitted allocations and then lock setup with `pass`.
+
+Read [the player protocol](playing.md) to drive a game and [the decision index](../DECISIONS.md) for source conflicts. The [scenario audit](audit/scenarios.md) explains why ten downloaded files represent eight printed games plus supporting material.
 
 ## Clock and initiative
 
@@ -21,10 +23,10 @@ Set `openingRoll: true` to contest the historical opening in Crusader or either 
 
 ## Before confirming setup
 
-1. **Land.** Expand formations using §§4.4 and 59.2. Record assignments separately from attachments. Apply the specific scenario exceptions to strength, training and parent units. Use `unit.add` for each unit being tracked, then `forces.profile`, `forces.assign` and `forces.attach` as needed. Keep private logs and save files with the referee under §3.6.
-2. **Supply.** Assign first-line trucks in their starting hex. Position trucks serving airfields at those facilities and other convoys where §59.44 permits. Starting loads can be additional supplies under the [September correction to §59.45](https://grognard.com/scans/CNA%20Addenda%20Sep%2079.pdf#page=4). Merge coincident dump and airfield stocks. Keep dummy dumps away from air facilities. Axis coastal ships begin empty.
-3. **Air and sea.** Use `air.base`, `air.squadron`, `air.add` and `air.pilot` for the air roster. Set initial readiness from the scenario. Even unready planes begin fueled and armed. There is no aircraft maintenance in the first stage (§59.36). Use `fleet.muster` and `fleet.coastalSetup` for tracked ships. Record starting fortifications, utilities, mines and repair sites.
-4. **Plans.** Enter the opening convoy and replacement commitments below. Keep a copy of the scenario’s restricted production pools. Revisit the schedules at arrivals and report changes in actual on-map German presence before the next initiative check.
+1. **Land forces.** Inspect your own `view().deployment`, `units` and `registers.forces`. The [opening groups](decisions/deployment.md) already include assignments, attachments, exceptions and strength changes. Use `setup.deploy` for permitted placement choices. Check the current order list for any eligible formation changes.
+2. **Supply.** Inspect [stock and motorization](decisions/stock.md). The engine assigns first-line trucks to formations and combines coincident dumps and airfield stocks. `setup.load` replaces a free starting load under [September §59.45](https://grognard.com/scans/CNA%20Addenda%20Sep%2079.pdf#page=4). `setup.convoy` places eligible trucks. In simplified logistics, `setup.bonusSupply` and `setup.returnSupply` govern optional loaded counters.
+3. **Facilities and forces.** Inspect [ground works](decisions/ground.md), [air rosters](decisions/skies.md) and the [fleet](decisions/fleet.md). Where the scenario allows, choose fortifications, real and dummy mines, a workshop, readiness, pilots, bases and ship stations through the corresponding orders. The first stage skips aircraft maintenance (§59.36).
+4. **Plans.** Inspect [production](decisions/forces.md) and [shipping](decisions/shipping.md). Enter any desired commitments before closing setup. The engine processes the [land](decisions/arrivals.md) and [air](decisions/air-arrivals.md) schedules, tracks later withdrawals, and recalculates initiative from the board.
 
 ### Which setup lists apply?
 
@@ -39,7 +41,7 @@ For initial motorization, §59.63 counts medium and heavy trucks unless the scen
 
 ## Setup exceptions by group
 
-These are reminders for the referee. Some checks depend on records kept at the table. For conflicting coordinates, use the location index and §37.42 distance chart. Benghazi is A4827 (§§60.31 and 60.92 misprint the sheet letter). Tobruk is C4807, including the §61.33 squadron at its listed landing strip.
+The following exceptions are applied to the opening state or checked as play progresses. Conflicting coordinates are resolved against the printed maps and location index. Benghazi is A4827 (§§60.31 and 60.92 misprint the sheet letter). Tobruk is C4807, including the §61.33 squadron at its listed landing strip.
 
 ### Italy, §60
 
@@ -51,7 +53,7 @@ These are reminders for the referee. Some checks depend on records kept at the t
 ### Tobruk and the Desert Fox start, §61
 
 - Deploy pre-26.3 German forces under §61.41 and put the German recovery squadron in Tripolitania. No Axis convoy arrives in GT 26. Plan GT 27 and 28 before starting. Benghazi begins closed and Tobruk obstructed. The Commonwealth may place four level-one forts within two hexes of Tobruk.
-- Account for the Jalo raiders, the Benghazi camp, guard and ten Italian prisoner points (`prisoners.benghazi`), and the 7th Armoured’s broken-down tanks. Delay fleet departure and work on Malta until GT 27. Commonwealth replacements cannot arrive in March.
+- Account for the Jalo raiders, the Benghazi camp, guard and ten Italian prisoner points in the prisoner ledger, and the 7th Armoured’s broken-down tanks. Delay fleet departure and work on Malta until GT 27. Commonwealth replacements cannot arrive in March.
 - Hold Cairo and Alexandria forces during 26.3. From 27.1 observe the battalion release limits in §61.38, including the separate 7th Armoured limits and 75% repair test. The 18th Australian Brigade arrives at Alexandria in 27.1 and may move from 27.2.
 
 ### Crusader, §62
@@ -70,6 +72,6 @@ These are reminders for the referee. Some checks depend on records kept at the t
 
 Use §60 for `campaign` and §61 for `fox`. Use the campaign Malta commitment row. For `fox` first reduce the Axis truck and Italian pools under §64.53, then apply the replacement ceilings in §64.54 to Commonwealth production.
 
-**German presence.** The [Axis reinforcement schedule, §4.43b](https://www.spigames.net/PDFv10/CNA_ChartsAxisPlayer.pdf#page=2) places Rommel at 20.2 and the first German combat battalions at 21.1. Use that named schedule under §4.42 over map D’s summary marker at 20.1. The 26.3 date in §64.2 describes the later opening position. Enter `table.axisPresence` according to actual play. Under §§7.2 and 20.15, arriving at Tripoli alone does not qualify a counter for the on-map rating. The §8.86 correction allows movement during the arrival stage.
+**German presence.** The [Axis reinforcement schedule, §4.43b](https://www.spigames.net/PDFv10/CNA_ChartsAxisPlayer.pdf#page=2) places Rommel at 20.2 and the first German combat battalions at 21.1. Use that named schedule under §4.42 over map D’s summary marker at 20.1. The 26.3 date in §64.2 describes the later opening position. The command register and actual German counters on the board determine presence. Under §§7.2 and 20.15, arriving at Tripoli alone does not qualify a counter for the on-map rating. The §8.86 correction allows movement during the arrival stage.
 
-**Early victories.** The Axis wins if it holds every Alexandria and Cairo hex continuously for a full game-turn with a truck supply trace of at most 90 movement points. From 35.1 the Commonwealth wins if no Axis combat unit can trace at most 60 points. Exclude aircraft and coastal shipping. Both tests require a dump linked to Tobruk or Tripoli. See [scoring facts and rulings](decisions/victory.md) for the final ballot, including unused replacements and voluntary withdrawals.
+**Early victories.** The Axis wins if it holds every Alexandria and Cairo hex continuously for a full game-turn with a truck supply trace of at most 90 movement points. From 35.1 the Commonwealth wins if no Axis combat unit can trace at most 60 points. Exclude aircraft and coastal shipping. Both tests require a dump linked to Tobruk or Tripoli. See [scoring facts and rulings](decisions/victory.md) for how the engine scores unused replacements and voluntary withdrawals.

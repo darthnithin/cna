@@ -12,7 +12,7 @@ import { mineAt, revealMine } from '../rules/engineering.ts'
 import { isReplacement } from '../rules/forces.ts'
 import { checkStack, offMapDistance, routePrice, satisfy, type Step } from '../rules/movement.ts'
 import {
-  assess, column, departure, prisonerPhases, rescue, settleIntake, surrenderPhases,
+  assess, column, departure, guardHome, prisonerPhases, rescue, settleIntake, surrenderPhases,
   surrenderUnit, watch, type Party,
 } from '../rules/prisoners.ts'
 import { drawWell, unlimited } from '../rules/rations.ts'
@@ -433,11 +433,17 @@ function canDetail(s: Game, side: Side) {
 }
 
 function canReturn(s: Game, side: Side) {
-  return Object.entries(book(s).guards).some(([key, detail]) => {
-    const g = s.units[key], origin = detail.origin && s.units[detail.origin]
-    return g?.side === side && g.status === 'active' && origin &&
-      origin.hex === g.hex && origin.toe < origin.maxToe && ['active', 'eliminated'].includes(origin.status)
-  })
+  return Object.keys(book(s).guards).some(key => s.units[key]?.side === side && guardHome(s, s.units[key]))
+}
+
+function canCamp(s: Game, side: Side) {
+  const here = new Map<string, number>()
+  for (const g of parties(s)) if (g.state === 'held' && g.side !== side && !book(s).camps[g.hex]) {
+    const n = (here.get(g.hex) ?? 0) + g.points
+    if (n > 5) return true
+    here.set(g.hex, n)
+  }
+  return false
 }
 
 function checkGuardStack(s: Game, side: Side, at: string) {
@@ -465,8 +471,7 @@ export const prisoners: PlayPack = {
         if (isLand(at)) checkGuardStack(s, actor, at)
       }, canReturn),
     play('prisoners.camp', prisonerPhases, 'both', '28.14', z.strictObject({ hex }),
-      (s, actor, d) => disposition(s, 'prisoners.camp', actor, d),
-      (s, actor) => parties(s).some(g => g.state === 'held' && g.side !== actor && !book(s).camps[g.hex])),
+      (s, actor, d) => disposition(s, 'prisoners.camp', actor, d), canCamp),
   ],
   enter(s) {
     if (!s.world) return

@@ -63,7 +63,14 @@ test('real setup, actor locks, immutable observations and the commander-only bou
 })
 
 test('the exported statechart is closed, including alternating command, reaction and repeat paths', () => {
-  const { nodes, initial, terminal } = statechart()
+  const { nodes, initial, terminal, interrupts } = statechart()
+  assert.deepEqual(interrupts.map(i => i.kind), ['fallback', 'prisoners', 'intercept'])
+  assert.deepEqual(interrupts[0].phases, ['assault'])
+  assert.deepEqual(interrupts[2].phases, ['trucks'])
+  for (const w of interrupts) {
+    assert.ok(w.phases.length && w.orders.length)
+    for (const name of w.orders) assert.ok(orderSchema(name).phases.every(p => w.phases.includes(p)))
+  }
   const byId = new Map(nodes.map(n=>[n.id,n]))
   assert.equal(initial,'setup')
   assert.equal(terminal,'finished')

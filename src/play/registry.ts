@@ -20,6 +20,8 @@ import { fleet } from './fleet.ts'
 import { forces } from './forces.ts'
 import { openingStock } from './stock.ts'
 import { openingGround } from './ground.ts'
+import { openingSkies } from './skies.ts'
+import { openingDeployment } from './deployment.ts'
 
 const selection = z.strictObject({ units: z.array(id).min(1).max(2000) })
 const reserve: PlayPack = {
@@ -36,7 +38,7 @@ const reserve: PlayPack = {
 // resolved combat and setup operations, none of which are implicitly exported.
 const packs: PlayPack[] = [
   reserve, combat, movement, engineering, transport, forces, shipping, fleet, aircombat, air, recon,
-  command, breakdown, prisoners, rations, supply, openingStock, openingGround,
+  command, breakdown, prisoners, rations, supply, openingStock, openingGround, openingSkies, openingDeployment,
 ]
 export const commands = new Map<string, Play>()
 const byPhase = new Map<Phase, Play[]>()

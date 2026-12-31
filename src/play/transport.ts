@@ -36,7 +36,7 @@ function gunStatus(s: Game, u: Unit) {
   }
 }
 
-function assigned(s: Game, actor: Side, data: z.output<typeof transportChoices.assignment>) {
+export function assigned(s: Game, actor: Side, data: z.output<typeof transportChoices.assignment>) {
   const target = data.target && data.duty !== 'supply' ? unit(s, data.target, actor) : null
   if (target) {
     check(target.kind !== 'truck' && !target.work && !target.airLift && !s.registers.movement.transit[target.id],

@@ -110,7 +110,8 @@ const bombing = (m: Mission) => ['bombing', 'dual', 'torpedo', 'mining'].include
 const cap = (m: Mission) => m === 'capO' || m === 'capD' || m === 'scramble'
 const transport = (m: Mission) => m === 'transport' || m === 'drop'
 const ordnance = (p: Plane) => p.bombs > 0 || (p.torpedoPoints ?? 0) > 0
-export const transferRange = (p: Plane, tanks = false) => tanks ? p.extendedRange! * 2 : p.transferRange ?? p.range * 2
+// §4.44A legend. The ** figure is the transfer-only radius and still doubles.
+export const transferRange = (p: Plane, tanks = false) => 2 * (tanks ? p.extendedRange! : p.transferRange ?? p.range)
 function theater(s: Game): Theater {
   if (s.phase === 'maltaRaid') return 'malta'
   if (s.phase === 'convoyRecon') return 'recon'
@@ -567,7 +568,10 @@ function load(s: Game, group: Plane[], d: Assignment) {
       ((u.kind === 'infantry' && (!u.motorized || c.motorcycle)) || (u.kind === 'recce' && c.motorcycle) ||
         ((sas || c.airborne) && !u.motorized)), '§42.32–37 Transport only eligible personnel present at stage start')
     check(!planes(s).some(p => p.flight?.cargo && 'unit' in p.flight.cargo && p.flight.cargo.unit === c.unit), '§42 Unit already loaded')
-    if (drop) check((c.airborne || sas) && group.every(p => p.paratroops !== false) &&
+    // §27.83 specifically permits the SAS to jump from Commonwealth transports.
+    // No Commonwealth row carries the Axis chart's P code (§4.44A).
+    if (drop) check((c.airborne || sas) && group.every(p => p.paratroops !== false ||
+      sas && p.nation === 'cw' && p.transportToe > 0) &&
       (state(s).drops[u.id] ?? -12) <= ord(s) - 12, '§42.41,48 Requires an eligible airborne unit')
     let remaining = u.toe
     for (const p of group) {
@@ -614,7 +618,8 @@ function load(s: Game, group: Plane[], d: Assignment) {
 function capable(p: Plane, f: Flight) {
   const m = f.mission
   check(m === 'transfer' || p.capabilities.includes(m), '§34.18 Missing aircraft capability: ' + m)
-  check(f.night || !(m === 'scramble' && p.nightScrambleOnly) && !(bombing(m) && p.nightBombingOnly),
+  check(f.night || !(m === 'scramble' && p.nightScrambleOnly) &&
+    !(bombing(m) && p.nightBombingOnly && f.theater !== 'convoy'),
     '§39.4 Aircraft limited to night missions in this role')
   if (cap(m) || m === 'suppression') check(fighter(p), '§40 Fighter required')
   if (bombing(m)) check(p.loaded && (m === 'torpedo' ? p.torpedoPoints ?? p.bombs : p.bombs) > 0 && p.armed, '§38.41 Bombs not loaded')
@@ -627,7 +632,7 @@ function capable(p: Plane, f: Flight) {
   if (m === 'mining') check(f.objective === 'mines', '§41.39 Name a harbor')
   if (f.night) {
     check(f.theater === 'support' && ((cap(m) && (m === 'capO' || p.nightFighter)) ||
-      (m === 'bombing' && p.nightBomber && ['fort', 'port', 'road', 'rail'].includes(f.objective!))),
+      ((m === 'bombing' || m === 'torpedo') && p.nightBomber && ['fort', 'port', 'road', 'rail'].includes(f.objective!))),
     '§39.4–5 Night capability and eligible night mission required')
   }
   if (m === 'dual' || m === 'strafing') {
@@ -771,6 +776,7 @@ function assign(s: Game, side: Side, d: Assignment) {
 
 function launch(p: Plane) {
   p.flight!.status = 'flying'
+  if (p.flight!.mission === 'recon' || transport(p.flight!.mission)) p.loaded = false
   p.fueled = p.refitted = p.tankReady = false
   p.flown = true
 }

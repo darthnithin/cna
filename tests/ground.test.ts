@@ -3,12 +3,13 @@ import assert from 'node:assert/strict'
 import printed from '../data/map/hexsides.json' with { type: 'json' }
 import { createGame } from '../src/engine.ts'
 import { configSchema, startGame } from '../src/gameplay.ts'
+import { createMatch, replay } from '../src/match.ts'
 import { other, scenarios, type Game, type ScenarioId } from '../src/model.ts'
 import { damageSite, fortLevel, mineAt, railAt, repairSite, roadAt } from '../src/rules/engineering.ts'
 import { destroyPipeline, unlimited } from '../src/rules/rations.ts'
 import { portId, portInfo } from '../src/rules/shipping.ts'
 import { siteAt } from '../src/rules/supply.ts'
-import { ground } from '../src/setup/ground.ts'
+import { assertOpeningWorks, ground, restoreOpeningControl } from '../src/setup/ground.ts'
 import { scenarioData } from '../src/setup/scenario.ts'
 import { makeUnit } from '../src/units.ts'
 import { boardIndex, railControlled, routeStep, tryRouteStep, updateControl, zocs } from '../src/world/board.ts'
@@ -204,4 +205,143 @@ test('R-162 chosen works remain legal after all opening units, supplies and airc
       assert.deepEqual(board.zocs(at, other(side)), [], at)
     }
   }
+})
+
+test('§61.6, R-161 setup allows the Commonwealth to replace or decline its Tobruk perimeter', () => {
+  const m = createMatch({ scenario: 'tobruk', mode: 'land' })
+  const name = 'setup.fortifications'
+  assert.equal(m.port('axis').status().orders.includes(name), false)
+  m.submit({ actor: 'axis', name: 'pass' })
+  const cw = m.port('cw')
+  assert.ok(cw.status().orders.includes(name))
+  const order = (hexes: string[]) => ({ actor: 'cw' as const, name, data: { hexes } })
+  const before = m.hash
+  for (const bad of [
+    ['C4807'], ['C4808'], ['C4220'], ['Tripoli'], ['C4707', 'c 4707'],
+    ['C4707', 'C4708', 'C4806', 'C4606', 'C4607'],
+  ]) assert.throws(() => m.submit(order(bad)))
+  assert.throws(() => m.submit({ actor: 'cw', name, data: { hexes: ['C4707'], level: 2 } }))
+  assert.equal(m.hash, before)
+  m.submit(order(['C4707', 'C4708']))
+  assert.deepEqual(forts(m.snapshot()), ['C4707', 'C4708'])
+  m.submit(order([]))
+  assert.deepEqual(forts(m.snapshot()), [])
+  assert.equal(fortLevel(m.snapshot(), 'C4807'), 2)
+  m.submit({ actor: 'cw', name: 'pass' })
+  assert.notEqual(m.phase, 'setup')
+  assert.equal(m.snapshot().world!.openingOwners, undefined)
+  assert.throws(() => m.submit(order(['C4707'])))
+  assert.equal(replay(m.log()).hash, m.hash)
+})
+
+test('§63.75 the Axis can withdraw chosen Bardia works without erasing fixed Tobruk forts or mines', () => {
+  const m = createMatch({ scenario: 'last-chance', mode: 'land' })
+  const order = (hexes: string[]) => ({ actor: 'axis' as const, name: 'setup.fortifications', data: { hexes } })
+  const axis = m.port('axis')
+  assert.ok(axis.status().orders.includes('setup.fortifications'))
+  assert.equal(axis.validate(order(['C4707'])).ok, false)
+  assert.equal(axis.validate(order(['C4220', 'C4221', 'C4320', 'C4420'])).ok, false)
+  const first = m.snapshot()
+  m.submit(order(['C4420']))
+  assert.deepEqual(forts(m.snapshot()), ['C4420', 'C4707', 'C4708', 'C4806'])
+  m.submit(order([]))
+  const final = m.snapshot()
+  assert.deepEqual(forts(final), ['C4707', 'C4708', 'C4806'])
+  for (const at of neighbors('C4321')) assert.deepEqual(mineAt(final, at), mineAt(first, at))
+  m.submit({ actor: 'axis', name: 'pass' })
+  assert.equal(m.port('cw').status().orders.includes('setup.fortifications'), false)
+})
+
+test('§63.76–77 the owner can reassign real and dummy mines privately within each printed allocation', () => {
+  const m = createMatch({ scenario: 'long-retreat', mode: 'land' })
+  const name = 'setup.minefields'
+  const axis = m.port('axis'), cw = m.port('cw')
+  const rows = scenarioData('long-retreat').construction.minefield_sets
+  const front: string[] = rows[1].hexes
+  const real = front.slice(0, 11), dummy = front.slice(11)
+  const data = { real, dummy }
+  const before = m.hash
+  for (const bad of [
+    { real: real.slice(1), dummy }, // missing a named field
+    { real: [...real, dummy[0]], dummy }, // two counters at one site
+    { real: [...real, 'C4807'], dummy }, // major city
+    { real: [...real, 'D3033'], dummy }, // opposing line
+    { real: [...real, 'C4407'], dummy }, // excluded ring 4–5 from Tobruk
+    { real: [...real, 'C4220', 'C4221', 'C4320'], dummy }, // three real in the rear
+    { real: [...real.slice(1), 'C4707'], dummy: [...dummy, real[0]] }, // wrong split on the line
+    { ...data, side: 'cw' }, { ...data, revealed: true },
+  ]) assert.throws(() => m.submit({ actor: 'axis', name, data: bad }))
+  assert.equal(m.hash, before)
+
+  m.submit({ actor: 'axis', name, data }) // omit all optional fields
+  assert.equal(works(m.snapshot()).filter(([, site]) => site.mine?.side === 'axis').length, 14)
+  const hidden = JSON.stringify(cw.view())
+  const swap = { real: [dummy[0], ...real.slice(1)], dummy: [real[0], ...dummy.slice(1)] }
+  m.submit({ actor: 'axis', name, data: swap })
+  assert.equal(mineAt(m.snapshot(), real[0])?.dummy, true)
+  assert.equal(mineAt(m.snapshot(), dummy[0])?.dummy, false)
+  assert.ok(JSON.stringify(cw.view()) === hidden, 'an opponent can distinguish mine backs')
+  assert.deepEqual(cw.view().registers.engineering.sites[real[0]].mine, { side: 'axis', revealed: false })
+  assert.deepEqual(axis.view().registers.engineering.sites[real[0]].mine, { side: 'axis', dummy: true, revealed: false })
+
+  m.submit({ actor: 'axis', name, data: {
+    real: [...real, 'C4707', 'C4220'], dummy: [...dummy, 'C4708', 'C4320'],
+  } })
+  m.submit({ actor: 'axis', name: 'pass' })
+  assert.ok(cw.status().orders.includes(name))
+  assert.equal(axis.validate({ name, data }).ok, false)
+  const line: string[] = rows[0].hexes
+  const extra = ['E2712', 'E2813', 'E3013', 'E2817', 'E3002']
+  for (const bad of ['E3214', 'D3231', 'E9999', 'E3101']) {
+    assert.equal(cw.validate({ name, data: { real: line, dummy: [bad, ...extra.slice(1)] } }).ok, false)
+  }
+  m.submit({ actor: 'cw', name, data: { real: line, dummy: extra } })
+  m.submit({ actor: 'cw', name: 'pass' })
+  const final = m.snapshot()
+  assert.deepEqual(mineAt(final, 'E2712'), { side: 'cw', dummy: true, revealed: false })
+  assert.deepEqual(mineAt(final, 'D3233'), { side: 'axis', dummy: false, revealed: false })
+  assert.equal(mineAt(final, 'C4320')?.dummy, true)
+  assert.equal(replay(m.log()).hash, m.hash)
+})
+
+test('§62.5 editable workshops preserve the mandatory Derna and Tobruk sites', () => {
+  const m = createMatch({ scenario: 'crusader', mode: 'land' })
+  const name = 'setup.workshop'
+  const axis = m.port('axis')
+  assert.ok(axis.status().orders.includes(name))
+  for (const hex of [null, 'B5925', 'A4827', 'C4807', 'E3613', 'Tripoli', 'C4108', 'D2001'])
+    assert.equal(axis.validate({ name, data: { hex } }).ok, false)
+  m.submit({ actor: 'axis', name, data: { hex: 'A2629' } })
+  assert.equal(repairSite(m.snapshot(), 'C4321'), null)
+  assert.equal(repairSite(m.snapshot(), 'A2629')?.owner, 'axis')
+  m.submit({ actor: 'axis', name: 'pass' })
+  m.submit({ actor: 'cw', name, data: { hex: 'E3815' } })
+  assert.equal(repairSite(m.snapshot(), 'D3714'), null)
+  assert.equal(repairSite(m.snapshot(), 'E3815')?.owner, 'cw')
+  m.submit({ actor: 'cw', name, data: { hex: null } })
+  const s = m.snapshot()
+  assert.equal(repairSite(s, 'E3815'), null)
+  assert.equal(repairSite(s, 'C4807')?.owner, 'cw')
+  assert.equal(repairSite(s, 'B5925')?.owner, 'axis')
+  assert.equal(repairSite(s, 'A4827')?.type, 'major')
+})
+
+test('R-162 changing a deployment rechecks works and restores a vacated site’s underlying ownership', () => {
+  const s = start('last-chance', 'land')
+  s.units.enemy = makeUnit('cw', { id: 'enemy', kind: 'infantry', hex: 'C4220', cpa: 10, toe: 5 })
+  updateControl(s)
+  assert.throws(() => assertOpeningWorks(s), /R-162/)
+  s.units.enemy.hex = 'D3233' // printed mine coordinate, never a selected one
+  restoreOpeningControl(s, 'C4220')
+  updateControl(s)
+  assert.doesNotThrow(() => assertOpeningWorks(s))
+  assert.equal(s.world!.control.C4220, 'axis')
+  s.world!.control.D3232 = s.world!.railControl!.D3232 = 'cw'
+  restoreOpeningControl(s, 'D3232')
+  assert.equal(s.world!.control.D3232, 'axis')
+  assert.equal(s.world!.railControl!.D3232, 'axis')
+  const early = start('graziani')
+  early.world!.control.C4021 = 'axis'
+  restoreOpeningControl(early, 'C4021')
+  assert.equal(early.world!.control.C4021, 'cw')
 })

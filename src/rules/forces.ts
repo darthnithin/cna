@@ -306,8 +306,9 @@ function checkAttachments(s: Game, p: Unit, recursive = true) {
   if (s.phase === 'setup' && !s.world && info(s,p)?.oversized) return
   const companies = force.filter(u => level(s,u) === 'company').length
   const battalions = force.length - companies
-  const armor = force.filter(u => u.kind === 'armor').length
-  const infantry = force.filter(u => u.kind === 'infantry' && !['heavyWeapons','machineGun'].includes(spec(s,u))).length
+  const counted = type === 'group' ? force.filter(u=>level(s,u)!=='company') : force
+  const armor = counted.filter(u => u.kind === 'armor').length
+  const infantry = counted.filter(u => u.kind === 'infantry' && !['heavyWeapons','machineGun'].includes(spec(s,u))).length
   const brigades = force.filter(u => rank[level(s,u)] === 2).length
   const armored = info(s,p)?.armor
   const row = info(s,p)?.table
@@ -673,17 +674,9 @@ function reference(s: Game, prefix: string, owner: Side) {
 function dispatchTrucks(s: Game, l: Lot) {
   check(l.kind === 'truck', '§20 Truck replacement type required')
   const model = z.enum(['light','medium','heavy']).parse(l.model.toLowerCase())
-  // §58.43 rounds one total at arrival, even when the same delivery was
-  // split into several production lots or several destinations.
-  let loss = 0
-  if (s.mode === 'logistics' && l.pool) {
-    const total = book(s).arrivingTrucks, before = total[l.side]
-    total[l.side] += l.quantity
-    loss = Math.ceil(total[l.side] / 10) - Math.ceil(before / 10)
-  }
   const key = s.units[l.id] ? reference(s,'trucks-',l.side) : l.id
   const origin = l.italian ? 'italian' : (l.captured ? other(l.side) : l.side) === 'cw' ? 'cw' : 'german'
-  if (l.quantity > loss) addTrucks(s,l.side,key,l.hex,s.logistics ? model : 'medium',l.quantity - loss,origin)
+  addTrucks(s,l.side,key,l.hex,s.logistics ? model : 'medium',l.quantity,origin)
   delete book(s).lots[l.id]
 }
 
@@ -755,6 +748,17 @@ export function cancelReplacements(s: Game, ids: string[]) {
 function land(s: Game, l: Lot) {
   l.state = 'landed'
   l.due = date(s)
+  // §58.43 rounds one total at arrival even when production is split over
+  // multiple lots or held in Tripoli pending a later §63.47 release.
+  if (s.mode === 'logistics' && l.kind === 'truck' && l.pool) {
+    const total = book(s).arrivingTrucks, before = total[l.side]
+    total[l.side] += l.quantity
+    l.quantity -= Math.ceil(total[l.side] / 10) - Math.ceil(before / 10)
+    if (!l.quantity) {
+      delete book(s).lots[l.id]
+      return
+    }
+  }
   if (s.scenario === 'long-retreat' && l.side === 'axis' && l.pool) {
     check(tripoli(l.hex), '§63.47 Long Retreat replacements may only land at Tripoli')
     l.locked = l.quantity
@@ -766,7 +770,6 @@ export function landHomeLot(s: Game, key: string, location: string) {
   check(s.phase === 'arrivals' && l.pool && l.state === 'planned' && index(l.due) <= index(s) &&
     (cairo(location) || alexandria(location)), '§20.76 Invalid arrival at a home base')
   l.hex = location
-  l.due = date(s)
   land(s,l)
 }
 export function landReplacements(s: Game, ids: string[], port: string, losses: Record<string,number>) {
@@ -921,7 +924,7 @@ const planning = [
   }, production),
 ]
 
-function validatePlans(s: Game) {
+export function validatePlans(s: Game) {
   const counts: Record<number,{ quantities: number[], trucks: number, alexandria: number }> = {}
   for (const l of Object.values(book(s).lots)) {
     if (l.side !== 'cw' || l.state !== 'planned' || !l.pool || index(l.due) < index(s)) continue
@@ -1249,11 +1252,14 @@ function holdRefits(s: Game) {
   }
 }
 const guards = 'unit:cw:22-gds'
-function tripoliQuota(s: Game) {
+export function tripoliQuota(s: Game) {
   const f = book(s)
   const byType: Record<string,number> = {}
   for (const l of Object.values(f.lots)) {
-    if (l.locked && l.pool) byType[l.pool] = (byType[l.pool] ?? 0) + l.locked
+    if (l.side !== 'axis' || !tripoli(l.hex) || !l.locked || !l.pool) continue
+    if (s.turn === 106 && index(l.due) >= index(s)) continue
+    const key = s.turn === 106 ? 'total' : l.pool
+    byType[key] = (byType[key] ?? 0) + l.locked
   }
   f.releaseQuota = Object.fromEntries(Object.entries(byType).map(([type,n]) => [type,Math.ceil(n/4)]))
 }
@@ -1274,10 +1280,12 @@ const special = [
   order('forces.releaseLot', 'arrivals', 'axis', '63.47', z.strictObject({ lot: id, quantity: positive, as: id }),
     (s, actor, d) => {
       const f = book(s), l = lot(s,d.lot,actor)
-      check(l.pool && l.locked >= d.quantity && (f.releaseQuota[l.pool] ?? 0) >= d.quantity, '§63.47 Exceeds available Tripoli release')
+      const key = s.turn === 106 ? 'total' : l.pool
+      check(l.pool && key && tripoli(l.hex) && l.locked >= d.quantity && (f.releaseQuota[key] ?? 0) >= d.quantity &&
+        (s.turn === 108 || index(l.due)<index(s)), '§63.47 Exceeds available Tripoli release')
       check(!f.lots[d.as] && !s.units[d.as], 'Duplicate delivery ID')
-      f.releaseQuota[l.pool] -= d.quantity
-      const out = f.lots[d.as] = { ...l, id: d.as, quantity: d.quantity, locked: 0 }
+      f.releaseQuota[key] -= d.quantity
+      const out = f.lots[d.as] = { ...l, id: d.as, quantity: d.quantity, locked: 0, due:date(s) }
       l.quantity -= d.quantity
       l.locked -= d.quantity
       if (!l.quantity) delete f.lots[l.id]

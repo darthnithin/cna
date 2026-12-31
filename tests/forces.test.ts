@@ -836,3 +836,77 @@ test('§§17.6, 27.89 a commando lot cannot use the three-stage infantry shortcu
   assert(!f(s).lots.three)
   assert.equal(s.units.sas.toe,5)
 })
+
+test('§63.47 qualifying GT 106 releases one combined quarter, GT 108 releases by type', () => {
+  let s=fixture('convoySchedule',{scenario:'long-retreat',turn:102})
+  for (const kind of ['gun','infantry','recce']) {
+    s=axis(s,'pool',{id:kind,kind,model:kind,tons:10,total:100,limit:5})
+    s=axis(s,'plan',{id:'lot-'+kind,pool:kind,quantity:1,turn:104,stage:1})
+  }
+  const ids=axisAwaiting(s,104)
+  shipReplacements(s,ids,104,1)
+  s.turn=104
+  landReplacements(s,ids,'Tripoli',{})
+  f(s).releaseTripoli=true
+  s.turn=106
+  s.phase='arrivals'
+  forces.enter!(s)
+  assert.deepEqual(f(s).releaseQuota,{total:1})
+  s=axis(s,'releaseLot',{lot:ids[0],quantity:1,as:'first'})
+  assert.throws(()=>axis(s,'releaseLot',{lot:ids[1],quantity:1,as:'next'}),/release/)
+  s.turn=108
+  forces.enter!(s)
+  assert.deepEqual(f(s).releaseQuota,{infantry:1,recce:1})
+  s.world={seed:55,draws:0,control:{}}
+  commands.auto!(s)
+  assert(Object.values(f(s).lots).every(l=>!l.locked))
+})
+
+test('§§19.71, 61.41 optional German opening groups and additional markers beyond the sheets', () => {
+  let s=board('fox')
+  for (let i=1;i<=8;i++) {
+    const u=add(s,'G'+i,'infantry',{hex:'Tripoli'},'axis')
+    s=command(s,'axis','group',{members:[u.id]})
+    const k=f(s).attached[u.id]
+    assert.equal(f(s).profiles[k].level,'group')
+    assert.equal(s.units[u.id].cp+s.units[k].cp,0)
+  }
+  assert.equal(new Set(Object.values(f(s).attached)).size,8)
+  assert(s.units['unit:de:kg-voss'])
+  add(s,'I','infantry',{hex:'Tripoli',italian:true},'axis')
+  assert.throws(()=>command(s,'axis','group',{members:['I']}),/Only German/)
+})
+
+test('§20.74 commanders may exchange stage mixes atomically, preserving the aggregate balance and points', () => {
+  let s=board()
+  schedule(s,3)
+  const lots=Object.values(f(s).lots)
+  const first=lots.find(l=>l.kind==='infantry' && l.due.stage===1)!
+  const second=lots.find(l=>l.kind==='truck' && l.model==='medium' && l.due.stage===2)!
+  const a={lot:first.id,stage:2,quantity:3}, b={lot:second.id,stage:1,quantity:3}
+  const total=lots.reduce((n,l)=>n+l.quantity,0)
+  assert.throws(()=>command(s,'cw','reschedule',{moves:[a]}),/evenly/)
+  s=command(s,'cw','reschedule',{moves:[a,b]})
+  assert.equal(f(s).lots[first.id].quantity,first.quantity-3)
+  assert.equal(f(s).lots[second.id].quantity,second.quantity-3)
+  assert.equal(Object.values(f(s).lots).reduce((n,l)=>n+l.quantity,0),total)
+  assert.equal(s.world!.draws,5)
+  schedule(s,4)
+  assert.throws(()=>command(s,'cw','reschedule',{moves:[a,b]}),/current production/)
+})
+
+test('§9.4 a home arrival may share the final stacking point with a partial replacement lot', () => {
+  let s=board()
+  const hex='E1829'
+  add(s,'division','infantry',{hex,stacking:5})
+  add(s,'brigade','infantry',{hex,stacking:2})
+  s=cw(s,'receive',{id:'single',schedule:'start',kind:'infantry',model:'infantry',quantity:1,hex})
+  assert.equal(stackLoad(s,hex,occupied(s,hex,'cw')).points,8)
+  s.phase='convoySchedule'
+  s.turn=11
+  s=cw(s,'plan',{pool:'cw:25-pounder',id:'guns',quantity:4,turn:15,stage:1,hex})
+  landDue(s,15)
+  assert.equal(f(s).lots.guns.state,'landed')
+  assert.equal(f(s).lots.guns.hex,hex)
+  assert.equal(stackLoad(s,hex,occupied(s,hex,'cw')).points,8)
+})

@@ -3,11 +3,12 @@ import test from 'node:test'
 import type { Game, Phase, Side } from '../src/model.ts'
 import { act, advance, fixture } from '../src/testing.ts'
 import { transition } from '../src/engine.ts'
-import { air, capacity, damageBase, flying, grounded, shootDown, strafePlane } from '../src/rules/air.ts'
+import { air, capacity, damageBase, flying, grounded, shootDown, strafePlane, transferRange } from '../src/rules/air.ts'
 import { makeUnit, spend } from '../src/units.ts'
 import { air as commander, airDistance, airRoute, getFlightPath } from '../src/play/air.ts'
 import { locateConvoy } from '../src/rules/shipping.ts'
 import { createMatch, replay } from '../src/index.ts'
+import { aircraftCard } from '../src/setup/skies.ts'
 
 function add(s: Game, side: Side = 'cw', ids = ['H'], card = {}, field = {}) {
   const base = side + '-base'
@@ -847,4 +848,56 @@ test('§37.35 evacuation bookings include every escape before the first die is k
   const result = command(s,'air.evacuate','cw',move)
   assert.equal(result.world!.draws,1)
   assert.deepEqual(result.registers.air.threats,[])
+})
+
+test('§§4.44A,27.83,42.43 SAS drops can use a British troop transport and opposing sealed drops compete only on landing', () => {
+  let s = fixture('setup',{turn:57,first:'cw'})
+  for (const [side,location,nation,model,key] of [
+    ['cw','C1010','cw','aircraft:cw:bombay-mk-i','sas'],
+    ['axis','C1410','italian','aircraft:it:s-m-81-pipistrello','unit:de:i-kroh-bn'],
+  ] as const) {
+    s = act(s,'air.base',side,{id:side,hex:location})
+    s = act(s,'air.squadron',side,{id:side+'-q',base:side,kind:'bomber',nation})
+    s = act(s,'air.add',side,{ids:[model],squadron:side+'-q',...aircraftCard(model)})
+    s.units[key] = makeUnit(side,{id:key,hex:location,toe:1,cpa:15,kind:'infantry',motorized:false,stacking:4})
+  }
+  s = match(act(s,'forces.profile','cw',{unit:'sas',specialty:'sas'}))
+  const british = 'aircraft:cw:bombay-mk-i'
+  assert.equal(transferRange(flight(s,british)),406)
+  assert.equal(flight(s,british).paratroops,false)
+  s.phase = 'declaration'
+  air.enter!(s)
+  s.phase = 'airAssignment'
+  const orders = {id:'drop',target:'C0806',mission:'drop'}
+  const allies = {...orders,planes:[british],cargo:{unit:'sas'}}
+  const axis = {...orders,planes:['aircraft:it:s-m-81-pipistrello'],cargo:{unit:'unit:de:i-kroh-bn'}}
+  s = command(s,'air.assign','axis',axis)
+  s = advance(command(s,'air.assign','cw',allies))
+  assert.equal(flight(s,british).loaded,false)
+  s = until(s,'airReturn')
+  assert.equal(s.units.sas.hex,'C0806')
+  assert.equal(s.units.sas.cp,5)
+  assert.equal(s.units['unit:de:i-kroh-bn'].hex,'C1410')
+  assert.equal(flight(s,axis.planes[0]).flight!.status,'aborted')
+})
+
+test('§§4.44A,39.5 Albacore night land support and strategic convoy bombing are separate permissions', () => {
+  let s = fixture('setup')
+  s = act(s,'air.base','axis',{id:'tripoli',hex:'Tripoli',region:'tripoli'})
+  s = act(s,'air.base','cw',{id:'field',hex:'M0802',region:'malta'})
+  s = act(s,'air.squadron','cw',{id:'q',base:'field',kind:'bomber',nation:'cw'})
+  s = match(act(s,'air.add','cw',{ids:['A'],squadron:'q',...aircraftCard('aircraft:cw:albacore')}))
+  s.phase = 'airAssignment'
+  const attack = {id:'raid',planes:['A'],target:'Tripoli',mission:'bombing',objective:'port'}
+  assert.throws(() => command(s,'air.assign','cw',attack), /night missions/)
+  for (const mission of ['bombing','torpedo']) {
+    assert.doesNotThrow(() => command(s,'air.assign','cw',{...attack,mission,night:true}))
+  }
+  s.phase = 'convoyRecon'
+  s.registers.air.squadrons.q.role = 'strategic'
+  s.registers.shipping.convoys.push({lane:2,turn:s.turn,loads:[],tons:1000,report:null,sailed:false,strike:null,dice:null})
+  assert.ok(locateConvoy(s,2))
+  s.phase = 'convoyLanes'
+  const convoy = {...attack,objective:'convoy',target:'2'}
+  assert.equal(flight(command(s,'air.assign','cw',convoy),'A').flight!.distance,35)
 })

@@ -2,13 +2,13 @@
 
 Use a case number to look up the rule. **GT** means game-turn. **26.3** means GT 26, third operations stage. Page numbers for the supplied EPUB below refer to its internal page files, starting at zero.
 
-## Sources in order of use
+## Sources and precedence
 
 1. The supplied EPUB contains the press-time addenda on pages 044–045 (printed Land Game pp. 45–46). The rules corrections begin partway through page 044. Counter corrections follow, across both pages.
 2. The [September 1979 addenda, original four-page scan](https://grognard.com/scans/CNA%20Addenda%20Sep%2079.pdf) update the rulebooks. Read pp. 1–2 and the top of p. 4 for corrections. Pages 3–4 restore the Sirte, Marmarica and Cirene division rosters. The [SPI archive copy](https://www.spigames.net/db_pages/ERR_CampaignforNorthAfrica.pdf) and [searchable transcription](https://www.wargameacademy.org/CNA/CNA_errata.html) help locate cases but omit the rosters.
 3. For damaged OCR, check the printed [Land Game](https://www.spigames.net/PDFv10/CNA_LandGameRules.pdf), [Air and Logistics Game](https://www.spigames.net/PDFv10/CNA_AirGameRules.pdf), [common charts](https://www.spigames.net/PDFv10/CNA_ChartsBothPlayers.pdf) and [turn tracks](https://www.spigames.net/PDFv10/CNA_Maps.pdf#page=4). An explicit later correction takes priority unless it creates a new contradiction. The following rulings explain those exceptions.
 
-This is an adjudication reference. Some corrections concern the physical counters, order of battle, map or a calculation performed by the players. An entry here alone makes no claim of automated enforcement.
+The [source audit](audit/errata.md) compares the separate September corrections with all 56 entries of the [downloaded index](../data/errata/INDEX.md). The [implementation audit](audit/errata-coverage.md) identifies the corresponding code, tests and remaining judgment calls. The [decision index](../DECISIONS.md) records conflicts with [community rulings at the pinned revision](https://github.com/memoriesadrift/cna/tree/7806771d14d85d92ab0642af46b005781e5dd864/rulings). Where a paraphrase differs from an identifiable printed correction, the printed correction takes priority unless it contradicts the chart and worked example.
 
 ## Where the corrections still leave a choice
 

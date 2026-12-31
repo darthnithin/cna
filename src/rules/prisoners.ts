@@ -480,6 +480,20 @@ function guard(s: Game, actor: Side, key: string, at: string) {
   check(state(s).guards[key] && g.hex === at, '§28.22 Guard required at the specified location')
   return g
 }
+
+export function guardHome(s: Game, g: Unit): Unit | null {
+  if (g.status !== 'active' || s.registers.recon.patrol || g.engaged || g.reserve || g.pinned ||
+      g.work || s.registers.movement.transit[g.id]) return null
+  const origin = state(s).guards[g.id]?.origin
+  const u = origin && s.units[origin]
+  if (!u || u.side !== g.side || !['active', 'eliminated'].includes(u.status) || u.hex !== g.hex || u.toe >= u.maxToe)
+    return null
+  const f = s.registers.forces
+  if (f.attached[g.id] || f.assigned[g.id] || f.guns[g.id] || attachedTrucks(s, g).length) return null
+  const needed = state(s).camps[g.hex] === g.side ? 1 : Math.ceil(total(held(s, g.side, g.hex)) / 5)
+  return guardCount(s, g.side, g.hex) > needed ? u : null
+}
+
 const guardOrders = [
   order('prisoners.benghazi', 'setup', 'cw', '61.36, 64.3', z.strictObject({ guard: id }), (s, actor, d) => {
     newGuard(s, actor, d.guard, 'A4827')
@@ -497,18 +511,8 @@ const guardOrders = [
   }, (s, actor) => Object.values(s.units).some(u => u.side === actor && u.status === 'active' && u.kind === 'infantry')),
   order('prisoners.return', voluntary, 'both', '28.22', z.strictObject({ guard: id }), (s, actor, d) => {
     const g = unit(s, d.guard, actor)
-    const origin = state(s).guards[d.guard]?.origin
-    const u = origin && s.units[origin]
-    check(u && u.side === actor && ['active', 'eliminated'].includes(u.status) && u.hex === g.hex && u.toe < u.maxToe,
-      '§28.22 Guard must return to its own unit with room for a TOE point')
-    check(!s.registers.recon.patrol && !g.engaged && !g.reserve && !g.pinned && !g.work &&
-      !s.registers.movement.transit[g.id], '§28.22 Only unused guards may rejoin')
-    const f = s.registers.forces
-    check(!f.attached[g.id] && !f.assigned[g.id] && !f.guns[g.id] && !attachedTrucks(s, g).length,
-      '§28.22 Detach the guard and its equipment before rejoining')
-    const n = total(held(s, actor, g.hex))
-    const needed = state(s).camps[g.hex] === actor ? 1 : Math.ceil(n / 5)
-    check(guardCount(s, actor, g.hex) > needed, '§28.22 Guard still required')
+    const u = guardHome(s, g)
+    check(u, '§28.22 Only an unused, detached guard may return to its original unit with room at this location')
     u.status = 'active'
     u.toe += 1
     u.cp = Math.max(u.cp, g.cp)
