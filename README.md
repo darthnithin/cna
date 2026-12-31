@@ -60,6 +60,8 @@ Use trusted programs. Each runs with your operating system permissions.
 
 Run `npm run viewer` and open `dist/campaign.html` in a browser. The [3D viewer](docs/viewer.md) contains the board and all 33,839 decisions in the recorded campaign. Press **T** and jump to **1518**. Select **XX(L) Tank Bn** and follow its next order to see where the fuel went.
 
+The [viewer guide](docs/viewer.md) includes three more recordings. Watch the [new commander’s western supply route](examples/western-desert.json.gz) in The Italian Campaign, follow [two new commanders](examples/commanders.json.gz) through all 333 stages, or try [The Last Chance](examples/last-chance.json) for a three-stage introduction.
+
 To watch another match, use `npm run viewer -- --log game.json --out dist/game.html`. Each HTML file works offline and contains both commanders’ private information. Share it only after play ends.
 
 ## Verify and build

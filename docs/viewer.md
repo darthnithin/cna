@@ -2,15 +2,24 @@
 
 Open `dist/campaign.html` in a current browser. The map, typefaces, miniatures and complete postgame recording travel together. There is no account, server or network request. WebGL 2 gives you the three-dimensional board. A flat map and the records remain available without it.
 
-To build both examples from the project root, use Node 24 or later.
+Choose a recording. Each file contains a whole game, including the opening and the score. To build them from the project root, use Node 24 or later.
 
 ```sh
 npm ci
 npm run viewer
 npm run viewer -- --log examples/last-chance.json --out dist/last-chance.html
+npm run viewer -- --log examples/western-desert.json.gz --out dist/western-desert.html
+npm run viewer -- --log examples/commanders.json.gz --out dist/commanders.html
 ```
 
-The default is [the full campaign](../examples/campaign.json.gz). [The Last Chance](../examples/last-chance.json) covers three stages. You can substitute another trusted v2 engine log, plain JSON or gzip. Always give another game its own `--out` path if you want to keep the campaign.
+| Recording | Stages | What to follow |
+| --- | ---: | --- |
+| [The Last Chance](../examples/last-chance.json) | 3 | Air assignments, combat and a convoy transfer in a short game |
+| [The Italian Campaign](../examples/western-desert.json.gz) | 60 | The new Commonwealth commander pushes west and establishes two supply dumps |
+| [Full campaign](../examples/campaign.json.gz) | 333 | The original scripts on both sides, including the tank battalion below |
+| [Commander against commander](../examples/commanders.json.gz) | 333 | A second full war with two new commanders and different late-game decisions |
+
+You can substitute another trusted v2 engine log, plain JSON or gzip. Always give another game its own `--out` path if you want to keep the campaign.
 
 ## Follow a tank battalion
 
@@ -21,6 +30,12 @@ The default is [the full campaign](../examples/campaign.json.gz). [The Last Chan
 5. Press **F** for the entire theater. Choose **A** through **E** to visit one map sheet or press **F** again to return to your previous camera position. **R** returns to the opening area at the current time.
 
 For an air mission, open The Last Chance at **51** and choose the **Me Bf110C** at Fuka. For a supply transfer, go to **95** and compare the convoy’s cargo with the receiving depot. The transfer moves 12 fuel points.
+
+## See how a supply route changes the result
+
+In `western-desert.html`, press **T** and go to **961**. The **2nd Rifle Brigade** crosses from sheet B to A and reaches A2629. At **1048** it builds a dump. Jump to **1321** to see the **1st Company, Fr Mtr Marine** reach A2021, then to **1379** for its construction order. Press **End** and open the final score. The two supplied positions earned the Commonwealth 100 points under §60.82. The [development notes](tournament.md#development-runs) explain why the commander chose this route.
+
+For an endgame decision in `commanders.html`, go to **33482**. The Commonwealth withdraws the **8th Field Artillery Regt** in turn 106. The [scoring rules](decisions/victory.md) explain how voluntary withdrawals enter the campaign result.
 
 ## Read the board
 
@@ -64,6 +79,8 @@ npm run check
 node --test tests/reel.test.ts tests/viewer.test.ts
 node tools/verify-viewer.ts
 node tools/verify-viewer.ts --log examples/last-chance.json --html dist/last-chance.html
+node tools/verify-viewer.ts --log examples/western-desert.json.gz --html dist/western-desert.html
+node tools/verify-viewer.ts --log examples/commanders.json.gz --html dist/commanders.html
 ```
 
 The [readback check](../tools/verify-viewer.ts) opens the actual HTML, compares every embedded decision and roll with the specified log, then seeks backward across the stages and highlights. It checks the force filters, private views and map positions independently of the build cache. Rendering and gestures still require a browser.

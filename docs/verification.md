@@ -21,6 +21,28 @@ These 758 stages used 77,907 orders and 23,076 die rolls. Order counts include p
 
 The [short example](../examples/last-chance.json) and [333-stage campaign](../examples/campaign.json.gz) were also replayed through the portable CLI outside the checkout. Both matched the source engine byte for byte when the entire final state was written to JSON. As a second-seed check, the two commanders played The Last Chance in all four modes with seed 1942. The saved and replayed state files matched byte for byte in all four cases.
 
+## Alternative commanders
+
+Two additional recordings use the [new commander](tournament.md) at development seed 1979. In both cases the built CLI generated the same compressed log from a fresh start. The source and an isolated copy of the portable CLI replayed that log to byte-identical private state. The [viewer checks](viewer.md#verify-a-build) also read back every decision and die roll from the HTML and visited the stated number of distinct positions.
+
+| Recording | Axis / CW | Orders | Dice | Axis / CW points | Positions checked in viewer |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [The Italian Campaign](../examples/western-desert.json.gz) | scripted / commander | 6,301 | 2,481 | 70 / 100 | 152 |
+| [The full campaign](../examples/commanders.json.gz) | commander / commander | 35,338 | 4,323 | 2,768 / 1,021 | 440 |
+
+To reproduce these examples after `npm run build`, run
+
+```sh
+node dist/cna.mjs play --scenario italian --seed 1979 --cw commander --log italian.json.gz
+node dist/cna.mjs play --scenario campaign --seed 1979 --axis commander --cw commander --log both.json.gz
+cmp italian.json.gz examples/western-desert.json.gz
+cmp both.json.gz examples/commanders.json.gz
+npm run verify:example -- --log examples/western-desert.json.gz
+npm run verify:example -- --log examples/commanders.json.gz
+```
+
+The [external player tests](../tests/agents.test.ts) deliver the 368 orders of The Last Chance through two independent processes with separate input and output. They also exercise rejection, timeout, disconnection and resumption. Running two copies of the [minimal external example](../examples/agent.mjs) at the same seed produces a separate 334-order game with six moves, 1,368 rolls and a Commonwealth tactical victory, 164 to 0.
+
 ## Mandatory procedures
 
 The default policy takes the pass option whenever a decision is required. This exercises mandatory rules, clocks, receipts and scoring through all 3,032 stages across 32 games. Each entry below is the number of accepted orders. Each game passed a separate public replay and deep private-state comparison.
