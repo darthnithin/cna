@@ -237,7 +237,7 @@ export function supplyIndex(s: Game) {
   for (const key of Object.keys(s.depots)) add(depots, s.depots[key].hex, key)
   return { trucks, depots }
 }
-type SupplyIndex = ReturnType<typeof supplyIndex>
+export type SupplyIndex = ReturnType<typeof supplyIndex>
 
 /** One bounded search covers every eligible remote depot. For an actual debit,
  * stop early when personal and local stocks suffice, or at the first goal
@@ -415,8 +415,9 @@ export function canFuelMove(s: Game, u: Unit, cp: number, previousCp = 0, source
  * search. Never reuse a probe across orders, even when the unit stays put. */
 export function supplyProbe(s: Game, side: Side) {
   let finder: ReturnType<typeof pathfinder> | undefined
+  const stock = supplyIndex(s)
   let max = 25
-  for (const u of rosterValues(s.units)) if (u.side === side) max = Math.max(max, range(u))
+  if (!stock) for (const u of rosterValues(s.units)) if (u.side === side) max = Math.max(max, range(u))
   const sources = new Map<Supply, Map<string, number>>()
   const coverage = new Map<string, Map<string, number>>()
   const personal = new Map<string, number>()
@@ -425,7 +426,7 @@ export function supplyProbe(s: Game, side: Side) {
   function enough(u: Unit, resource: Supply, amount: number, source?: string): boolean {
     if (!amount) return true
     if (!s.world || s.logistics || source || u.side !== side || u.kind === 'sgsu' || range(u) > max) {
-      return hasStock(s, u, resource, amount, source)
+      return hasStock(s, u, resource, amount, source, stock)
     }
     if (specialSupply(s, u)) return true
     const key = u.id + '|' + u.hex + '|' + resource
@@ -467,6 +468,7 @@ export function supplyProbe(s: Game, side: Side) {
     return false
   }
   return {
+    stock,
     hasStock: enough,
     canFuelMove(u: Unit, cp: number, previousCp = 0, source?: string) {
       return enough(atOrigin(s, u, previousCp), 'fuel', fuelCost(s, u, cp, previousCp), source)

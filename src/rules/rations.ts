@@ -11,7 +11,7 @@ import { fortBusy, generalEngineer, railAt } from './engineering.ts'
 import { distance, profileOf } from './movement.ts'
 import { checkPrisonersFed } from './prisoners.ts'
 import { freeSupply } from './recon.ts'
-import { availableStock, deposit, draw, dumpRoom, hasStock, isLoose, siteAt, supplyIndex, unlimitedBase } from './supply.ts'
+import { availableStock, deposit, draw, dumpRoom, hasStock, isLoose, siteAt, supplyIndex, unlimitedBase, type SupplyIndex } from './supply.ts'
 import { chargeConvoy, collectWater, firstLine, firstLineStock } from './transport.ts'
 
 type Account = {
@@ -340,10 +340,10 @@ export function requireWater(s: Game, u: Unit, action: 'move' | 'attack' | 'defe
 }
 
 /** The same test as requireWater('move'), without resolving an idle issue. */
-export function canWaterMove(s: Game, u: Unit): boolean {
+export function canWaterMove(s: Game, u: Unit, stock?: SupplyIndex): boolean {
   if (!s.logistics || !vehicle(s, u) || u.kind === 'raider' || freeSupply(s, u)) return true
   const a = s.registers.rations.units[u.id]
-  if (a?.water === 'idle') return unlimited(s, u) || hasStock(s, u, 'water', waterDue(s, u))
+  if (a?.water === 'idle') return unlimited(s, u) || hasStock(s, u, 'water', waterDue(s, u), undefined, stock)
   return a?.water !== 'short'
 }
 
