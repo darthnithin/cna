@@ -5,6 +5,7 @@ import { distributionPlanner, quartermaster } from './supply.ts'
 import { combatPlanner } from './combat.ts'
 import { crossingPlanner } from './crossing.ts'
 import { withdrawalPlanner } from './withdrawal.ts'
+import { expeditionPlanner } from './expedition.ts'
 
 const policies = {
   scripted: scriptedBot, maneuver: maneuverBot, supply: supplyBot, field: fieldBot, commander: commanderBot,
@@ -54,10 +55,18 @@ function army(focus: boolean): Bot {
   const screen = marchPlanner(undefined, 'screen'), concentrate = marchPlanner(undefined, 'concentrate')
   const distribute = distributionPlanner(), release = withdrawalPlanner()
   let scenario: ScenarioId | undefined
+  let expedition: ReturnType<typeof expeditionPlanner> | undefined
   return p => {
-    scenario ??= p.view([]).scenario
+    if (!scenario) {
+      const start = p.view([])
+      scenario = start.scenario
+      if (focus && start.mode === 'full' && (scenario === 'tobruk' && p.side === 'axis' ||
+          scenario === 'italian' && p.side === 'cw')) expedition = expeditionPlanner(p.side === 'axis')
+    }
     if (scenario === 'brevity') return base(p)
     const s = p.status()
+    const planned = expedition?.(p, s)
+    if (planned) return planned
     if (focus && (scenario === 'campaign' || scenario === 'fox')) {
       const order = distribute(p, s) ?? release(p, s)
       if (order) return order

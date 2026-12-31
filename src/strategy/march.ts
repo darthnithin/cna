@@ -57,7 +57,7 @@ function groups(v: Position) {
   return [...seen.values()]
 }
 
-function rank(v: Position, goals: Goal[], tried: Set<string>, sent: Map<string, number>, enemy: Set<string>) {
+function rank(v: Position, goals: Goal[], tried: Set<string>, sent: Map<string, number>, enemy: Set<string>, rangeLimit: number) {
   const forces = groups(v), defenders = new Map<string, number>(), assignments: Assignment[] = []
   const crossing = v.scenario === 'last-chance', occupied = new Set(goals.map(g => g.hex))
   for (const { unit } of forces) defenders.set(unit.hex, 1 + (defenders.get(unit.hex) ?? 0))
@@ -70,7 +70,7 @@ function rank(v: Position, goals: Goal[], tried: Set<string>, sent: Map<string, 
     let best: Assignment | undefined
     for (const goal of goals) {
       const h = goal.hex, range = distance(u.hex, h)
-      if (!range || range > (crossing ? 32 : 60)) continue
+      if (!range || range > (crossing ? 32 : rangeLimit)) continue
       if (!crossing && (defenders.has(h) || v.scenario === 'brevity' && v.control[h] === v.actor && !enemy.has(h))) continue
       const attack = enemy.has(h)
       if (attack && (range === 1 || u.kind === 'gun')) continue
@@ -120,7 +120,7 @@ function route(v: Position, a: Assignment, first: string[], enemy: Set<string>, 
   return path
 }
 
-export function marchPlanner(posts?: ReadonlySet<string>, plan: 'standard' | 'screen' | 'concentrate' = 'standard') {
+export function marchPlanner(posts?: ReadonlySet<string>, plan: 'standard' | 'screen' | 'concentrate' | 'race' = 'standard') {
   let key = '', goals: Goal[] = [], limit = 0
   const tried = new Set<string>(), sent = new Map<string, number>()
   return (p: PlayerPort): Decision => {
@@ -132,7 +132,7 @@ export function marchPlanner(posts?: ReadonlySet<string>, plan: 'standard' | 'sc
       sent.clear()
       const { scenario } = p.view([])
       goals = objectives(scenario, p.side)
-      if (plan === 'concentrate') goals = goals.filter(g => g.weight >= 14)
+      if (plan === 'concentrate' || plan === 'race') goals = goals.filter(g => g.weight >= 14)
       limit = scenario === 'last-chance' ? 36 : scenario === 'brevity' ? 12 : 6
     }
     if (limit-- <= 0) return { name: 'pass' }
@@ -151,13 +151,13 @@ export function marchPlanner(posts?: ReadonlySet<string>, plan: 'standard' | 'sc
       tried.add(id)
     }
     const enemy = new Set(v.enemy.units.filter(u => u.kind !== 'sgsu').map(u => u.hex))
-    if (plan === 'concentrate') {
+    if (plan === 'concentrate' || plan === 'race') {
       const line = new Set(goals.filter(g => enemy.has(g.hex)).flatMap(g => neighbors(g.hex)))
       for (const g of groups(v)) if (line.has(g.unit.hex)) tried.add(g.root)
     }
     const exposed = new Set([...enemy].flatMap(h => neighbors(h)))
     let searches = 0
-    for (const choice of rank(v, goals, tried, sent, enemy)) {
+    for (const choice of rank(v, goals, tried, sent, enemy, plan === 'race' ? 120 : 60)) {
       const { group: { unit: u, root }, goal } = choice
       tried.add(root)
       const options = p.moves(u.id)

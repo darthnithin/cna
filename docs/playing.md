@@ -33,7 +33,7 @@ node src/cli.ts replay crossing.json.gz
 | `maneuver` | Searches routes to scenario objectives and keeps sole garrisons in place. |
 | `supply` | Adds opening deployments, truck manifests and garrison supply. |
 | `field` | Coordinates fire and assault, exploits vacated objectives and stages crossings in The Last Chance. |
-| `commander` | Combines the earlier policies with a focused offensive in Graziani, campaign replenishment and voluntary withdrawals. |
+| `commander` | Concentrates the offensive in Graziani, plans long marches in Italy's campaign and the Race for Tobruk, resupplies garrisons and releases eligible rear battalions in the final weeks. |
 
 The [paired tournament](tournament.md) compares these strategies. Each player is deterministic given its observation history. It can test a potential order with its port. Only an accepted submission changes the game. All these players rely on the engine defaults for many decisions.
 

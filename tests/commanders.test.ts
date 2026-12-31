@@ -96,3 +96,37 @@ test('CLI | select sides independently, reproduce the public API and replay with
     rmSync(temp, { recursive: true, force: true })
   }
 })
+
+function openingThrough(scenario: 'italian' | 'tobruk', side: 'axis' | 'cw', turn: number) {
+  const match = createMatch({ scenario, mode: 'full', seed: 1979 })
+  const ports = { axis: match.port('axis'), cw: match.port('cw') }
+  const bots = { axis: scriptedBot(), cw: scriptedBot(), [side]: commanderBot() }
+  while (match.actor) {
+    const actor = match.actor, p = ports[actor]
+    if (p.status().turn > turn) break
+    assert.ok(match.length < 2300)
+    match.submit({ actor, ...bots[actor](p) })
+  }
+  assert.ok(match.actor)
+  assert.deepEqual(replay(match.log()).snapshot(), match.snapshot())
+  return match
+}
+
+test('commander | reach the two western villages by separate routes and construct real dumps', () => {
+  const m = openingThrough('italian', 'cw', 5)
+  const v = m.port('cw').view([])
+  for (const [name, id] of [['agedabia', 'unit:cw:2-rflbde'], ['mersa-brega', 'unit:cw:1-fr-mtr-marine']]) {
+    const hex = place(name)[0]
+    assert.equal(v.units[id].hex, hex)
+    assert.ok(Object.values(v.depots).some(d => d.hex === hex && d.kind === 'dump'))
+    assert.ok(m.log().actions.some(a => a.name === 'supply.build' && a.data.unit === id))
+  }
+})
+
+test('commander | detach the engineers and attack the Tobruk perimeter from the west', () => {
+  const m = openingThrough('tobruk', 'axis', 31)
+  const actions = m.log().actions.filter(a => a.actor === 'axis')
+  const split = actions.findIndex(a => a.name === 'forces.detach' && a.data.unit === 'unit:de:200-pi-bn')
+  const attack = actions.findIndex(a => a.name === 'combat.assault' && a.data.target === place('tobruk')[0])
+  assert.ok(split >= 0 && attack > split)
+})

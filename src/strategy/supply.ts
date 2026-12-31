@@ -17,10 +17,14 @@ const carrier = (v: Pick<Board, 'units'>, id: string) => v.units[id].status === 
 // §54.2 rounds each commodity up separately. Allocate entire truck points
 // first, then price the manifest. The vehicle's own tank is a separate stock.
 export function manifest(t: Truck, points: number, stationary: boolean): Stock {
-  const cap = capacities.get(t.type)!
   const water = Math.ceil(points * (stationary ? .34 : .19))
   const fuel = Math.ceil(points * (stationary ? .07 : .14))
   const ammo = Math.ceil(points * .14)
+  return cargoByPoints(t, points, fuel, water, ammo)
+}
+
+export function cargoByPoints(t: Truck, points: number, fuel: number, water: number, ammo: number): Stock {
+  const cap = capacities.get(t.type)!
   const stores = points - water - fuel - ammo
   return { fuel: fuel * cap.fuel, water: water * cap.water, ammo: ammo * cap.ammo, stores: stores * cap.stores }
 }
