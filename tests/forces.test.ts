@@ -945,13 +945,16 @@ test('§9.4 a home arrival may share the final stacking point with a partial rep
   const hex='E1829'
   add(s,'division','infantry',{hex,stacking:5})
   add(s,'brigade','infantry',{hex,stacking:2})
-  s=cw(s,'receive',{id:'single',schedule:'start',kind:'infantry',model:'infantry',quantity:1,hex})
+  s=cw(s,'receive',{id:'partial',schedule:'start',kind:'infantry',model:'infantry',quantity:2,hex})
   assert.equal(stackLoad(s,hex,occupied(s,hex,'cw')).points,8)
   s.phase='convoySchedule'
   s.turn=11
-  s=cw(s,'plan',{pool:'cw:25-pounder',id:'guns',quantity:4,turn:15,stage:1,hex})
+  s=cw(s,'plan',{pool:'cw:25-pounder',id:'guns',quantity:3,turn:15,stage:1,hex})
+  s=cw(s,'plan',{pool:'cw:25-pounder',id:'more',quantity:1,turn:15,stage:1,hex})
   landDue(s,15)
   assert.equal(f(s).lots.guns.state,'landed')
   assert.equal(f(s).lots.guns.hex,hex)
+  assert.equal(f(s).lots.more.state,'landed')
+  assert.notEqual(f(s).lots.more.hex,hex)
   assert.equal(stackLoad(s,hex,occupied(s,hex,'cw')).points,8)
 })

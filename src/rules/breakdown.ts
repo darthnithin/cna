@@ -59,18 +59,32 @@ declare module '../model.ts' {
  * three points of stacking relief per delivery squadron in the same hex.
  * extraLot is arriving there and may still be recorded at its origin. */
 export function replacementStack(s: Game, side: Side, at: string, extraLot?: string) {
+  return replacementLoad(s, side, at, extraLot)()
+}
+
+/** Reuse one hex's landed quantities for a series of proposed deliveries.
+ * Rebuild after a lot lands or a recovery squadron moves. */
+export function replacementLoad(s: Game, side: Side, at: string, extraLot?: string) {
   let tanks = 0, otherPoints = 0
   for (const lot of Object.values(s.registers.forces.lots)) {
     if (lot.side !== side || lot.state !== 'landed' || (lot.hex !== at && lot.id !== extraLot)) continue
     if (lot.kind === 'tank') tanks += lot.quantity
     else if (lot.kind !== 'truck') otherPoints += lot.quantity
   }
-  if (!tanks) return Math.ceil(otherPoints / 5)
-  for (const u of Object.values(s.units)) {
-    if (u.kind === 'recovery' && u.status === 'active' && u.side === side && u.hex === at &&
-        !s.registers.movement.transit[u.id]) tanks = Math.max(0, tanks - 3)
+  let relief: number | undefined
+  return (incoming?: Game['registers']['forces']['lots'][string]) => {
+    const armor = tanks + (incoming?.kind === 'tank' ? incoming.quantity : 0)
+    const other = otherPoints + (incoming && incoming.kind !== 'tank' && incoming.kind !== 'truck' ? incoming.quantity : 0)
+    if (!armor) return Math.ceil(other / 5)
+    if (relief === undefined) {
+      relief = 0
+      for (const u of Object.values(s.units)) {
+        if (u.kind === 'recovery' && u.status === 'active' && u.side === side && u.hex === at &&
+            !s.registers.movement.transit[u.id]) relief += 3
+      }
+    }
+    return Math.ceil((Math.max(0, armor - relief) + other) / 5)
   }
-  return Math.ceil((tanks + otherPoints) / 5)
 }
 
 function nation(side: Side, italian: boolean): Origin {

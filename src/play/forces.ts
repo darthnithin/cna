@@ -11,7 +11,7 @@ import {
   forces as rules, forcesProfile, isCommando, isReplacement, landHomeLot, ramcke,
   settleAssignments, tripoliQuota, validatePlans,
 } from '../rules/forces.ts'
-import { replacementStack } from '../rules/breakdown.ts'
+import { replacementLoad, replacementStack } from '../rules/breakdown.ts'
 import { checkStack, cost, enterMap, offMapDistance } from '../rules/movement.ts'
 import { mineAt, revealMine } from '../rules/engineering.ts'
 import { attachedTrucks, truckLoss } from '../rules/transport.ts'
@@ -678,21 +678,29 @@ const replacements: Play[] = [
 // whole city is blocked. Trucks use road space only while moving.
 function homeDeliveries(s: Game) {
   const board = boardIndex(s)
+  // A long queue can repeatedly encounter the same full city. Only a
+  // successful non-truck delivery changes its destination's stacking.
+  const room = new Map<string, (lot: Lot) => boolean>()
+  function fits(h: string, l: Lot) {
+    if (board.controlled(h,'axis')) return false
+    if (l.kind === 'truck') return true
+    let accepts = room.get(h)
+    if (!accepts) {
+      const free = stackLimit(h) - stackLoad(s,h,board.occupied(h,'cw'),null).points
+      const load = replacementLoad(s,'cw',h)
+      accepts = lot => load(lot) <= free
+      room.set(h,accepts)
+    }
+    return accepts(l)
+  }
   for (const l of Object.values(book(s).lots)) {
     if (l.side !== 'cw' || !l.pool || l.state !== 'planned' || index(l.due) > index(s)) continue
     const city = place('cairo').includes(l.hex) ? place('cairo') : place('alexandria')
-    // Count the prospective load with the same grouping and recovery-crew
-    // allowance as the rest of the board. A partial last SP can be shared.
-    const f=book(s)
-    const projected:Game = l.kind === 'truck' ? s : { ...s, registers:{ ...s.registers,
-      forces:{ ...f,lots:{ ...f.lots,[l.id]:{ ...l,state:'landed' as const } } } } }
-    const destination = [l.hex,...city.filter(h => h !== l.hex)].find(h => {
-      if (board.controlled(h,'axis')) return false
-      if (l.kind === 'truck') return true
-      const base = stackLoad(s,h,board.occupied(h,'cw'),null).points
-      return base + replacementStack(projected,'cw',h,l.id) <= stackLimit(h)
-    })
-    if (destination) landHomeLot(s,l.id,destination)
+    const destination = [l.hex,...city.filter(h => h !== l.hex)].find(h => fits(h,l))
+    if (destination) {
+      landHomeLot(s,l.id,destination)
+      if (l.kind !== 'truck') room.delete(destination)
+    }
   }
 }
 
