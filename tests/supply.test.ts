@@ -9,7 +9,7 @@ import { supply as playSupply } from '../src/play/supply.ts'
 import { addCounter } from '../src/setup/oa.ts'
 import {
   accessibleDepots, ammoCapacity, ammoCost, availableStock, canFuelMove, captureAt, deposit, draw, drawAt,
-  dumpRoom, fuelCost, fuelMove, isLoose, outOfAmmo, owesAmmo, siteAt, supply, supplyProbe, tankCapacity, unlimitedBase,
+  dumpRoom, fuelCost, fuelMove, hasStock, isLoose, outOfAmmo, owesAmmo, siteAt, supply, supplyIndex, supplyProbe, tankCapacity, unlimitedBase,
 } from '../src/rules/supply.ts'
 
 const at = 'B3501'
@@ -580,6 +580,34 @@ test('§§49.16, 50.15 — isolated convoy cargo is unavailable until assigned t
   draw(s, u, 'ammo', 4)
   assert.equal(u.stock.ammo, 0)
   assert.equal(s.registers.transport.trucks.V.cargo.ammo, 1)
+})
+
+test('Stationary supply batches preserve debit order, competing draws and split-route origins', () => {
+  let s = add(game(), 'A', { stock: { ammo: 7 } })
+  s = add(s, 'C', { hex: 'B3502', stock: { ammo: 5 } })
+  s = add(s, 'Other', { hex: 'B3503', stock: { ammo: 6 } }, 'cw')
+  put(s, { stock: { ammo: 1 } })
+  put(s, { id: 'Y' })
+  put(s, { id: 'V', kind: 'truck', cpa: 30, toe: 1, fuelRate: 1 })
+  s = act(s, 'transport.profile', 'axis', { truck: 'V', type: 'medium', cargo: { ammo: 4 } })
+  s = act(s, 'transport.assign', 'axis', { trucks: ['V'], duty: 'cargo', target: 'T' })
+  const plain = structuredClone(s), index = supplyIndex(s)
+  assert.ok(index)
+  assert.equal(supplyIndex(game('land')), undefined)
+  const split = { ...s.units.T, hex: 'B3502' }
+  assert.equal(availableStock(s, split, 'ammo', undefined, index), 10)
+  assert.equal(availableStock(s, split, 'ammo', 'A', index), 0)
+  assert.equal(availableStock(s, s.units.T, 'ammo', undefined, index), 12)
+  draw(s, s.units.T, 'ammo', 6, undefined, index)
+  draw(plain, plain.units.T, 'ammo', 6)
+  assert.deepEqual(s, plain)
+  assert.equal(s.depots.A.stock.ammo, 6)
+  assert.equal(hasStock(s, s.units.Y, 'ammo', 7, undefined, index), false)
+  assert.throws(() => draw(s, s.units.Y, 'ammo', 7, undefined, index))
+  draw(s, s.units.Y, 'ammo', 3, 'A', index)
+  draw(plain, plain.units.Y, 'ammo', 3, 'A')
+  assert.deepEqual(s, plain)
+  assert.equal(availableStock(s, s.units.T, 'ammo', undefined, index), 3)
 })
 
 test('§49.16 — refilling can split first-line loads and dump stocks without spending the tank twice', () => {

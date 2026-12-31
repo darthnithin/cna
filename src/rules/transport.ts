@@ -148,7 +148,7 @@ export function attachedTrucks(s: Game, u: Unit): Unit[] {
 // §8.96. Only links to physically attached, active superiors transfer
 // ownership. Walking the short chain avoids enumerating an entire division
 // and its subordinate tree on every ammunition, water or fuel draw.
-export function firstLineStock(s: Game, u: Unit, resource?: Supply): Stock[] {
+export function firstLineStock(s: Game, u: Unit, resource?: Supply, candidates?: readonly string[]): Stock[] {
   const trucks = s.registers.transport.trucks
   const t = trucks[u.id]
   if (u.kind === 'truck' && t?.duty === 'convoy' && resource === 'fuel') return [t.cargo]
@@ -157,7 +157,7 @@ export function firstLineStock(s: Game, u: Unit, resource?: Supply): Stock[] {
   if (!host || host.hex !== u.hex) return []
   const owner = formationRoot(s, host)
   const stocks: Stock[] = []
-  for (const key in trucks) {
+  for (const key of candidates ?? Object.keys(trucks)) {
     const group = trucks[key]
     if (group.duty !== 'cargo' || !group.host || (resource && !group.cargo[resource])) continue
     const v = s.units[key]

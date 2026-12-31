@@ -11,7 +11,7 @@ import { fortBusy, generalEngineer, railAt } from './engineering.ts'
 import { distance, profileOf } from './movement.ts'
 import { checkPrisonersFed } from './prisoners.ts'
 import { freeSupply } from './recon.ts'
-import { availableStock, deposit, draw, dumpRoom, isLoose, siteAt, unlimitedBase } from './supply.ts'
+import { availableStock, deposit, draw, dumpRoom, hasStock, isLoose, siteAt, supplyIndex, unlimitedBase } from './supply.ts'
 import { chargeConvoy, collectWater, firstLine, firstLineStock } from './transport.ts'
 
 type Account = {
@@ -126,8 +126,29 @@ export function supplied(s: Game, u: Unit): boolean {
   return !s.logistics || !a || (a.stores !== 'short' && a.water !== 'short' && a.sgsuFuel)
 }
 
-function pasta(s: Game, u: Unit, a: Account, source?: string, fromWell = false) {
-  if (!fromWell && !unlimited(s, u) && !freeSupply(s, u)) draw(s, u, 'water', 1, source)
+// The rail and pipeline network, unlike a finite well or a truck load,
+// is fixed throughout one distribution. Never cache a consumable amount.
+function distribution(s: Game) {
+  const sources = { axis: new Map<string, boolean>(), cw: new Map<string, boolean>() }
+  return {
+    stock: supplyIndex(s),
+    unlimited(u: Unit) {
+      const seen = sources[u.side]
+      let free = seen.get(u.hex)
+      if (free === undefined) {
+        free = unlimited(s, u)
+        seen.set(u.hex, free)
+      }
+      return free
+    },
+  }
+}
+type Distribution = ReturnType<typeof distribution>
+type Sources<W = boolean> = { source?: string, fromWell?: W, batch?: Distribution }
+
+function pasta(s: Game, u: Unit, a: Account, { source, fromWell, batch }: Sources) {
+  if (!fromWell && !(batch?.unlimited(u) ?? unlimited(s, u)) && !freeSupply(s, u))
+    draw(s, u, 'water', 1, source, batch?.stock)
   if (a.originalCohesion !== null) {
     u.cohesion = a.originalCohesion
     u.noRest = false
@@ -171,7 +192,7 @@ function hungerPenalty(u: Unit, a: Account) {
 }
 
 type Backups = { dumps: string[], base: boolean }
-function issueStores(s: Game, u: Unit, request?: StoresOrder, backups?: Backups) {
+function issueStores(s: Game, u: Unit, request?: StoresOrder, backups?: Backups, batch?: Distribution) {
   const a = account(s, u)
   check(fed(u) && !a.stores, '§51 Not due for stores')
   checkPrisonersFed(s, u.side)
@@ -183,7 +204,7 @@ function issueStores(s: Game, u: Unit, request?: StoresOrder, backups?: Backups)
     check(remote.side === u.side && remote.kind === 'dump' && !availableStock(s, u, 'stores'),
       '§51.17 Use a local source first, otherwise name the nearest friendly dump')
   }
-  const local = free ? normal : remote?.stock.stores ?? availableStock(s, u, 'stores', source)
+  const local = free ? normal : remote?.stock.stores ?? availableStock(s, u, 'stores', source, batch?.stock)
   const dumps = (backups?.dumps ?? []).map(k => s.depots[k])
     .filter(d => d?.side === u.side && d.kind === 'dump' && d.hex !== u.hex)
   const available = backups?.base ? normal : local + dumps.reduce((n, d) => n + d.stock.stores, 0)
@@ -198,7 +219,7 @@ function issueStores(s: Game, u: Unit, request?: StoresOrder, backups?: Backups)
   if (!free && charge > 0) {
     if (remote) remote.stock.stores -= charge
     else {
-      draw(s, u, 'stores', Math.min(charge, local), source)
+      draw(s, u, 'stores', Math.min(charge, local), source, batch?.stock)
       let left = charge - Math.min(charge, local)
       for (const dump of dumps) {
         const n = Math.min(left, dump.stock.stores)
@@ -212,8 +233,9 @@ function issueStores(s: Game, u: Unit, request?: StoresOrder, backups?: Backups)
   a.weeksWithoutStores = ration === 'short' ? a.weeksWithoutStores + 1 : 0
   if (ration === 'short') hungerPenalty(u, a)
   if (pastaDue(s, u)) {
-    if (free || (charge > 0 && (unlimited(s, u) || availableStock(s, u, 'water', request?.pastaSource) >= 1))) {
-      pasta(s, u, a, request?.pastaSource)
+    if (free || (charge > 0 && ((batch?.unlimited(u) ?? unlimited(s, u)) ||
+      hasStock(s, u, 'water', 1, request?.pastaSource, batch?.stock)))) {
+      pasta(s, u, a, { source: request?.pastaSource, batch })
     } else a.pastaMissing = a.pastaCap = true
   }
   limits(s, u, a)
@@ -286,21 +308,22 @@ export function unlimited(s: Game, u: Pick<Unit, 'hex' | 'side'>) {
 
 /** Water is distributed before movement. Uncommitted vehicles draw only at first use. */
 type WellIssue = boolean | ((u: Unit, need: number) => boolean)
-function issueWater(s: Game, u: Unit, automatic: boolean, source?: string, fromWell: WellIssue = false) {
+function issueWater(s: Game, u: Unit, automatic: boolean,
+  { source, fromWell, batch }: Sources<WellIssue> = {}) {
   const a = account(s, u)
   const late = a.water === 'short' && s.phase === 'distribution'
   check(regular(u) && (a.water === null || a.water === 'idle' || late), '§52 Water already resolved')
   const need = waterDue(s, u)
-  const free = fromWell === true || freeSupply(s, u) || unlimited(s, u)
-  const stored = !free && availableStock(s, u, 'water', source) >= need
+  const free = fromWell === true || freeSupply(s, u) || (batch?.unlimited(u) ?? unlimited(s, u))
+  const stored = !free && hasStock(s, u, 'water', need, source, batch?.stock)
   const enough = free || stored || (typeof fromWell === 'function' && fromWell(u, need))
   check(enough || automatic, '§52.4 Insufficient water')
-  if (stored) draw(s, u, 'water', need, source)
+  if (stored) draw(s, u, 'water', need, source, batch?.stock)
   a.water = enough ? 'full' : 'short'
   if (late && enough) a.stagesWithoutWater = 0
   if (u.kind === 'sgsu' && (!late || !a.sgsuFuel)) {
-    a.sgsuFuel = availableStock(s, u, 'fuel') >= 1
-    if (a.sgsuFuel) draw(s, u, 'fuel', 1)
+    a.sgsuFuel = hasStock(s, u, 'fuel', 1, undefined, batch?.stock)
+    if (a.sgsuFuel) draw(s, u, 'fuel', 1, undefined, batch?.stock)
   }
   limits(s, u, a)
 }
@@ -320,7 +343,7 @@ export function requireWater(s: Game, u: Unit, action: 'move' | 'attack' | 'defe
 export function canWaterMove(s: Game, u: Unit): boolean {
   if (!s.logistics || !vehicle(s, u) || u.kind === 'raider' || freeSupply(s, u)) return true
   const a = s.registers.rations.units[u.id]
-  if (a?.water === 'idle') return unlimited(s, u) || availableStock(s, u, 'water') >= waterDue(s, u)
+  if (a?.water === 'idle') return unlimited(s, u) || hasStock(s, u, 'water', waterDue(s, u))
   return a?.water !== 'short'
 }
 
@@ -436,14 +459,14 @@ export function raiderWater(s: Game, u: Unit, kind: 'bir' | 'oasis'): boolean {
  * sealed their choices by this point, so this is not an actor order. */
 export function autoRations(s: Game, nearest: (s: Game, side: Side, at: string) => Backups) {
   if (!s.world || !s.logistics || !['stores', 'water', 'distribution'].includes(s.phase)) return
-  const r = s.registers.rations
+  const r = s.registers.rations, batch = distribution(s)
   const units = rosterValues(s.units).filter(regular)
   if (s.phase === 'stores') {
     const priority = (u: Unit) => guard(s, u) ? 0 : storesDue(s, u)
     for (const u of units.filter(fed).sort((a, b) => priority(a) - priority(b))) {
       if (r.units[u.id]?.stores) continue
       const backups = guard(s, u) ? nearest(s, u.side, u.hex) : undefined
-      issueStores(s, u, undefined, backups)
+      issueStores(s, u, undefined, backups, batch)
     }
     return
   }
@@ -452,10 +475,11 @@ export function autoRations(s: Game, nearest: (s: Game, side: Side, at: string) 
   if (s.phase === 'distribution') {
     for (const u of units) {
       const a = r.units[u.id]
-      if (a?.water === 'short') issueWater(s, u, true)
-      if (a?.pastaMissing && (unlimited(s, u) || availableStock(s, u, 'water'))) pasta(s, u, a)
-      if (u.kind === 'sgsu' && a && !a.sgsuFuel && availableStock(s, u, 'fuel') >= 1) {
-        draw(s, u, 'fuel', 1)
+      if (a?.water === 'short') issueWater(s, u, true, { batch })
+      if (a?.pastaMissing && (batch.unlimited(u) || availableStock(s, u, 'water', undefined, batch.stock)))
+        pasta(s, u, a, { batch })
+      if (u.kind === 'sgsu' && a && !a.sgsuFuel && hasStock(s, u, 'fuel', 1, undefined, batch.stock)) {
+        draw(s, u, 'fuel', 1, undefined, batch.stock)
         a.sgsuFuel = true
       }
     }
@@ -482,13 +506,13 @@ export function autoRations(s: Game, nearest: (s: Game, side: Side, at: string) 
   units.sort((a, b) => drought(b) - drought(a))
   for (const u of units) {
     if (account(s, u).water !== null || idle(u)) continue
-    issueWater(s, u, true, undefined, fromWell)
+    issueWater(s, u, true, { fromWell, batch })
   }
   for (const u of units) {
     const a = account(s, u)
     if (!a.pastaMissing) continue
-    if (unlimited(s, u) || availableStock(s, u, 'water') >= 1) pasta(s, u, a)
-    else if (fromWell(u, 1)) pasta(s, u, a, undefined, true)
+    if (batch.unlimited(u) || hasStock(s, u, 'water', 1, undefined, batch.stock)) pasta(s, u, a, { batch })
+    else if (fromWell(u, 1)) pasta(s, u, a, { fromWell: true })
   }
   for (const u of units) {
     const a = account(s, u)
@@ -497,9 +521,9 @@ export function autoRations(s: Game, nearest: (s: Game, side: Side, at: string) 
     const need = waterDue(s, u)
     // A well issue can fill radiators. Leave finite carried stock unspent
     // until the vehicle actually uses CP, even if it has declared an intent.
-    if ((kind === 'bir' || kind === 'village') && !unlimited(s, u) &&
-      availableStock(s, u, 'water') < need && fromWell(u, need))
-      issueWater(s, u, true, undefined, true)
+    if ((kind === 'bir' || kind === 'village') && !batch.unlimited(u) &&
+      !hasStock(s, u, 'water', need, undefined, batch.stock) && fromWell(u, need))
+      issueWater(s, u, true, { fromWell: true, batch })
     else a.water = 'idle'
   }
   for (const { side, at, left } of wells.values()) {
@@ -547,7 +571,7 @@ function collect(s: Game, side: Side, d: z.output<typeof collection>) {
     if (s.world && yieldAmount < due) continue
     yieldAmount -= due
     check(yieldAmount >= 0, '§52.7 Draw exceeded')
-    issueWater(s, v, false, undefined, true)
+    issueWater(s, v, false, { fromWell: true })
   }
   if (d.depot || d.truck) {
     const amount = s.world ? Math.min(yieldAmount, d.amount ?? Infinity) : d.amount ?? yieldAmount
@@ -634,10 +658,10 @@ export const rations: RulePack = {
         const u = unit(s, d.unit, actor)
         const a = account(s, u)
         check(a.pastaMissing && a.stores, '§52.6 No outstanding Pasta Point')
-        pasta(s, u, a, d.source)
+        pasta(s, u, a, { source: d.source })
       }, enabled),
     order('rations.water', 'water', 'both', '35.14, 52.4', z.strictObject({ unit: id, source: id.optional() }),
-      (s, actor, d) => issueWater(s, unit(s, d.unit, actor), false, d.source), enabled),
+      (s, actor, d) => issueWater(s, unit(s, d.unit, actor), false, { source: d.source }), enabled),
     order('rations.draw', ['water', 'distribution', 'movement', 'trucks'], 'both', '6.3, 52.13–15, 52.7', collection,
       collect, (s, actor) => enabled(s) && (s.phase === 'water' || s.phase === 'distribution' || s.phasing === actor)),
     order('rations.poison', ['movement', 'trucks'], 'active', '52.16', operate,

@@ -215,13 +215,35 @@ function debit(s: Game, pools: Pool[], resource: Supply, amount: number): void {
   }
 }
 
+/** A query-local directory for a batch of draws with stationary units and
+ * depots. Keep IDs in ledger order and look up live stock on every draw.
+ * Abstract supply can draw remotely, so it always uses the full search. */
+export function supplyIndex(s: Game) {
+  if (!s.logistics) return
+  const trucks = new Map<string, string[]>(), depots = new Map<string, string[]>()
+  function add(to: Map<string, string[]>, at: string, key: string) {
+    const list = to.get(at)
+    if (list) list.push(key)
+    else to.set(at, [key])
+  }
+  const fleet = s.registers.transport.trucks
+  for (const key of Object.keys(fleet)) {
+    const u = s.units[key]
+    if (u && fleet[key].duty === 'cargo') add(trucks, u.hex, key)
+  }
+  for (const key of Object.keys(s.depots)) add(depots, s.depots[key].hex, key)
+  return { trucks, depots }
+}
+type SupplyIndex = ReturnType<typeof supplyIndex>
+
 /** One bounded search covers every eligible remote depot. For an actual debit,
  * stop early when personal and local stocks suffice, or at the first goal
  * when every candidate has the necessary quantity. */
-export function accessibleDepots(s: Game, u: Unit, source?: string, resource?: Supply, need = Infinity): Depot[] {
+export function accessibleDepots(s: Game, u: Unit, source?: string, resource?: Supply, need = Infinity, index?: SupplyIndex): Depot[] {
   const local: Depot[] = [], remote: Depot[] = []
   const budget = range(u)
-  const candidates = source ? [s.depots[source]] : Object.values(s.depots)
+  const candidates = source ? [s.depots[source]]
+    : index ? (index.depots.get(u.hex) ?? []).map(key => s.depots[key]) : Object.values(s.depots)
   for (const d of candidates) {
     if (!d || d.side !== u.side || d.kind === 'dummy' || (d.kind === 'depot' && u.kind !== 'sgsu')) continue
     if (resource && !d.stock[resource]) continue
@@ -250,7 +272,7 @@ export function accessibleDepots(s: Game, u: Unit, source?: string, resource?: S
   return local.concat(remote.filter(d => costs.has(d.hex)).sort((a, b) => costs.get(a.hex)! - costs.get(b.hex)!))
 }
 
-function poolsFor(s: Game, u: Unit, resource: Supply, source?: string, need = Infinity): Pool[] {
+function poolsFor(s: Game, u: Unit, resource: Supply, source?: string, need = Infinity, index?: SupplyIndex): Pool[] {
   const pools: Pool[] = []
   // §59.66B attached initial supplies have priority even over an explicit source.
   if (!s.logistics) {
@@ -260,26 +282,28 @@ function poolsFor(s: Game, u: Unit, resource: Supply, source?: string, need = In
   if (!source && s.logistics) {
     if (u.stock[resource] >= need) return pools
     // A split route draws from its original dump. Its own trucks move with it.
-    for (const stock of firstLineStock(s, s.units[u.id] ?? u, resource)) pools.push({ stock })
+    const host = s.units[u.id] ?? u
+    const trucks = index && (index.trucks.get(host.hex) ?? [])
+    for (const stock of firstLineStock(s, host, resource, trucks)) pools.push({ stock })
   }
   for (const pool of pools) need -= pool.stock[resource]
-  if (need > 0) for (const depot of accessibleDepots(s, u, source, resource, need)) pools.push({ stock: depot.stock, depot })
+  if (need > 0) for (const depot of accessibleDepots(s, u, source, resource, need, index)) pools.push({ stock: depot.stock, depot })
   return pools
 }
 
-export function availableStock(s: Game, u: Unit, resource: Supply, source?: string): number {
+export function availableStock(s: Game, u: Unit, resource: Supply, source?: string, index?: SupplyIndex): number {
   if (specialSupply(s, u) || airBase(s, u, source) || (!source && unlimitedBase(s, u.side, u.hex))) return Number.MAX_SAFE_INTEGER
-  return poolsFor(s, u, resource, source).reduce((n, p) => n + p.stock[resource], 0)
+  return poolsFor(s, u, resource, source, Infinity, index).reduce((n, p) => n + p.stock[resource], 0)
 }
 
-export function hasStock(s: Game, u: Unit, resource: Supply, amount: number, source?: string): boolean {
+export function hasStock(s: Game, u: Unit, resource: Supply, amount: number, source?: string, index?: SupplyIndex): boolean {
   if (!amount || specialSupply(s, u) || airBase(s, u, source) || (!source && unlimitedBase(s, u.side, u.hex))) return true
-  return poolsFor(s, u, resource, source, amount).reduce((n, pool) => n + pool.stock[resource], 0) >= amount
+  return poolsFor(s, u, resource, source, amount, index).reduce((n, pool) => n + pool.stock[resource], 0) >= amount
 }
 
-export function draw(s: Game, u: Unit, resource: Supply, amount: number, source?: string): void {
+export function draw(s: Game, u: Unit, resource: Supply, amount: number, source?: string, index?: SupplyIndex): void {
   if (amount === 0 || specialSupply(s, u) || airBase(s, u, source) || (!source && unlimitedBase(s, u.side, u.hex))) return
-  debit(s, poolsFor(s, u, resource, source, amount), resource, amount)
+  debit(s, poolsFor(s, u, resource, source, amount, index), resource, amount)
 }
 
 export function drawAt(s: Game, side: Side, location: string, resource: Supply, amount: number, source?: string): void {
