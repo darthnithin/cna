@@ -4,7 +4,7 @@ export {
   type GameLog, type LogEntry, type PlayerPort, type Decision,
 } from './match.ts'
 export type { Action, Config, ResolvedConfig } from './gameplay.ts'
-export type { Observation, ViewRegister } from './observation.ts'
+export { viewRegisters, type Observation, type ViewRegister } from './observation.ts'
 export type { Game, Unit, Depot, Mode, Phase, Side, Stage, Moment, ScenarioId, Stock, World } from './model.ts'
 export { modes, phases, scenarios, playableScenarios, sides, other } from './model.ts'
 export { catalog, calendar, countStages } from './calendar.ts'

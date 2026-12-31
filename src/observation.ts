@@ -396,6 +396,11 @@ function registerGrants(s: Game, actor: Side, owns: (id: string) => boolean) {
 
 type Grants = ReturnType<typeof registerGrants>
 export type ViewRegister = keyof Grants
+/** Wire names only. The functions and the unfiltered registers remain private. */
+export const viewRegisters = Object.freeze([
+  'oa','forces','movement','combat','engineering','supply','rations','transport',
+  'breakdown','prisoners','fleet','command','air','aircombat','recon','shipping',
+] as const satisfies readonly ViewRegister[])
 type Ledgers = { [P in ViewRegister]: ReturnType<Grants[P]> }
 // A literal tuple guarantees its named ledgers. A dynamic list (even a
 // one-element tuple containing a union) may omit any individual ledger.

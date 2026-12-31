@@ -46,6 +46,7 @@ Replace either function in `bots` with a function that accepts one `PlayerPort` 
 | --- | --- |
 | `status()` | Read the current turn, stage, phase, actor, interruption, choices and available order names. |
 | `view()` | Read a detached view of the board, visible opponents, reports and private ledgers of this side. During setup, `deployment` and `openingSupplies` identify editable areas and allocations. |
+| `view(['forces','movement'])` | Get the same position with just those two ledgers in `registers`. Pass `[]` to omit all ledgers. The exported `viewRegisters` array lists every selectable name. |
 | `moves(unitId)` | Ask for candidate adjacent destinations during movement, reaction or truck movement. The answer uses the current position. Full paths, selected companions and supply sources are checked again on submission. |
 | `validate(decision)` | Test one candidate on a private copy. Rejection has no effect on the log, position or random stream. Private rule failures are redacted. |
 
@@ -73,12 +74,15 @@ Start `node src/cli.ts session --scenario last-chance --mode full --seed 1979 --
 {"op":"distance","from":"C3922","to":"C4021"}
 {"op":"place","id":"tobruk"}
 {"op":"view"}
+{"op":"view","registers":["forces","movement"]}
 {"op":"validate","action":{"actor":"axis","name":"pass"}}
 {"op":"submit","revision":0,"action":{"actor":"axis","name":"pass"}}
 {"op":"submit","revision":1,"action":{"actor":"cw","name":"pass"}}
 ```
 
 A `moves` request takes a `unit` field. The `submit` operation requires the current revision, which counts accepted orders. An invalid order, wrong actor or stale revision returns `ok: false`. Re-read `status` when resynchronizing. A successful response includes the new status. On end of input the host saves the log. Continue with `node src/cli.ts session --resume partial.json --log continued.json`.
+
+The optional `registers` list can contain `oa`, `forces`, `movement`, `combat`, `engineering`, `supply`, `rations`, `transport`, `breakdown`, `prisoners`, `fleet`, `command`, `air`, `aircombat`, `recon` and `shipping`. Omitting the list requests every ledger the acting player may see. Selecting fewer keeps the same clock, units, visible enemy counters, depots and reports. For example, a transport decision can request just `["transport","supply"]`.
 
 Choose a filename ending in `.json.gz` for a compressed log or state dump. The commands `replay` and `session --resume` detect gzip automatically. Only a log can be replayed or resumed.
 

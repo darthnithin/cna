@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { createMatch, replay, type GameLog, type Match } from '../src/index.ts'
+import { createMatch, replay, viewRegisters, type GameLog, type Match } from '../src/index.ts'
 import { readJson } from '../src/files.ts'
 import { respond } from '../src/protocol.ts'
 
@@ -82,6 +82,26 @@ test('an external process can step and resume an exact match with JSON lines', (
     assert.deepEqual(third[0],second[1])
     assert.deepEqual(fromDisk.log(),JSON.parse(readFileSync(log,'utf8')))
   } finally { rmSync(dir,{recursive:true,force:true}) }
+})
+
+test('register selection across JSON returns the same grants and never changes the current player', () => {
+  const m = createMatch({scenario:'last-chance'})
+  for (const side of ['axis','cw']) {
+    assert.equal(m.actor,side)
+    const before = m.hash
+    const full = ask(m,{op:'view'}).view
+    assert.deepEqual(Object.keys(full.registers),viewRegisters)
+    for (const registers of [[],['supply','transport'],['forces','combat','movement'],viewRegisters]) {
+      const partial = ask(m,{op:'view',registers})
+      const expected = Object.fromEntries(registers.map(k=>[k,full.registers[k]]))
+      assert.deepEqual(partial,{ok:true,view:{...full,registers:expected}})
+    }
+    for (const value of [{registers:['weather','seed']},{registers:['world']},{actor:side},{registers:'combat'}]) {
+      assert.equal(ask(m,{op:'view',...value}).ok,false)
+    }
+    assert.equal(m.hash,before)
+    m.submit({actor:m.actor!,name:'pass'})
+  }
 })
 
 test('a full game survives host restarts during sealed fire, prisoner intake, reaction and fallback', () => {

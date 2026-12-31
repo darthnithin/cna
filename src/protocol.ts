@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { Match } from './match.ts'
 import { orderSchema, publicRejection } from './match.ts'
 import { actionSchema } from './gameplay.ts'
+import { viewRegisters } from './observation.ts'
 import { check, hex, id } from './rules.ts'
 import { describeError } from './session.ts'
 import { cell, distance, edge, neighbors, place } from './world/map.ts'
@@ -10,7 +11,7 @@ import { cell, distance, edge, neighbors, place } from './world/map.ts'
  * snapshot, choose a die, request an opponent view or bypass turn ownership. */
 const request = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('status') }),
-  z.strictObject({ op: z.literal('view') }),
+  z.strictObject({ op: z.literal('view'), registers: z.array(z.enum(viewRegisters)).max(viewRegisters.length).optional() }),
   z.strictObject({ op: z.literal('moves'), unit: id }),
   z.strictObject({ op: z.literal('hex'), hex }),
   z.strictObject({ op: z.literal('distance'), from: hex, to: hex }),
@@ -39,7 +40,7 @@ export function respond(m: Match, value: unknown) {
     }
     check(m.actor, 'Game is over')
     const p = m.port(m.actor)
-    if (q.op === 'view') return { ok: true, view: p.view() }
+    if (q.op === 'view') return { ok: true, view: p.view(q.registers) }
     if (q.op === 'moves') return { ok: true, moves: p.moves(q.unit) }
     check(q.action.actor === m.actor, 'Wrong commander')
     if (q.op === 'validate') return p.validate(q.action)
