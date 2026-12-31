@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { emptyStock, type Game, type Side, type Stock } from '../src/model.ts'
 import { act, advance, fixture } from '../src/testing.ts'
 import { makeUnit } from '../src/units.ts'
-import { addTrucks, attachedTrucks, chargeConvoy, firstLine, truckLoss } from '../src/rules/transport.ts'
+import { addTrucks, assignTrucks, attachedTrucks, chargeConvoy, firstLine, truckLoss } from '../src/rules/transport.ts'
 import { immobilize } from '../src/rules/breakdown.ts'
 import { draw } from '../src/rules/supply.ts'
 import { air, shootDown } from '../src/rules/air.ts'
@@ -419,6 +419,21 @@ test('§59.66B extra motorization point loads must be used first, even against a
   assert.equal(s.depots.other.stock.fuel, 15)
   s = act(s, 'transport.assign', 'axis', detach)
   assert.equal(s.registers.transport.trucks.haul.duty, 'convoy')
+})
+
+test('§53.31 mounted troops surrender only when an enemy can reach the marsh and no friendly unit can', () => {
+  for (const [enemy, friend] of [[true, false], [true, true], [false, false]]) {
+    const s = board('movement')
+    regiment(s, 'axis', 'passengers', 'D0215')
+    if (enemy) regiment(s, 'cw', 'enemy', 'D0216')
+    if (friend) regiment(s, 'axis', 'help', 'D0214')
+    addTrucks(s, 'axis', 'bogged', 'D0215', 'medium', 10)
+    assignTrucks(s, 'axis', { trucks: ['bogged'], duty: 'infantry', target: 'passengers' })
+    transport.auto!(s)
+    assert.equal(s.units.bogged.status, 'eliminated')
+    assert.equal(s.units.passengers.motorized, false)
+    assert.equal(s.units.passengers.status, enemy && !friend ? 'captured' : 'active')
+  }
 })
 
 test('§53.31–32 salt marsh abandonment, opposed recovery and 10 CP to both participants', () => {

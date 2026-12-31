@@ -245,6 +245,14 @@ export function traversable(s: Game, u: Unit, maxHexes: number) {
   return search([u.hex], maxHexes, mainland, (a, b) => passable(s, [u], a, b) ? 1 : Infinity).costs
 }
 
+/** Same §53.31 test for one destination. Any path within the allowance
+ * must fit the unobstructed distances to and from each intermediate hex. */
+export function canTraverse(s: Game, u: Unit, to: string, maxHexes: number) {
+  const allowed = (at: string) => mainland(at) && distance(u.hex, at) + distance(at, to) <= maxHexes
+  const moving = [u]
+  return !!search([u.hex], maxHexes, allowed, (a, b) => passable(s, moving, a, b) ? 1 : Infinity, new Set([to])).hit
+}
+
 /** All simple retreat routes up to the CRT distance. The combat resolver
  * applies §15.82's direction, city exception and loss choices to this list. */
 export function retreatPaths(s: Game, side: Side, from: string, maxLength: number, units: readonly Unit[]) {

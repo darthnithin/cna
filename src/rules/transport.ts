@@ -673,13 +673,16 @@ const split = order('transport.split', ['reorganization', 'trucks'], 'both', '8.
   if (starts?.[u.id]) starts[v.id] = starts[u.id]
 })
 
-export function abandonTruck(s: Game, u: Unit, enemyWithinThree: boolean, friendlyWithinThree: boolean) {
+export function abandonTruck(s: Game, u: Unit, cutOff: () => boolean) {
   const t = truck(s, u)
   check(t.type !== 'light', '§8.44 Light trucks can cross salt marshes')
   if (t.host && isMounted(t.duty)) {
     const host = unit(s, t.host, u.side)
+    // §53.31 Proximity only determines the fate of mounted troops. Test
+    // against the original formation, before dismount changes its mobility.
+    const surrounded = cutOff()
     onFoot(s, host, false)
-    if (enemyWithinThree && !friendlyWithinThree) surrenderUnit(s, host)
+    if (surrounded) surrenderUnit(s, host)
     else if (host.kind === 'gun') {
       s.registers.transport.abandoned[host.id] = host.toe
       lose(host, host.toe)
@@ -693,7 +696,7 @@ const abandon = order('transport.abandon', ['movement', 'reaction', 'retreat', '
   '8.44, 53.31', z.strictObject({
     truck: id, offRoadSaltMarsh: z.literal(true), enemyWithinThree: z.boolean(), friendlyWithinThree: z.boolean(),
   }), (s, actor, data) => {
-    abandonTruck(s, unit(s, data.truck, actor), data.enemyWithinThree, data.friendlyWithinThree)
+    abandonTruck(s, unit(s, data.truck, actor), () => data.enemyWithinThree && !data.friendlyWithinThree)
   }, s => s.logistics)
 
 const recover = order('transport.recover', 'movement', 'active', '53.32', z.strictObject({

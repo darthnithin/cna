@@ -14,7 +14,7 @@ import {
 import { counterBlocks, historicalMotorization, oaCounters } from '../setup/oa.ts'
 import { boardIndex, isCombat, recordOccupation, routeSteps, stackLimit, stackLoad, tryRouteStep } from '../world/board.ts'
 import { cell, cells, distance, edge, isLand, neighbors } from '../world/map.ts'
-import { traversable } from '../world/paths.ts'
+import { canTraverse } from '../world/paths.ts'
 import { resolveWear } from './breakdown.ts'
 import { interceptionStop } from './recon.ts'
 import { play, type PlayPack } from './types.ts'
@@ -302,9 +302,9 @@ function abandon(s: Game) {
     const marker = s.registers.movement.markers[t.host ?? key]
     if (marker?.hex === u.hex && (marker.via === 'track' || marker.via === 'road')) continue
     if (!marker && neighbors(u.hex).some(h => tryRouteStep(s, h, u.hex, 'road') || tryRouteStep(s, h, u.hex, 'track'))) continue
-    const near = rosterValues(s.units).filter(v => v.id !== t.host && isCombat(s, v) &&
-      distance(v.hex, u.hex) <= 3 && traversable(s, v, 3).has(u.hex))
-    abandonTruck(s, u, near.some(v => v.side !== u.side), near.some(v => v.side === u.side))
+    const near = (side: Side) => rosterValues(s.units).some(v => v.side === side && v.id !== t.host &&
+      distance(v.hex, u.hex) <= 3 && isCombat(s, v) && canTraverse(s, v, u.hex, 3))
+    abandonTruck(s, u, () => !near(u.side) && near(other(u.side)))
   }
 }
 
