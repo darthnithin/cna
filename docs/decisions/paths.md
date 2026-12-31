@@ -1,0 +1,24 @@
+# Land routes and supply traces
+
+Checked the [September 1979 errata index](../../data/errata/INDEX.md), the attached EPUB's addenda and the [CC0 rulings](https://github.com/memoriesadrift/cna/tree/7806771d14d85d92ab0642af46b005781e5dd864/rulings) before choosing the following interpretations. The IDs below identify the relevant corrections and rulings.
+
+## Supply and victory
+
+- Under §32.16 the search starts at the recipient. Foot infantry traces as infantry. Other recipients trace as a medium truck. The supply module selects the range and eligible sources. The same rule determines direction when a search starts with a set of depots and works backwards. A downhill crossing on the outward journey still costs the downhill rate in the reverse search.
+- **R-110, R-119, R-185 and R-186** govern convoy and victory traces. An unlimited route still requires legal terrain and crossings. At both ends and in transit an enemy combat unit blocks the route. A friendly combat unit cancels an enemy zone of control (ZOC) for tracing under §10.26. Real and dummy supply counters do neither. Past ownership alone leaves a road usable.
+- The hypothetical vehicle carries supplies, so its CPA is 30 under §53.22 when a minefield cost depends on CPA. A trace uses present routes and weather. It has no starting movement marker, creates no stack, consumes no fuel and makes no breakdown or mine rolls. This treats a possible route separately from the later movement of an actual convoy. The Commonwealth boundary at Marble Arch still applies under §8.19.
+- For a convoy in the Logistics Game I require road space for a single medium truck (½ SP). A full road or track forces the search to try any permitted off-road crossing under §9.33. This can close a descent from an escarpment where a track is essential. Abstract §32 supply uses the Land Game's movement rules.
+- **E-031** overrides the flat track rate in §8.46. **R-002** requires a connection across the actual hexside. **R-117** supplies the road rate for a railroad into a swamp. Paths use the movement calculator for terrain, hexsides, §29 weather, engineering changes and mine costs. When several connections share an edge, the cheapest permitted one wins.
+
+## Other searches
+
+- **E-010** expands the types eligible to patrol. The reconnaissance module selects the participants. The path must be passable by all of them, must reach an occupied enemy hex within five traversed hexes and must have calm endpoints (§§16.17, 16.22). The target's own ZOC is the explicit exception to the transit restrictions. I read that exception as covering both control and occupation in that zone, including a hex under overlapping ZOCs (§10.28). No unrelated ZOC grants passage.
+- A forced retreat checks stacking on every traversed hex (§9.35) and rejects uncancelled enemy ZOCs (§10.23). For a group moving together, every unit must be able to use the connection. The most expensive unit sets each step's cost, following **R-004**. Combat resolves §15.82 direction, stopping in a city and the consequences of standing. **R-010** keeps the voluntary retreat rule separate.
+- Under §§21.63–67 a towed marker uses medium-truck movement and avoids all occupied enemy hexes. A friendly combat unit can cancel an enemy ZOC for the marker. Under §§22.63–65 a tank delivery squadron can leave such a protected hex but cannot voluntarily enter one. The same restriction applies to the German squad under §22.7. The marker and squad do not create an extra convoy for road stacking. **R-017** concerns retreats and reactions, handled separately.
+- The §28.24 escape test ignores enemy units and ZOCs and uses foot CP. For §53.31 the three-hex test runs from the approaching unit to the marsh with its actual terrain restrictions. For §54.14 the distance to an enemy uses medium-truck CP. I treat both proximity tests as terrain measurements so an enemy's presence cannot make its own hex unreachable.
+
+## Determinism and scope
+
+[The search implementation](../../src/world/paths.ts) breaks equal costs by hex ID. The board index and edge costs belong to one unchanged game position. Callers create a new finder after movement, losses, construction or weather changes. Unknown locations, off-map transit boxes, sea cells and the separate Malta grid cannot serve as land-route endpoints. The [path tests](../../tests/paths.test.ts) include alternate routes, both directions of asymmetric crossings, weather, blockade, stacking, patrol and bulk victory searches.
+
+The whole-map regression checks routes to Cairo, Tobruk or Nofilia for infantry and trucks in normal weather, rain and sandstorms. For each mainland origin, the cost must equal the minimum cost of any legal first step plus the distance remaining. Sources cost zero. If no next step reaches a source, the origin is unreachable.

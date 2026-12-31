@@ -16,9 +16,10 @@ export function makeUnit(side: Side, data: unknown): Unit {
   const maxToe = spec.maxToe ?? spec.toe
   check(maxToe >= spec.toe, 'Strength exceeds the authorized TOE')
   check(!spec.italian || side === 'axis', 'Italian units belong to the Axis')
+  const motorized = spec.motorized ?? (spec.cpa > 10 || ['truck', 'recovery', 'armor'].includes(spec.kind))
+  const fuelRate = spec.fuelRate ?? (motorized || ['gun', 'recce'].includes(spec.kind) ? 1 : 0)
   return {
-    ...spec, side, maxToe, fuelRate: spec.fuelRate ?? (['truck', 'armor', 'gun', 'recce', 'recovery'].includes(spec.kind) || spec.motorized ? 1 : 0), stock: { ...emptyStock(), ...spec.stock },
-    motorized: spec.motorized ?? (spec.cpa > 10 || ['truck', 'recovery', 'armor'].includes(spec.kind)),
+    ...spec, side, maxToe, motorized, fuelRate, stock: { ...emptyStock(), ...spec.stock },
     status: 'active', cp: 0, reserve: 0, released: 0, freshRelease: false, offensiveAssaults: 0,
     railUsed: false, work: null, pinned: false, engaged: false, airPinned: false, airLift: null,
   }
@@ -36,21 +37,32 @@ export function lose(u: Unit, toe: number) {
   if (!u.toe) u.status = 'eliminated'
 }
 
+export function effectiveCPA(u: Unit) {
+  const standard = u.cpa === 0 && u.kind === 'gun' ? 10 : u.cpa
+  return standard + (u.commandBonus ? 5 : 0)
+}
+
 /** §§6.11–26. Charge only the newly incurred excess, even between player turns. */
 export function spend(u: Unit, cp: number, forced = false, nonPhasing = false) {
   check(u.status === 'active' && cp >= 0 && Number.isFinite(cp), 'Invalid CP expenditure for ' + u.id)
   if (cp === 0) return
-  const allowance = u.cpa === 0 && u.kind === 'gun' ? 10 : u.cpa
+  const allowance = effectiveCPA(u)
   const total = u.cp + cp
   if (!forced) {
     check(u.cohesion > -26, '§6.26 Disorganization prevents action by ' + u.id)
+    if (u.kind === 'recovery') check(total <= 25, '§22.63 Delivery or recovery squadron cannot exceed 25 CP')
     check(u.airLift !== 'landed', '§42.34 Personnel already transported by air')
     if (u.rationLimited || u.airLift === 'dropped') check(total <= allowance, '§§42, 51–52 May not exceed CPA')
     if (u.released) check(total <= Math.floor(allowance / u.released), '§18 Released reserve exceeded its allowance')
     if (u.airPinned) check(total <= Math.floor(allowance / 2), '§41.91 Air pin limits CPs')
-    if (!nonPhasing && !u.motorized && allowance <= 10) check(total <= 1.5 * allowance, '§8.17 Voluntary expenditure exceeds 150% CPA')
+    if (!nonPhasing && !u.motorized && u.cpa <= 10) check(total <= 1.5 * (u.commandBonus ? allowance - 5 : allowance), '§8.17 Voluntary expenditure exceeds 150% CPA')
   }
   changeCohesion(u, -Math.max(0, total - Math.max(allowance, u.cp)))
+  if (u.commandBonus) {
+    const newOver = Math.max(0, total - Math.max(allowance, u.cp))
+    const oldOver = Math.max(0, total - Math.max(allowance - 5, u.cp))
+    u.commandSaved = Math.min(5, (u.commandSaved ?? 0) + oldOver - newOver)
+  }
   u.cp = total
 }
 
@@ -78,23 +90,6 @@ export const units: RulePack = {
         u.freshRelease = true
       }
     }),
-    // A table may be using physical counters for part or all of the force.
-    order('table.combat', ['antiArmor', 'assault'], 'both', '16.21', z.strictObject({}), (s, actor) => {
-      s.fought[actor] = true
-    }),
-    order('table.bombard', ['airMission', 'barrage'], 'both', '16.21', z.strictObject({ hex }), (s, _, data) => {
-      if (!s.bombarded.includes(data.hex)) s.bombarded.push(data.hex)
-    }),
-    order('table.axisPresence', ['setup', 'arrivals', 'stageEnd'], 'referee', '7.2, 31',
-      z.strictObject({ german: z.boolean(), rommel: z.enum(['off-map', 'present', 'lost']) }),
-      (s, _, d) => {
-        check(!d.german || s.turn >= 21, '§4.43b German combat troops have not arrived')
-        check(d.rommel === 'off-map' || s.turn > 20 || (s.turn === 20 && s.stage >= 2), '§4.43b Rommel has not arrived')
-        check(s.rommel !== 'lost' || d.rommel === 'lost', '§27.6 Rommel is out of play')
-        check(s.rommel !== 'away', '§31 Rommel away for this turn')
-        s.german = d.german
-        s.rommel = d.rommel
-      }),
   ],
   leave(s) {
     if (s.phase === 'release' && !s.repeat) {
@@ -111,7 +106,8 @@ export function endStage(s: Game) {
     if (u.status === 'active' && u.cp === 0 && !u.noRest && u.work !== 'training' && u.cohesion < 0)
       changeCohesion(u, Math.min(5, -u.cohesion))
     u.cp = u.reserve = u.released = u.offensiveAssaults = 0
-    u.freshRelease = u.railUsed = u.engaged = u.pinned = u.airPinned = false
+    u.commandSaved = 0
+    u.commandBonus = u.freshRelease = u.railUsed = u.engaged = u.pinned = u.airPinned = false
     u.work = u.airLift = null
   }
   s.phasing = s.first = null

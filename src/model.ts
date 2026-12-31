@@ -43,7 +43,7 @@ export type Unit = {
   motorized: boolean, fuelRate: number, stock: Stock, italian: boolean,
   reserve: 0 | 1 | 2, released: 0 | 1 | 2, freshRelease: boolean,
   offensiveAssaults: number, railUsed: boolean, work: 'construction' | 'training' | null,
-  noRest?: boolean, rationLimited?: boolean, airPinned?: boolean, airLift?: 'landed' | 'dropped' | null,
+  commandSaved?: number, commandBonus?: boolean, noRest?: boolean, rationLimited?: boolean, airPinned?: boolean, airLift?: 'landed' | 'dropped' | null,
   pinned: boolean, engaged: boolean, status: 'active' | 'eliminated' | 'captured' | 'withdrawn',
 }
 export type Depot = {
@@ -53,7 +53,13 @@ export type Depot = {
 
 // Each independent rules module augments this interface with its own serializable state.
 export interface Registers {}
+export interface World {
+  seed: number
+  draws: number
+  control: Record<string, Side>
+}
 export interface Game extends Moment {
+  world?: World
   scenario: ScenarioId
   mode: Mode
   air: boolean

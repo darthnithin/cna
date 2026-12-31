@@ -1,0 +1,219 @@
+/**
+ * The board is owned by the engine. Only actions in the commander registry
+ * cross the agent boundary. A Control is always compiled here, never supplied
+ * by a player or loaded directly from a saved game.
+ */
+import { z } from 'zod'
+import { isCampaign, monthSlots, partialMonth } from './calendar.ts'
+import { completionRole, createGame, dispatchControl } from './engine.ts'
+import { optionsSchema, type Control } from './events.ts'
+import { other, sides, type Game, type Side } from './model.ts'
+import { commands, enterPlay, permitted, plays, resolvePlay } from './play/registry.ts'
+import { needsReaction } from './play/movement.ts'
+import { intakeWindow, passIntake } from './play/prisoners.ts'
+import { interceptWindow, passIntercept } from './play/recon.ts'
+import { syncPorts } from './play/shipping.ts'
+import { pair, roll } from './random.ts'
+import { actors, check, side } from './rules.ts'
+import { arrivals, organizationChanges, withdrawals } from './setup/arrivals.ts'
+import { airArrivals, airWithdrawals } from './setup/air-arrivals.ts'
+import { deploy } from './setup/deployment.ts'
+import { ground } from './setup/ground.ts'
+import { reconcileCounters } from './setup/oa.ts'
+import { skies } from './setup/skies.ts'
+import { stock } from './setup/stock.ts'
+import { updateControl } from './world/board.ts'
+import { campaignFacts, finalFacts, noteCampaignOccupation } from './world/victory.ts'
+
+export const configSchema = optionsSchema.safeExtend({ seed: z.int().min(0).max(0xffffffff).default(1979) })
+export type Config = z.input<typeof configSchema>
+export type ResolvedConfig = z.output<typeof configSchema>
+export const actionSchema = z.strictObject({
+  actor: side, name: z.string().min(1).max(100), data: z.record(z.string(), z.json()).default({}),
+})
+export type Action = z.input<typeof actionSchema>
+export type ParsedAction = z.output<typeof actionSchema>
+declare module './model.ts' {
+  interface World {
+    /** Phase consequences are resolved. Resume after the captor's disposition. */
+    pendingControl?: Control
+  }
+}
+
+function occupy(s: Game) {
+  reconcileCounters(s)
+  updateControl(s)
+  syncPorts(s)
+  noteCampaignOccupation(s)
+}
+
+function arrive(s: Game) {
+  if (s.phase === 'reorganization') organizationChanges(s)
+  if (s.phase === 'arrivals') {
+    arrivals(s)
+    airArrivals(s)
+  }
+  if (s.phase === 'stageEnd') {
+    withdrawals(s)
+    airWithdrawals(s)
+  }
+  enterPlay(s)
+  occupy(s)
+}
+
+export function startGame(config: ResolvedConfig): Game {
+  const { seed, ...rules } = config
+  const s = createGame(rules)
+  s.world = { seed, draws: 0, control: {} }
+  deploy(s)
+  updateControl(s)
+  ground(s)
+  skies(s)
+  stock(s)
+  arrive(s)
+  return s
+}
+
+// Joint planning is sequential on the wire. Once locked, a commander cannot
+// inspect and revise the first orders after the opponent has committed.
+export function interrupt(s: Game) {
+  const captor = intakeWindow(s)
+  if (captor) return { kind: 'prisoners', actor: captor } as const
+  const raider = s.phase === 'trucks' && interceptWindow(s)
+  return raider ? { kind: 'intercept', actor: raider } as const : null
+}
+export function nextPlayer(s: Game): Side | null {
+  if (s.phase === 'finished') return null
+  const window = interrupt(s)
+  if (window) return window.actor
+  if (s.phase === 'organization') return s.initiative
+  const role = completionRole(s)
+  if (role === 'both') {
+    const first = s.phasing ?? s.initiative ?? sides[0]
+    return s.confirmed.includes(first) ? other(first) : first
+  }
+  const who = actors(s, role)[0]
+  return who === 'referee' ? null : who
+}
+
+/** Exhaustive control choices. The first one is the deterministic default. */
+export function choices(s: Game, actor: Side): ParsedAction[] {
+  if (actor !== nextPlayer(s)) return []
+  const out: ParsedAction[] = [{ actor, name: 'pass', data: {} }]
+  if (interrupt(s)) return out
+  switch (s.phase) {
+    case 'railPlan':
+      for (const slot of monthSlots(s)) out.push({ actor, name: 'railPlan', data: { ...slot } })
+      if (partialMonth(s)) out.push({ actor, name: 'railOutside', data: {} })
+      break
+    case 'declaration':
+      for (const first of sides) out.push({ actor, name: 'declare', data: { first } })
+      break
+    case 'organization':
+      for (const segment of s.pending) out.push({ actor, name: 'select', data: { segment } })
+      break
+    case 'release':
+      out.push({ actor, name: 'repeat', data: {} })
+      break
+  }
+  return out
+}
+
+function control(s: Game, input: ParsedAction): Control {
+  const { actor, name, data } = input
+  // Enumerating the small control domains here also rejects surplus fields.
+  check(choices(s, actor).some(c => c.name === name && Object.keys(c.data).length === Object.keys(data).length &&
+    Object.entries(c.data).every(([k, v]) => data[k] === v)), 'Illegal ' + name + ' at ' + s.phase)
+  switch (s.phase) {
+    case 'declaration': return { type: 'declare', actor, first: name === 'declare' ? data.first as Side : actor }
+    case 'organization': return { type: 'select', actor: 'referee', segment: name === 'select' ?
+      data.segment as Game['pending'][number] : s.pending[0] }
+    case 'railPlan': {
+      if (name === 'railOutside' || name === 'pass' && partialMonth(s)) return { type: 'railOutside', actor: 'cw' }
+      const slots = monthSlots(s)
+      const date = name === 'railPlan' ? slots.find(d => d.turn === data.turn && d.stage === data.stage)! : slots.at(-1)!
+      return { type: 'railPlan', actor: 'cw', ...date }
+    }
+    case 'release': return { type: 'release', actor, repeat: name === 'repeat' }
+    default: return { type: 'done', actor, phase: s.phase }
+  }
+}
+
+function execute(s: Game, e: Control) {
+  const joint = completionRole(s) === 'both'
+  if (e.type === 'done' && joint && !s.confirmed.length) {
+    dispatchControl(s, e)
+    return
+  }
+  if (e.type !== 'react') {
+    resolvePlay(s)
+    noteCampaignOccupation(s)
+    if (intakeWindow(s)) {
+      s.world!.pendingControl = e
+      occupy(s)
+      return
+    }
+  }
+  finish(s, e)
+}
+
+function finish(s: Game, e: Control) {
+  const from = s.phase
+  if (e.type === 'endStage' && isCampaign(s)) e = { type: 'endStage', actor: 'referee', ...campaignFacts(s) }
+  dispatchControl(s, e)
+  if (from === 'reaction' && s.phase === 'movement') occupy(s)
+  else arrive(s)
+}
+
+function forced(s: Game): Control | null {
+  if (intakeWindow(s)) return null
+  switch (s.phase) {
+    case 'finished': return null
+    case 'rommel': return { type: 'rommel', actor: 'axis', dice: pair(s) }
+    case 'initiative': return s.initiative
+      ? { type: 'done', actor: 'referee', phase: s.phase }
+      : { type: 'initiative', actor: 'referee', axis: roll(s), cw: roll(s) }
+    case 'weather': return { type: 'weather', actor: s.initiative!, dice: pair(s) }
+    case 'stormLocation': return { type: 'locate', actor: s.initiative!, die: roll(s) }
+    case 'stageEnd': return { type: 'endStage', actor: 'referee' }
+    case 'victory': return { type: 'score', actor: 'referee', facts: finalFacts(s) }
+    case 'setup': case 'railPlan': case 'declaration': case 'organization': case 'release': return null
+  }
+  if (needsReaction(s)) return { type: 'react', actor: s.phasing! }
+  const actor = nextPlayer(s)
+  if (actor && plays(s, actor).length) return null
+  return { type: 'done', actor: actor ?? 'referee', phase: s.phase }
+}
+
+/** Mutates a private draft. A rejection discards the entire draft, including dice. */
+export function runAction(s: Game, a: ParsedAction) {
+  check(s.phase !== 'finished', 'The game is over')
+  check(a.actor === nextPlayer(s), 'Waiting for ' + nextPlayer(s) + ' at ' + s.phase)
+  const play = commands.get(a.name)
+  if (play) {
+    check(permitted(s, a.actor, play), a.name + ' unavailable to ' + a.actor + ' at ' + s.phase + ' (§' + play.rule + ')')
+    play.run(s, a.actor, a.data)
+    occupy(s)
+  } else if (intakeWindow(s)) {
+    check(a.name === 'pass' && !Object.keys(a.data).length, 'Only prisoner disposition or pass is available')
+    passIntake(s, a.actor)
+    occupy(s)
+  } else if (s.phase === 'trucks' && interceptWindow(s) && a.name === 'pass') {
+    check(!Object.keys(a.data).length, 'Intercept pass takes no parameters')
+    passIntercept(s)
+  } else execute(s, control(s, a))
+
+  // Any roll, mandatory cleanup, arrival or assessment that needs no decision
+  // belongs to this transition. No replay record can supply a random outcome.
+  for (let n = 0; ; n++) {
+    if (s.world!.pendingControl && !intakeWindow(s)) {
+      const next = s.world!.pendingControl
+      delete s.world!.pendingControl
+      finish(s, next)
+    }
+    const e = forced(s)
+    if (!e) break
+    check(n < 1024, 'Automatic transition loop at ' + s.phase)
+    execute(s, e)
+  }
+}

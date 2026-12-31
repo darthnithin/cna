@@ -32,7 +32,7 @@ export interface Node {
 }
 
 const guards = {
-  'plan rail': (s: Game) => s.logistics && (opening(s) || calendar(s.phase === 'turnEnd' ? s.turn + 1 : s.turn).week === 1),
+  'plan rail': (s: Game) => s.logistics && (s.phase === 'setup' || calendar(s.turn + 1).week === 1),
   'Rommel on map': (s: Game) => (s.rommel === 'present' || s.rommel === 'away') && (s.stage === 1 || s.phase === 'turnEnd'),
   'already in operations': (s: Game) => s.stage !== 1,
   'air': (s: Game) => s.air,
@@ -41,9 +41,9 @@ const guards = {
   'logistics': (s: Game) => s.logistics,
   'localized storm': (s: Game) => s.storm !== null,
   'segments remain': (s: Game) => s.pending.length !== 0,
-  'abstract air': (s: Game) => !s.air,
+  'abstract air': (s: Game) => !s.air && !s.world, // World matches apply the weekly attack at scheduling (R-032).
   'after opening stage': (s: Game) => !opening(s),
-  'CW rail available': (s: Game) => s.phasing === 'cw' && !same(s, s.railClosure),
+  'rail available': (s: Game) => (s.phasing === 'cw' || (s.world && s.logistics)) && !same(s, s.railClosure),
   'no assault': (s: Game) => !s.fought[s.phasing!],
   'second player due': (s: Game) => s.phasing === s.first,
   'partial final turn': (s: Game) => finalStage(s) && s.stage !== 3,
@@ -68,7 +68,7 @@ const pass = [go('reserve', 'second player due'), go('stageEnd')]
  */
 export const graph: Record<Phase, Node> = {
   setup: node('start', 'Scenario setup', 'both', '4, 59–64',
-    'Place the starting forces and record any units, stock or plans you want to track. Both sides confirm setup.', ...week),
+    'Check the deployed forces and starting stocks. Both sides confirm setup.', ...week),
   railPlan: node('start', 'Railway water run', 'cw', '54.34',
     'Choose the operations stage this month when the railroad will be occupied carrying water.', ...determine),
   rommel: node('start', 'Rommel availability', 'axis', '31',
@@ -114,7 +114,7 @@ export const graph: Record<Phase, Node> = {
   reorganization: node('organization', 'Reorganize formations', 'both', '19–20',
     'Change assignments and attachments, allocate trucks and apply replacements.', ...afterOrganization),
   attrition: node('organization', 'Assess attrition', 'both', '51–52',
-    'Record reductions from stores and water shortfalls. Water-dependent losses require the issue for this stage.', ...afterOrganization),
+    'Apply shortages from stores and water as they stand when this segment runs.', ...afterOrganization),
   constructionComplete: node('organization', 'Finish construction', 'both', '23–26',
     'Resolve completed work before committing the next crews.', go('construction')),
   construction: node('organization', 'Start or continue work', 'both', '23–26, 29',
@@ -178,8 +178,8 @@ export const graph: Record<Phase, Node> = {
     'Release eligible reserves, then repeat the entire movement and combat sequence or finish it.',
     go('movement', undefined, 'repeat'), go('trucks')),
   trucks: node('support', 'Truck convoys', 'active', '28, 30.52, 53–56',
-    'Move unattached transport, prisoners and guards. Handle coastal moves and eligible Axis rail.', go('rail', 'CW rail available'), go('towing')),
-  rail: node('support', 'Commonwealth rail', 'cw', '8.7, 54.3',
+    'Move unattached transport, prisoners and guards. Handle coastal moves and activate rolling stock.', go('rail', 'rail available'), go('towing')),
+  rail: node('support', 'Rail transport', 'active', '8.7, 54.3, 54.4',
     'Use each available direction within railway capacity.', go('towing')),
   towing: node('support', 'Tow vehicles', 'active', '21.6, 22',
     'Tow eligible vehicles. Keep them separate from this phase’s repair pool.', go('repair')),
@@ -198,7 +198,7 @@ export const graph: Record<Phase, Node> = {
   turnEnd: node('end', 'End game-turn', 'referee', '5, 33, 48',
     'Close the week. On the last game-turn, proceed to scenario scoring.', go('victory', 'last turn'), ...week),
   victory: node('end', 'Adjudicate victory', 'referee', '60.8, 61.8, 62.8, 63.9, 64.7',
-    'Enter qualified occupation, supply and scoring facts for the chosen scenario.', go('finished')),
+    'Derive occupation, supply routes and losses from the final position and score this scenario.', go('finished')),
   finished: node('end', 'Game over', 'referee', '60–64',
     'Final result recorded. This state accepts no further events.'),
 }

@@ -56,6 +56,25 @@ export function table(name: string): any {
     if (name === 'weapon-systems') data.rows.find((r: any) => r.id === 'weapon:de:marder-iii-sp').cpa = 25
     if (name === 'aircraft-characteristics') data.rows.find((r: any) => r.id === 'aircraft:cw:gladiator-mk-ii').fuel = 1
     if (name === 'printed-flak') data.rows.find((r: any) => r.box === 'tripoli').aa_points = 26 // Map A, R-111
+    if (name === 'reinforcement-schedule') {
+      // CW p. 4 names the Free French battalion, with five medium trucks.
+      // September §4.44b(3) deploys the separate company at setup. R-100.
+      const row = data.rows.find((r: any) => r.side === 'cw' && r.game_turn === 65 &&
+        r.opstage === 3 && r.units.includes('unit:cw:1-fr-mtr-marine'))
+      if (!row || row.units.length !== 1) throw new Error('Unexpected marine reinforcement at 65.3')
+      row.units = ['unit:cw:1-marine']
+    }
+    if (name === 'formation-organisation') {
+      // §§19.31–32. Use the symbols and multiplicities on the actual sheets.
+      // The two in parentheses beside a regiment is its stacking value.
+      const parts = (nation: string, parent: string) =>
+        data.rows.find((r: any) => r.nation === nation && r.parent === parent).components
+      parts('cw', 'infantry-division')[3].unit = 'light-aa-unit'
+      const antitank = parts('it', 'semi-motorised-infantry-division')[1]
+      delete antitank.unit
+      antitank.any_of = ['anti-tank-battalion', 'anti-tank-company']
+      for (const part of parts('it', 'armoured-division').slice(0, 2)) part.count = 1
+    }
     if (name === 'terrain-effects') data.footnotes['2'] =
       '§8.44 Light trucks, recce and motorcycle infantry may cross off-road. Other vehicles require a road or track. No motorized or AFV assault into a salt marsh.'
     tables.set(name, freeze(data))

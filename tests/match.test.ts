@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  createMatch, replay, orderCatalog, orderSchema, playBots, statechart,
+  adjacent, cells, sides, type Match, type Action,
+} from '../src/index.ts'
+import { finalFacts } from '../src/world/victory.ts'
+import { score } from '../src/victory.ts'
+import { respond, status } from '../src/protocol.ts'
+import { diceSince, roll } from '../src/random.ts'
+import { fixture } from '../src/testing.ts'
+
+function step(m: Match) {
+  assert.ok(m.actor)
+  m.submit({actor:m.actor,name:'pass'})
+}
+function until(m: Match, phase: string) {
+  while (m.phase !== phase) {
+    assert.ok(m.length < 150)
+    step(m)
+  }
+}
+function reject(m: Match, order: unknown) {
+  const old = m.hash, length = m.length
+  assert.equal(m.validate(order).ok,false)
+  assert.throws(() => m.submit(order as Action))
+  assert.equal(m.hash,old)
+  assert.equal(m.length,length)
+}
+
+test('real setup, actor locks, immutable observations and the commander-only boundary', () => {
+  assert.throws(() => createMatch({scenario:'fox', openingRoll:true}))
+  const m = createMatch({ scenario:'graziani', mode:'land', seed:0 })
+  assert.equal(m.phase,'setup')
+  assert.equal(m.actor,'axis')
+  const own = m.port('axis'), enemy = m.port('cw')
+  const state = m.snapshot(), before = m.hash
+  const v = own.view()
+  assert.ok(Object.keys(state.units).length >= 250)
+  assert.ok(Object.keys(state.depots).length)
+  assert.ok(Object.keys(v.units).length && v.enemy.units.length)
+  assert.ok(Object.values(v.units).every(u=>u.side==='axis'))
+  assert.ok(!('world' in v) && !('seed' in v) && !('draws' in v))
+  assert.deepEqual(enemy.status().choices,[])
+  assert.deepEqual(enemy.status().orders,[])
+  Object.values(v.units)[0].toe = 999
+  state.world!.control = {}
+  state.phase = 'finished'
+  assert.equal(before, m.hash)
+  for (const order of [
+    { actor:'referee',name:'pass' }, { actor:'cw',name:'pass' },
+    { actor:'axis',name:'pass',dice:[6,6] }, { actor:'axis',name:'pass',data:{result:'axis'} },
+    { actor:'axis',name:'unit.add',data:{id:'ghost'} }, { actor:'axis',name:'score',data:{facts:{}} },
+    { actor:'axis',name:'table.axisPresence',data:{german:true} },
+    { actor:'axis',name:'weather',data:{dice:[6,6]} },
+    { actor:'axis',name:'movement.move',data:{unit:'ghost',path:['E3212']} },
+  ]) reject(m, order)
+  step(m)
+  assert.equal(m.actor,'cw')
+  assert.equal(m.phase,'setup')
+  reject(m,{ actor:'axis',name:'pass' })
+  assert.deepEqual(replay(JSON.parse(JSON.stringify(m.log()))).snapshot(),m.snapshot())
+})
+
+test('the exported statechart is closed, including alternating command, reaction and repeat paths', () => {
+  const { nodes, initial, terminal } = statechart()
+  const byId = new Map(nodes.map(n=>[n.id,n]))
+  assert.equal(initial,'setup')
+  assert.equal(terminal,'finished')
+  const reachable=new Set<string>([initial])
+  for (const id of reachable) {
+    const n=byId.get(id as typeof nodes[number]['id'])
+    assert.ok(n)
+    for (const r of n.routes) reachable.add(r.to)
+    assert.equal(n.routes.length === 0,id === terminal)
+    assert.notEqual(n.role,'referee')
+  }
+  assert.equal(reachable.size,nodes.length)
+  assert.deepEqual(byId.get('movement')!.routes.map(r=>r.to),['reaction','breakdown'])
+  assert.equal(byId.get('reaction')!.routes[0].to,'movement')
+  assert.deepEqual(byId.get('release')!.routes.map(r=>r.to),['movement','trucks'])
+  const catalog=orderCatalog()
+  assert.ok(catalog.length>100)
+  assert.ok(catalog.every(x=>!x.name.startsWith('table.') && !x.name.startsWith('unit.')))
+  for(const action of catalog) {
+    assert.ok(nodes.some(n=>n.orders.includes(action.name)), action.name)
+    const data=JSON.stringify(action.data)
+    assert.doesNotMatch(data, /"(?:dice|die|roll|zoc|hexside|terrain|enemyFree|targetDelta|distance|eligible|legalStack)"\s*:/,action.name)
+  }
+  assert.equal(orderSchema('movement.move').data.additionalProperties,false)
+})
+
+test('host keeps a movement atomic across invalid legs and refuses supplied map facts', () => {
+  const m = createMatch({ scenario:'graziani',mode:'land',seed:1979 })
+  until(m,'movement')
+  const p = m.port('axis')
+  const original = m.snapshot()
+  const candidate = Object.values(p.view().units).find(u =>
+    ['infantry','recce','armor'].includes(u.kind) && !original.registers.forces.attached[u.id] && p.moves(u.id).length)
+  assert.ok(candidate)
+  const unit=candidate.id, to=p.moves(unit)[0]
+  assert.ok(cells.get(to) && adjacent(candidate.hex,to))
+  assert.deepEqual(m.snapshot(),original)
+  const order = (data: Action['data']): Action => ({ actor:'axis',name:'movement.move',data:{unit,path:[to],...data} })
+  const invalid: Action['data'][] = [
+    { path:['E9999'] }, {path:['M0805']}, {path:[to,'E9999']},
+    {path:[{to,terrain:'clear',zones:[]}]}, {adjacent:true}, {dice:[1,1]}, {zoc:false},
+    {stackLimit:100}, {cost:0}, {legalStack:true}, {supplyPath:[]}, {enemyFree:true},
+    {unit:Object.values(original.units).find(u=>u.side==='cw')!.id},
+  ]
+  for (const bad of invalid) reject(m, order(bad))
+  const decision=order({})
+  assert.deepEqual(m.validate(decision),{ok:true})
+  assert.deepEqual(m.snapshot(),original)
+  m.submit(decision)
+  assert.equal(m.snapshot().units[unit].hex,to)
+  assert.ok(m.snapshot().units[unit].cp>0)
+  const log=m.log()
+  assert.deepEqual(replay(JSON.parse(JSON.stringify(log))).snapshot(),m.snapshot())
+  const alt=structuredClone(log)
+  alt.actions.at(-1)!.data.path=['E9999']
+  assert.throws(()=>replay(alt),/Action/)
+  const wrong=structuredClone(log)
+  wrong.actions[0].phase='assault'
+  assert.throws(()=>replay(wrong),/sequence/)
+  assert.throws(()=>replay({...log, stateHash:'0'.repeat(64)}),/hash/)
+  assert.throws(()=>replay({...log, state:original}))
+})
+
+test('JSON host only accepts requests at the current revision and never accepts a referee snapshot', () => {
+  const m=createMatch({scenario:'graziani',mode:'land'})
+  const q=(x:unknown)=>respond(m,JSON.parse(JSON.stringify(x)))
+  assert.equal(status(m).current,'axis')
+  assert.equal(q({op:'view',actor:'cw'}).ok,false)
+  assert.equal(q({op:'schema',name:'movement.move'}).ok,true)
+  assert.equal(q({op:'load',state:{phase:'finished'}}).ok,false)
+  assert.equal(q({op:'validate',action:{actor:'axis',name:'pass'}}).ok,true)
+  assert.equal(m.length,0)
+  assert.equal(q({op:'submit',revision:0,action:{actor:'axis',name:'pass'}}).ok,true)
+  assert.equal(q({op:'submit',revision:0,action:{actor:'cw',name:'pass'}}).ok,false)
+  assert.equal(m.length,1)
+  assert.equal(q({op:'submit',revision:1,action:{actor:'cw',name:'pass'}}).ok,true)
+  assert.equal(m.length,2)
+})
+
+test('§44.11 Malta is an inset for ships and aircraft, never a land supply placement area', () => {
+  const m = createMatch({scenario:'graziani',mode:'land'})
+  until(m, 'arrivals')
+  const p = m.port('axis')
+  assert.ok(p.status().orders.includes('supply.dummy'))
+  reject(m, { actor: 'axis', name: 'supply.dummy', data: { hex: 'M0505' } })
+  m.submit({ actor: 'axis', name: 'supply.dummy', data: { hex: 'A2703' } })
+  assert.ok(Object.values(p.view().depots).some(d => d.kind === 'dummy' && d.hex === 'A2703'))
+})
+
+test('dice receipts agree with actual draws even across unsigned wraparound', () => {
+  const s=fixture('setup')
+  s.world={seed:0xffffffff,draws:0,control:{}}
+  const sequence=Array.from({length:2500},()=>roll(s))
+  assert.deepEqual(diceSince(s,0),sequence)
+  assert.deepEqual(diceSince(s,981),sequence.slice(981))
+  assert.deepEqual(diceSince(s,2500),[])
+  assert.deepEqual(new Set(sequence),new Set([1,2,3,4,5,6]))
+})
+
+test('two independent scripted commanders play every Last Chance stage in full mode and replay exactly', () => {
+  const match = playBots({ scenario:'last-chance', mode:'full', seed:1979 })
+  const final = match.snapshot(), log = match.log()
+  assert.ok(Object.keys(final.units).length >= 800)
+  assert.ok(Object.keys(final.registers.air.planes).length > 1000)
+  assert.equal(final.turn,102)
+  assert.equal(final.stage,3)
+  assert.equal(final.phase,'finished')
+  assert.equal(match.actor,null)
+  assert.equal(final.result?.rule,'63.91')
+  assert.deepEqual(final.result,score('last-chance',finalFacts(final)))
+  assert.deepEqual(log.actions.filter(a=>a.name==='declare').map(a=>a.stage),[1,2,3])
+  for(const actor of sides) {
+    const list=log.actions.filter(a=>a.actor===actor)
+    assert.equal(list[0].phase,'setup')
+    assert.ok(list.some(a=>a.name==='movement.move'))
+    assert.ok(list.some(a=>a.name==='air.assign'))
+    assert.ok(list.some(a=>a.name==='combat.barragePlan'))
+    assert.ok(list.some(a=>a.name==='combat.assault'))
+  }
+  const rolls=log.setupDice.length+log.actions.reduce((v,a)=>v+a.dice.length,0)
+  assert.equal(rolls,final.world!.draws)
+  assert.ok(rolls>0)
+  assert.throws(()=>match.submit({actor:'cw',name:'pass'}),/over/)
+  const raw=JSON.stringify(log)
+  const repeated=replay(JSON.parse(raw))
+  assert.deepStrictEqual(repeated.snapshot(),final)
+  assert.deepStrictEqual(repeated.log(),log)
+  assert.equal(repeated.hash,match.hash)
+  const bad=JSON.parse(raw)
+  bad.setupDice[0]=bad.setupDice[0]%6+1
+  assert.throws(()=>replay(bad),/dice/)
+  const event=log.actions.find(a=>a.dice.length)!
+  event.dice[0]=event.dice[0]%6+1
+  assert.throws(()=>replay(log),/dice/)
+  assert.equal(JSON.stringify(match.log()),raw)
+})
