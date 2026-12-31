@@ -39,6 +39,12 @@ node src/cli.ts replay examples/campaign.json.gz
 - [Decisions and independent checks](DECISIONS.md) links the September 1979 errata, indexed rulings, data comparisons and unresolved readings.
 - [Data license](data/LICENSE-DATA) and [manifest](data/checksums.json) identify the imported CC0 files. The book and map scans are not needed to run the engine.
 
+## Watch a campaign
+
+Run `npm run viewer` and open `dist/campaign.html` in a browser. The [3D viewer](docs/viewer.md) contains the board and all 33,839 decisions in the recorded campaign. Press **T** and jump to **1518**. Select **XX(L) Tank Bn** and follow its next order to see where the fuel went.
+
+To watch another match, use `npm run viewer -- --log game.json --out dist/game.html`. Each HTML file works offline and contains both commanders’ private information. Share it only after play ends.
+
 ## Verify and build
 
 `npm run verify` runs the offline data comparisons, type check, tests, build and example replay. `npm run verify:scenarios` is a longer check of every scenario in every mode with both sides taking the default decisions. The former includes active play. The latter stresses the calendar, compulsory effects, scoring and exact replay.

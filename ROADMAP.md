@@ -32,7 +32,8 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 
 - [x] Render the real board, terrain, key routes and positions from a recorded campaign. Deliver a portable viewer that works offline.
 - [x] Make time navigable by turn, stage and action. Support inspection of units, movement, combat and supply without changing the replay. Distinguish the two player perspectives from an omniscient postgame view.
-- [ ] Check selected positions and the final score against engine snapshots. Verify navigation, legibility and rendering on the target machine.
+- [x] [Read both exported files back](tools/verify-viewer.ts) and match every order, die and final digest to its log. Check both perspectives and the map at 429 campaign positions and 47 Last Chance positions.
+- [ ] Verify navigation, legibility and rendering on the target machine. [Controls and examples](docs/viewer.md)
 
 ## 4. Improve a playing bot — queued
 
