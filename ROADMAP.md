@@ -9,7 +9,8 @@ The independent comparison starts after standalone verification. The 3D viewer c
 - [x] Check the CC0 data against the supplied rulebook and printed material. Compare the separate September 1979 correction sheet with the indexed errata. Record source IDs and judgments in the [decision log](DECISIONS.md).
 - [x] Drive a complete scenario from setup to scoring with two [scripted commanders](src/bots.ts). Replay the [saved orders and dice](examples/last-chance.json) to an identical full state, including both private ledgers, using the source and built CLI. Test rejections and altered receipts.
 - [x] Inspect both players' visible records at every setup and throughout the example. Keep host diagnostics and private snapshots out of the player protocol.
-- [ ] Finish checking discretionary setup and interacting procedures. Run the final verification suite, all 32 scenario and mode combinations and the full 333-stage campaign with active commanders. Record reproducible results and limitations.
+- [x] Exercise discretionary setup and interacting procedures. Run all eight games with active commanders and replay them to identical private states. The [333-stage campaign](examples/campaign.json.gz) records 33,856 orders and 12,060 rolls.
+- [ ] Finish the 32 scenario and mode combinations and the packaged campaign replay. Record reproducible results and limitations.
 
 See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md). The default-policy matrix checks compulsory procedures. Active games exercise player strategy and optional orders.
 
