@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { createMatch, replay, type Match } from '../src/index.ts'
 import { respond } from '../src/protocol.ts'
 
@@ -67,13 +68,17 @@ test('an external process can step and resume an exact match with JSON lines', (
     assert.equal(first[2].status.current,'cw')
     assert.equal(first[3].ok,false)
     assert.deepEqual(first[2],first[4])
-    const second=command(['--resume',log,'--log',log,'--state',state],[
+    const saved = join(dir, 'checkpoint.json.gz')
+    const second=command(['--resume',log,'--log',saved,'--state',state],[
       {op:'submit',revision:1,action:{actor:'cw',name:'pass'}},
     ])
     assert.deepEqual(second[0],first[4])
     assert.equal(second[1].status.revision,2)
-    const fromDisk=replay(JSON.parse(readFileSync(log,'utf8')))
+    const fromDisk=replay(JSON.parse(gunzipSync(readFileSync(saved)).toString()))
     assert.equal(fromDisk.length,2)
     assert.deepEqual(JSON.parse(JSON.stringify(fromDisk.snapshot())), JSON.parse(readFileSync(state,'utf8')))
+    const third = command(['--resume',saved,'--log',log], [{op:'status'}])
+    assert.deepEqual(third[0],second[1])
+    assert.deepEqual(fromDisk.log(),JSON.parse(readFileSync(log,'utf8')))
   } finally { rmSync(dir,{recursive:true,force:true}) }
 })

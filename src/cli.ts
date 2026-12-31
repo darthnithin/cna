@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readJson, writeJson } from './files.ts'
 import { parseArgs } from 'node:util'
 import { createInterface } from 'node:readline'
 import { resolve } from 'node:path'
@@ -21,13 +21,10 @@ const help = `CNA   •   The Campaign for North Africa
 play uses two scripted commanders. session reads one JSON request per line.
 Use --opening-roll to contest an eligible scenario's historical initiative.
 Use --earned-aces in the full-length campaign with air operations (§40.18).
+Use .json.gz for compressed logs or snapshots. Both replay and --resume read gzip.
 A state dump and the log contain both sides' private records. Keep them with the host.`
 
-function read(file: string) { return JSON.parse(readFileSync(file, 'utf8')) }
 function print(data: unknown) { process.stdout.write(JSON.stringify(data) + '\n') }
-function save(file: string, object: unknown) {
-  writeFileSync(file, JSON.stringify(object, null, 2) + '\n')
-}
 function summary(m: Match) {
   const s = m.snapshot()
   const counts: Record<string, number> = {}
@@ -60,7 +57,7 @@ async function main() {
   const config = configSchema.parse({scenario: v.scenario ?? 'last-chance', mode: v.mode,
     seed: v.seed === undefined ? undefined : Number(v.seed), openingRoll: v['opening-roll'],
     ...(v['earned-aces'] ? { earnedAces: true } : {}) })
-  const match = cmd === 'replay' ? replay(read(arg!)) : v.resume ? replay(read(v.resume)) :
+  const match = cmd === 'replay' ? replay(readJson(arg!)) : v.resume ? replay(readJson(v.resume)) :
     cmd === 'play' ? playBots(config) : createMatch(config)
   if (cmd === 'session') {
     print({ok:true, status:status(match)})
@@ -70,8 +67,8 @@ async function main() {
       catch (e) { print({ ok: false, error: describeError(e), revision:match.length }) }
     }
   }
-  if (v.log) save(v.log, match.log())
-  if (v.state) save(v.state, match.snapshot())
+  if (v.log) writeJson(v.log, match.log())
+  if (v.state) writeJson(v.state, match.snapshot())
   if (cmd !== 'session') print(summary(match))
 }
 main().catch((e: unknown) => {

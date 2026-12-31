@@ -2,7 +2,7 @@
  * transactions from setup through scoring, then discard the bot programs
  * and reproduce the entire game from the serialized receipts alone. */
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
+import { readJson, writeJson } from '../src/files.ts'
 import { parseArgs } from 'node:util'
 import { countStages, playBots, replay, sides } from '../src/index.ts'
 import { configSchema } from '../src/gameplay.ts'
@@ -49,7 +49,10 @@ const again = replay(JSON.parse(json))
 assert.deepStrictEqual(again.snapshot(), state)
 assert.deepStrictEqual(again.log(), record)
 assert.equal(again.hash, match.hash)
-if (values.log) writeFileSync(values.log, json + '\n')
+if (values.log) {
+  writeJson(values.log, record)
+  assert.deepStrictEqual(readJson(values.log), record)
+}
 console.log(JSON.stringify({
   options, stages, actions: match.length, dice, counts, units: Object.keys(state.units).length,
   result: state.result, hash: match.hash, secondsToPlay, secondsWithReplay: elapsed(),

@@ -78,6 +78,8 @@ Start `node src/cli.ts session --scenario last-chance --mode full --seed 1979 --
 
 A `moves` request takes a `unit` field. The `submit` operation requires the current revision, which counts accepted orders. An invalid order, wrong actor or stale revision returns `ok: false`. Re-read `status` when resynchronizing. A successful response includes the new status. On end of input the host saves the log. Continue with `node src/cli.ts session --resume partial.json --log continued.json`.
 
+Choose a filename ending in `.json.gz` for a compressed log or state dump. The commands `replay` and `session --resume` detect gzip automatically. Only a log can be replayed or resumed.
+
 **Keep the coordinator private.** The JSON Lines stream serves whichever side is current. The host must route each response only to the intended commander. Do not give both bots direct access to that stream. Keep the full `Match`, its seed, the private diagnostic from `Match.validate`, state dumps and logs with the host. Isolate untrusted bots in separate processes. The in-process port is a programming interface, not an operating-system sandbox.
 
 ## Replay and checks
