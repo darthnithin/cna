@@ -571,7 +571,11 @@ export function closeAssault(s: Game, target: string, automatic = false) {
   const assist = fortLevel(s, target) && terrain(target) !== 'city'
     ? attackers.flatMap(a => [a, ...formation(s, a)]).find(u => !u.pinned && !u.airPinned &&
       ['battalion', 'hq'].includes(generalEngineer(s, u) ?? '')) : undefined
-  const attacker = { morale: pair(s), dice: pair(s) }, defender = { morale: pair(s), dice: pair(s) }
+  // §§15.61, 15.75. Establish both morale ratings before either side
+  // rolls for losses on the adjusted column. The phasing side rolls first.
+  const attackMorale = pair(s), defenseMorale = pair(s)
+  const attacker = { morale: attackMorale, dice: pair(s) }
+  const defender = { morale: defenseMorale, dice: pair(s) }
   issue(s, 'combat.assault', actor, {
     target, attacker, defender, terrain: terrain(target), edge: shift, ...(assist ? { engineer: assist.id } : {}),
   })

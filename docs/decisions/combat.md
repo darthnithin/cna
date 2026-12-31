@@ -60,6 +60,12 @@ Passing does not start optional barrages or voluntary retreats. For an unmet ZOC
 
 The commander can preselect casualty priorities and hexes to hold. A mandatory retreat permits a shared land route for the stack, with a separate naval escape for Layforce. Passing delegates route selection to the engine. Individual land survivors cannot split onto separate routes. Within one counter, assault loss ties use O/A order. An undirected barrage removes points from the end of the O/A roster, consistent with generic roster losses. Truck losses rotate by counter as a proxy for distributing losses by both cargo and truck type. These deterministic choices can change outcomes. They require no additional map judgment or manual dice.
 
+## Roll order for close assault
+
+Under §§15.61, 15.75 and 17.2, roll morale for the attacker and defender, adjust the common column, then roll losses for the attacker and defender. The phasing player rolls first in each pair of checks as a convention for serializing simultaneous orders. E-008 and R-023 correct lookup bands. R-011 and R-122 address the loss base. None changes the order of checks.
+
+The [Brevity comparison](brevity.md#independent-engine-check) exposed a sequencing error. Resolving both attacker rolls before defender morale used the wrong pair for attacker losses. In the seed 1979 Halfaya test, the two morale readings are 11 and 66 and the two result readings are 33 and 11. The Guards and the Italian battalion each lose one point. The old code spared the Guards. This correction changes later games even if they use the same seed. Both published example logs were regenerated.
+
 ## Firing auxiliary guns
 
 For a mixed §19.94 battalion, `combat.force` accepts an optional `gunModels` list, one weapon ID per point of `guns` in that assignment. Allocate named points first across all targets, then assign the strongest remaining anti-armor weapons in order. Under §§14.26 and 14.44 an armored gun may absorb fire only if the model committed has armor protection. A hit cannot turn the surviving gun into the lost model. [The §19.94 decision](forces.md#mixed-auxiliary-anti-tank-guns) distinguishes R-152 from the choice about mixed weapons.

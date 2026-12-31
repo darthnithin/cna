@@ -8,16 +8,16 @@ The players used the same [player ports](playing.md) available to other bots. Th
 
 | Start | Stages | Orders | Dice | Outcome | Axis / CW points | Scoring |
 | --- | ---: | ---: | ---: | --- | ---: | --- |
-| Graziani’s Offensive | 18 | 1,972 | 670 | Draw | — | §60.81 |
-| The Italian Campaign | 60 | 6,393 | 2,675 | Axis tactical | 70 / 0 | §60.82 |
+| Graziani’s Offensive | 18 | 1,984 | 676 | Draw | — | §60.81 |
+| The Italian Campaign | 60 | 6,371 | 2,166 | Axis tactical | 70 / 0 | §60.82 |
 | The Race for Tobruk | 37 | 3,842 | 484 | CW tactical | — | §61.8 |
-| Operation Crusader | 23 | 2,494 | 686 | Draw | 0 / 0 | §62.8 |
-| The Last Chance | 3 | 368 | 1,671 | CW tactical | 0 / 278 | §63.91 |
-| The Long Retreat | 28 | 3,143 | 7,432 | CW tactical | 0 / 0 | §63.92 |
-| The Campaign for North Africa | 333 | 33,856 | 12,060 | Axis smashing | 2,568 / 958 | §64.76 |
+| Operation Crusader | 23 | 2,506 | 861 | Draw | 0 / 0 | §62.8 |
+| The Last Chance | 3 | 368 | 1,605 | CW tactical | 0 / 257 | §63.91 |
+| The Long Retreat | 28 | 3,157 | 7,163 | CW tactical | 0 / 0 | §63.92 |
+| The Campaign for North Africa | 333 | 33,839 | 7,893 | Axis smashing | 2,568 / 958 | §64.76 |
 | The Desert Fox Campaign | 256 | 25,840 | 2,228 | Axis smashing | 2,401 / 878 | §64.76 |
 
-These 758 stages used 77,908 orders and 27,906 die rolls. Order counts include phase confirmations. The scenario rules determine victory. In particular, zero point counters can coexist with a geographic victory. The scripts leave many discretionary choices at their defaults. Bot strength is evaluated separately.
+These 758 stages used 77,907 orders and 23,076 die rolls. Order counts include phase confirmations. The scenario rules determine victory. In particular, zero point counters can coexist with a geographic victory. The scripts leave many discretionary choices at their defaults. Bot strength is evaluated separately.
 
 The [short example](../examples/last-chance.json) and [333-stage campaign](../examples/campaign.json.gz) were also replayed through the portable CLI outside the checkout. Both matched the source engine byte for byte when the entire final state was written to JSON. As a second-seed check, the two commanders played The Last Chance in all four modes with seed 1942. The saved and replayed state files matched byte for byte in all four cases.
 
@@ -30,9 +30,9 @@ The default policy takes the pass option whenever a decision is required. This e
 | Graziani’s Offensive | 982 | 1,458 | 1,324 | 1,774 |
 | The Italian Campaign | 3,272 | 4,860 | 4,188 | 5,913 |
 | The Race for Tobruk | 1,584 | 2,460 | 2,489 | 3,630 |
-| Operation Crusader | 1,100 | 1,817 | 1,645 | 2,270 |
-| The Last Chance | 210 | 270 | 250 | 319 |
-| The Long Retreat | 1,652 | 2,364 | 2,088 | 2,799 |
+| Operation Crusader | 1,103 | 1,728 | 1,651 | 2,271 |
+| The Last Chance | 208 | 272 | 253 | 318 |
+| The Long Retreat | 1,651 | 2,349 | 2,084 | 2,800 |
 | The Campaign for North Africa | 18,151 | 26,973 | 22,348 | 32,735 |
 | The Desert Fox Campaign | 10,960 | 17,270 | 17,213 | 25,148 |
 
