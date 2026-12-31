@@ -135,6 +135,55 @@ test('host keeps a movement atomic across invalid legs and refuses supplied map 
   assert.throws(()=>replay({...log, state:original}))
 })
 
+test('validation caches only the exact order, detaches nested choices and expires them on commit', () => {
+  const m = createMatch({scenario:'last-chance',mode:'full'})
+  const p = m.port('axis'), start = m.hash
+  const data = {truck:'truck:axis:convoy:0:medium:0',cargo:{fuel:612,ammo:20,water:200,stores:45}}
+  const order = {actor:'axis' as const,name:'setup.load',data}
+  assert.deepEqual(p.validate(order),{ok:true})
+  assert.equal(m.hash,start)
+  data.cargo.fuel = 1_000_000
+  assert.throws(() => m.submit(order))
+  assert.equal(m.hash,start)
+  data.cargo.fuel = 612
+  assert.deepEqual(p.validate(order),{ok:true})
+  data.cargo.fuel = 1
+  m.submit(order)
+  data.cargo.fuel = 0
+  const log = m.log()
+  assert.deepEqual(log.actions[0].data, {truck:data.truck,cargo:{...data.cargo,fuel:1}})
+  assert.deepEqual(m.snapshot(),replay(log).snapshot())
+  assert.deepEqual(p.validate({name:'pass'}),{ok:true})
+  m.submit({actor:'axis',name:'pass'})
+  assert.equal(m.actor,'cw')
+  const after = m.hash
+  assert.throws(() => m.submit({actor:'axis',name:'pass'}))
+  assert.equal(m.hash,after)
+})
+
+test('an invalid order after many rolls restores the complete board, receipts and future random stream', () => {
+  const log = JSON.parse(readFileSync(new URL('../examples/last-chance.json',import.meta.url),'utf8'))
+  const m = createMatch(log.options)
+  // Exercise a long journal, a new checkpoint and a turn with 165 die rolls.
+  for (const {actor,name,data} of log.actions.slice(0,100)) {
+    if ([31,63,95].includes(m.length)) {
+      const before = m.snapshot(), receipts = m.log()
+      assert.throws(() => m.submit({actor,name:'pass',data:{illegal:true}}))
+      assert.deepStrictEqual(m.snapshot(),before)
+      assert.deepStrictEqual(m.log(),receipts)
+    }
+    m.submit({actor,name,data})
+  }
+  assert.deepEqual(m.log().actions,log.actions.slice(0,100))
+  const resumed = replay(m.log())
+  for (const {actor,name,data} of log.actions.slice(100,105)) {
+    resumed.submit({actor,name,data})
+    m.submit({actor,name,data})
+  }
+  assert.deepStrictEqual(m.snapshot(),resumed.snapshot())
+  assert.deepEqual(m.log().actions,log.actions.slice(0,105))
+})
+
 test('JSON host only accepts requests at the current revision and never accepts a referee snapshot', () => {
   const m=createMatch({scenario:'graziani',mode:'land'})
   const q=(x:unknown)=>respond(m,JSON.parse(JSON.stringify(x)))

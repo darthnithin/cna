@@ -69,6 +69,10 @@ export class Match {
   readonly #setupDice: number[]
   readonly #history: LogEntry[] = []
   #state: Game
+  // Bound rollback work to the last 31 receipts. A validated order already
+  // owns a detached board and leaves the former one as a free checkpoint.
+  #checkpoint?: { revision: number, state: Game }
+  #prepared?: { json: string, state: Game }
 
   constructor(config: Config = {}) {
     this.#options = configSchema.parse(config)
@@ -87,33 +91,58 @@ export class Match {
       actions: structuredClone(this.#history), stateHash: this.hash }
   }
 
-  #trial(a: ParsedAction) {
-    // An invalid order can fail after moving several counters, taking a roll
-    // or paying for fuel. Commit nothing unless every consequence succeeds.
-    const s = structuredClone(this.#state)
-    runAction(s, a)
-    return s
-  }
   validate(action: unknown): { ok: true } | { ok: false, error: string } {
     try {
-      this.#trial(actionSchema.parse(action))
+      const a = actionSchema.parse(action)
+      const json = JSON.stringify(a)
+      if (this.#prepared?.json !== json) {
+        const state = structuredClone(this.#state)
+        runAction(state, a)
+        this.#prepared = { json, state }
+      }
       return { ok: true }
     } catch (e) {
       if (!(e instanceof RuleError || e instanceof z.ZodError || e instanceof RangeError)) throw e
       return { ok: false, error: describeError(e) }
     }
   }
+  #commit(a: ParsedAction) {
+    const prepared = this.#prepared
+    this.#prepared = undefined
+    if (prepared && prepared.json === JSON.stringify(a)) {
+      this.#checkpoint = { revision: this.length, state: this.#state }
+      this.#state = prepared.state
+      return
+    }
+    if (!this.#checkpoint || this.length - this.#checkpoint.revision >= 32)
+      this.#checkpoint = { revision: this.length, state: structuredClone(this.#state) }
+    // This transition is synchronous. Nothing observes the private board
+    // until success, even if rejection follows a move, debit or roll.
+    try {
+      runAction(this.#state, a)
+    } catch (error) {
+      const { revision, state } = this.#checkpoint
+      this.#checkpoint = undefined
+      for (let i = revision; i < this.length; i++) {
+        const { actor, name, data } = this.#history[i]
+        runAction(state, { actor, name, data })
+      }
+      this.#state = state
+      throw error
+    }
+  }
   submit(action: Action) {
     const a = actionSchema.parse(action)
     const entry = { ...stamp(this.#state), ...a }
     const draws = this.#state.world!.draws
-    this.#state = this.#trial(a)
+    this.#commit(a)
     this.#history.push({ ...entry, dice: diceSince(this.#state, draws) })
   }
 
   // Capability for an individual player. Every exposed object is a copy.
   port(who: Side) {
     const actor = side.parse(who)
+    let revision = -1
     let position: Game | undefined
     let moves: ReturnType<typeof movementProbe>
     const legal = (d: Decision) => {
@@ -126,9 +155,10 @@ export class Match {
       view: () => observe(this.#state, actor),
       moves: (id: string) => {
         if (this.actor !== actor || interrupt(this.#state) || !['movement','reaction','trucks'].includes(this.phase)) return []
-        if (position !== this.#state) {
+        if (revision !== this.length || position !== this.#state) {
+          revision = this.length
           position = this.#state
-          moves = movementProbe(position, actor)
+          moves = movementProbe(this.#state, actor)
         }
         return moves(id)
       },
