@@ -19,11 +19,11 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 - [x] Reduce copying during long games with rollback checkpoints and reuse of exactly validated moves. Exercise rejections after multiple rolls and compare the next decisions with replay.
 - [ ] Profile active play and replay. Aim for 5× faster active play against the original implementation. Measure the checkpoint version separately. Require identical decisions, dice, scores and game state on the same data before integrating changes.
 
-## 2. Independent Operation Brevity comparison — verified for nine plans
+## 2. Independent Operation Brevity comparison — verified for eleven plans
 
 - [x] Pin [memoriesadrift/cna-engine](https://github.com/memoriesadrift/cna-engine/tree/b3130f57c94f67cc0ab520ac61ca51a94c983d02) and check that both use the same [training scenario](data/scenarios/operation-brevity.json).
-- [x] Drive 75 paired games with [shared orders](tools/brevity/orders.ts) and exact die faces. Verify each engine’s native replay. Both rejected the same two illegal moves and consumed the same 333 rolls.
-- [x] Compare 1,743 positions and 41,757 unit readings. Check errata and rulings before judging differences. All controls and scores matched. [B1–B8](docs/decisions/brevity.md#independent-engine-check) explain the remaining differences in state and procedure.
+- [x] Drive 77 paired games with [shared orders](tools/brevity/orders.ts) and exact die faces. Verify each engine’s native replay. Both rejected the same two illegal moves and consumed the same 333 rolls.
+- [x] Compare 1,808 positions and 43,324 unit readings. Check errata and rulings before judging differences. All controls and scores matched. [B1–B8](docs/decisions/brevity.md#independent-engine-check) explain the remaining differences in state and procedure.
 - [x] [Correct the assault sequence](docs/decisions/combat.md#roll-order-for-close-assault), repeat the [independent comparison](docs/brevity-comparison.md) and preserve the [receipts](docs/brevity.json) and [offline regression tests](tests/brevity-comparison.test.ts).
 
 ## 3. 3D campaign viewer — in progress in parallel

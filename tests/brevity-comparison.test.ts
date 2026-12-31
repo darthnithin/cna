@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createMatch, replay } from '../src/index.ts'
+import { createMatch, replay, type Action } from '../src/index.ts'
 import { readJson } from '../src/files.ts'
 import { digest, judge, receipt } from '../tools/brevity/judge.ts'
 import { runLocal } from '../tools/brevity/local.ts'
@@ -64,5 +64,31 @@ test('all paired orders reproduce the recorded local receipts offline, including
     assert.equal(local.faces.join(''), expected.faces, id)
     assert.deepEqual(receipt(local),expected.local,id)
     assert.deepEqual(local.checkpoints.at(-1)?.result,expected.result,id)
+  }
+})
+
+test('legal orders through the live ports achieve every Brevity score, including a last-half recapture', () => {
+  const cases = ['stand-fast','long-approach','recapture','take-the-road','drive-to-bardia']
+  for (const [held,name] of cases.entries()) {
+    const plan = runs.find(r => r.name === name)!
+    const m = createMatch({scenario:'brevity',seed:plan.seed})
+    const ports = { axis:m.port('axis'),cw:m.port('cw') }
+    for (const {actor,order,error} of runLocal(plan,[]).entries) {
+      assert.equal(error,undefined)
+      assert.equal(m.actor,actor)
+      assert.deepEqual(ports[actor].validate(order as Action),{ok:true})
+      m.submit(order as Action)
+    }
+    const s = m.snapshot()
+    assert.equal(s.world!.draws,0)
+    assert.equal(m.actor,null)
+    assert.equal(m.result?.winner,held < 2 ? 'axis' : 'cw')
+    assert.equal(m.result?.level,['victory','victory','marginal','tactical','decisive'][held])
+    assert.deepEqual(m.result?.points,{axis:4-held,cw:held})
+    if (name === 'recapture') {
+      assert.equal(s.units['unit:de:ii-5-pz-bn'].hex,'C4020')
+      assert.equal(s.world!.control.C4020,'axis')
+    }
+    assert.deepEqual(replay(m.log()).snapshot(),s)
   }
 })

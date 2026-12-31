@@ -55,6 +55,16 @@ const waypoints: Half = { moves:[
   { pieces:['unit:cw:11-hus'], path:['C4020','C4021'] },
   { pieces:['unit:cw:2-rflbde'], path:['C3823','C3822','C3922'] },
 ] }
+const retake: Half = { moves:[{ pieces:['unit:de:ii-5-pz-bn'], path:['C3920','C4020'] }] }
+const evacuate: Half = { moves:[
+  ...withdraw.moves!.map(m => m.pieces.includes('unit:it:57th-artillery-regt')
+    ? { ...m, path:[...m.path,'C4118'] } : m),
+  { pieces:['unit:it:ii-62-bn','unit:it:i-62-bn'], path:['C4420','C4419','C4418'] },
+] }
+const advance: Half = { moves:[
+  ...waypoints.moves!,
+  ...['C4121','C4220','C4321'].map(at => ({ pieces:['unit:cw:11-hus'],path:[at] })),
+] }
 const cruiser = 'unit:cw:2-rtr', panzer = 'unit:de:ii-5-pz-bn'
 const armour: Placement[] = opening.map(([u, at]) => [u, u === panzer ? 'C3922' : u === garrison ? 'C4020' : at])
 const duel: Half = {
@@ -90,6 +100,8 @@ export const scripts: Script[] = [
   { name:'tank-duel', seed:7, setup:armour, arrivals:column, halves:[duel,none,none,none] },
   { name:'stand-at-halfaya', seed:2, setup:opening, arrivals:column, halves:[{...assault, fallback:[]},none,none,none] },
   { name:'endurance', seed:1941, setup:opening, arrivals:column, halves:[endurance,none,none,none] },
+  { name:'recapture', seed:1942, setup:opening, arrivals:column, halves:[none,withdraw,waypoints,retake] },
+  { name:'drive-to-bardia', seed:1942, setup:opening, arrivals:column, halves:[none,evacuate,advance,none] },
 ]
 
 // Same operations, different dice. The extra case repeats seed 2 with the

@@ -60,7 +60,7 @@ export function judge(plan: Script, local: Trace, peer: Trace) {
   const expectedErrors = new Set(plan.halves.flatMap((half,i) => half.moves?.flatMap((m,j) =>
     m.reject ? [mark(i)+'.move'+(j+1)] : []) ?? []))
   const fired = plan.halves.flatMap(h => h.targets ?? [])
-  const expectedCombat = ['shell-halfaya'].includes(name) ? ['barrage']
+  const expectedCombat = name === 'shell-halfaya' ? ['barrage']
     : name === 'tank-duel' ? ['anti-armor','anti-armor'] : fired.map(() => 'assault')
   assert.deepEqual(local.combat.map(c => c.type), expectedCombat)
   const a = sortSalvos(local.combat), b = structuredClone(sortSalvos(peer.combat))
@@ -145,7 +145,16 @@ export function judge(plan: Script, local: Trace, peer: Trace) {
   }
   assert.equal(expectedErrors.size, 0)
   assert.equal(local.checkpoints.at(-1)?.count, local.faces.length)
+  const result = local.checkpoints.at(-1)!.result!
+  const occupied = ['stand-fast','long-approach','recapture','take-the-road','drive-to-bardia'].indexOf(name)
+  if (occupied >= 0) {
+    assert.deepEqual(result, {
+      winner:occupied < 2 ? 'axis' : 'cw',
+      level:['victory','victory','marginal','tactical','decisive'][occupied],
+      points:{ axis:4-occupied,cw:occupied },
+    })
+  }
   return { name, seed, orders:digest(plan), faces:local.faces.join(''), checkpoints:local.checkpoints.length,
-    positions, result:local.checkpoints.at(-1)!.result!, judgments:[...reasons].sort(),
+    positions, result, judgments:[...reasons].sort(),
     local:receipt(local), peer:receipt(peer) }
 }

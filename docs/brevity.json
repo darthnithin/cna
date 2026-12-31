@@ -2,15 +2,15 @@
   "engineCommit": "b3130f57c94f67cc0ab520ac61ca51a94c983d02",
   "rulesCommit": "891165d0233364b691c3a197045c0cf3b0e572c3",
   "totals": {
-    "games": 75,
-    "scripts": 9,
-    "checkpoints": 1743,
-    "unitReadings": 41757,
+    "games": 77,
+    "scripts": 11,
+    "checkpoints": 1808,
+    "unitReadings": 43324,
     "dice": 333,
-    "localActions": 3983,
-    "peerActions": 2816,
+    "localActions": 4105,
+    "peerActions": 2881,
     "rejectedEach": 2,
-    "cwWins": 1,
+    "cwWins": 3,
     "axisWins": 74
   },
   "results": [
@@ -2351,6 +2351,68 @@
         "actions": 22,
         "rejected": 0,
         "digest": "eac6f520fbbd2bc65161b75636a6d1a326adc58de9230fdfc4d7c3e1a20ac4ff"
+      }
+    },
+    {
+      "name": "recapture",
+      "seed": 1942,
+      "orders": "3602b9d420ae10e7b72337d152ad528e24d8cee7ac6bdd455979bc57ec2bcabe",
+      "faces": "",
+      "checkpoints": 31,
+      "positions": 747,
+      "result": {
+        "winner": "cw",
+        "level": "marginal",
+        "points": {
+          "axis": 2,
+          "cw": 2
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 60,
+        "rejected": 0,
+        "digest": "7e0209882146124190709bd75343799770834b646713161bc0ea2d67af2b3c8b"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "8d2f319524fe3b8d54afb68ce6c3e24450707aadbe6148589df4b4ce8bde1403"
+      }
+    },
+    {
+      "name": "drive-to-bardia",
+      "seed": 1942,
+      "orders": "6ba0e403106d7df6cc5716e090970d37884c6eff7e5aeb8e9f12fccb4320d219",
+      "faces": "",
+      "checkpoints": 34,
+      "positions": 820,
+      "result": {
+        "winner": "cw",
+        "level": "decisive",
+        "points": {
+          "axis": 0,
+          "cw": 4
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 62,
+        "rejected": 0,
+        "digest": "5a27f73ec3dcf46f8c5b6b4771563c7721f4a4f1fa957428c32171ed635d347d"
+      },
+      "peer": {
+        "actions": 32,
+        "rejected": 0,
+        "digest": "7f2309d69d372b2471dd73e57bb79a3d5a180d36e73f614380b395b098f8b9b1"
       }
     }
   ]
