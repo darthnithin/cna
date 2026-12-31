@@ -878,5 +878,160 @@
       },
       "hash": "eb69c8e9d2712970ca807d5c932ca8b3a9b85e0d4e74d99454ddc37498dc606c"
     }
+  ],
+  "variants": [
+    {
+      "options": {
+        "scenario": "last-chance",
+        "mode": "full",
+        "openingRoll": true,
+        "seed": 1942
+      },
+      "receipt": {
+        "scenario": "last-chance",
+        "stages": 3,
+        "actions": 371,
+        "dice": 1548,
+        "counts": {
+          "axis": {
+            "setup.load": 1,
+            "pass": 149,
+            "air.assign": 3,
+            "combat.barragePlan": 3,
+            "movement.move": 6,
+            "combat.assault": 3,
+            "transport.move": 3,
+            "transport.unload": 3
+          },
+          "cw": {
+            "setup.load": 1,
+            "pass": 153,
+            "railPlan": 1,
+            "declare": 3,
+            "select": 21,
+            "air.assign": 3,
+            "movement.move": 6,
+            "combat.barragePlan": 3,
+            "combat.assault": 3,
+            "transport.move": 3,
+            "transport.unload": 3
+          }
+        },
+        "units": 860,
+        "result": {
+          "winner": "cw",
+          "level": "tactical",
+          "rule": "63.91",
+          "points": {
+            "axis": 0,
+            "cw": 96
+          }
+        },
+        "hash": "aca84eb9f212c47ac157b179f44e31cde2c8e2a762237fce1e149032961866e2"
+      }
+    },
+    {
+      "options": {
+        "scenario": "crusader",
+        "mode": "full",
+        "openingRoll": true,
+        "seed": 1942
+      },
+      "receipt": {
+        "scenario": "crusader",
+        "stages": 23,
+        "actions": 2504,
+        "dice": 1170,
+        "counts": {
+          "axis": {
+            "setup.load": 1,
+            "pass": 1060,
+            "declare": 17,
+            "select": 119,
+            "air.assign": 13,
+            "movement.move": 46,
+            "combat.barragePlan": 4,
+            "combat.assault": 8,
+            "transport.move": 7,
+            "transport.unload": 7
+          },
+          "cw": {
+            "setup.load": 1,
+            "pass": 1063,
+            "railPlan": 3,
+            "movement.move": 46,
+            "combat.assault": 9,
+            "transport.move": 23,
+            "transport.unload": 23,
+            "combat.barragePlan": 6,
+            "declare": 6,
+            "select": 42
+          }
+        },
+        "units": 860,
+        "result": {
+          "winner": "draw",
+          "level": "draw",
+          "rule": "62.8",
+          "points": {
+            "axis": 0,
+            "cw": 0
+          }
+        },
+        "hash": "3783ab9cc7a9171d89a65ad3ca9810a5d37daeaecb902a60ce1e7cddb932491b"
+      }
+    },
+    {
+      "options": {
+        "scenario": "long-retreat",
+        "mode": "full",
+        "openingRoll": true,
+        "seed": 1944
+      },
+      "receipt": {
+        "scenario": "long-retreat",
+        "stages": 28,
+        "actions": 3158,
+        "dice": 5085,
+        "counts": {
+          "axis": {
+            "setup.load": 1,
+            "pass": 1309,
+            "air.assign": 10,
+            "combat.barragePlan": 17,
+            "movement.move": 56,
+            "combat.assault": 19,
+            "transport.move": 21,
+            "transport.unload": 21,
+            "declare": 22,
+            "select": 154
+          },
+          "cw": {
+            "setup.load": 1,
+            "pass": 1311,
+            "railPlan": 4,
+            "declare": 6,
+            "select": 42,
+            "air.assign": 16,
+            "movement.move": 56,
+            "combat.barragePlan": 16,
+            "combat.assault": 20,
+            "transport.move": 28,
+            "transport.unload": 28
+          }
+        },
+        "units": 933,
+        "result": {
+          "winner": "cw",
+          "level": "tactical",
+          "rule": "63.92",
+          "points": {
+            "axis": 0,
+            "cw": 0
+          }
+        },
+        "hash": "784ca3bddf035b620d8cbbae7555905fdb70ab571a90e956ba01a7619baec6ab"
+      }
+    }
   ]
 }

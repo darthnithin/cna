@@ -36,6 +36,16 @@ The default policy takes the pass option whenever a decision is required. This e
 | The Campaign for North Africa | 18,151 | 26,973 | 22,348 | 32,735 |
 | The Desert Fox Campaign | 10,960 | 17,270 | 17,213 | 25,148 |
 
+## Optional opening initiative
+
+Each of the three eligible starts was also played in full mode with a contested opening. The seeds below give the other side the first declaration. Each played to the printed ending, then passed a separate replay with identical private state. In both El Alamein scenarios, the Commonwealth declared first for all three stages of GT 102. Crusader returned to a new contest each stage. The [reference results](verification.json) store these runs separately from the historical openings.
+
+| Start | Seed | First declaration | Orders | Dice | Outcome |
+| --- | ---: | --- | ---: | ---: | --- |
+| Operation Crusader | 1942 | Axis | 2,504 | 1,170 | Draw |
+| The Last Chance | 1942 | CW | 371 | 1,548 | CW tactical |
+| The Long Retreat | 1944 | CW | 3,158 | 5,085 | CW tactical |
+
 ## Repeat the checks
 
 Use Node.js 24 or later. The short example is included in the standard suite. The full campaign, replay and matrix commands take longer. The `--check` option compares each rerun with its published receipt. If a rule or data correction changes an outcome, investigate the first difference before updating these receipts.
@@ -45,6 +55,9 @@ npm ci
 CNA_AUDIT_VIEWS=1 npm run verify
 npm run verify:example -- --log examples/campaign.json.gz
 npm run verify:scenarios -- --check
+npm run verify:bots -- --scenario crusader --opening-roll --seed 1942 --check
+npm run verify:bots -- --scenario last-chance --opening-roll --seed 1942 --check
+npm run verify:bots -- --scenario long-retreat --opening-roll --seed 1944 --check
 for scenario in graziani italian tobruk crusader last-chance long-retreat campaign fox
 do
   npm run verify:bots -- --scenario "$scenario" --mode full --seed 1979 --check

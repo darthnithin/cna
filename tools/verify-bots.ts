@@ -11,10 +11,12 @@ import { expectedReceipt } from './check-receipts.ts'
 
 const { values } = parseArgs({ options: {
   scenario: { type: 'string' }, mode: { type: 'string' }, seed: { type: 'string' },
-  log: { type: 'string' }, 'earned-aces': { type: 'boolean' }, check: { type: 'boolean' },
+  log: { type: 'string' }, 'earned-aces': { type: 'boolean' }, 'opening-roll': { type: 'boolean' },
+  check: { type: 'boolean' },
 } })
 const options = configSchema.parse({
   scenario: values.scenario ?? 'campaign', mode: values.mode ?? (values.scenario === 'brevity' ? 'land' : 'full'),
+  openingRoll: !!values['opening-roll'],
   seed: Number(values.seed ?? 1979), ...(values['earned-aces'] ? { earnedAces: true } : {}),
 })
 const expected = values.check && expectedReceipt('active', options)
