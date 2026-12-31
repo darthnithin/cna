@@ -1,0 +1,2357 @@
+{
+  "engineCommit": "b3130f57c94f67cc0ab520ac61ca51a94c983d02",
+  "rulesCommit": "891165d0233364b691c3a197045c0cf3b0e572c3",
+  "totals": {
+    "games": 75,
+    "scripts": 9,
+    "checkpoints": 1743,
+    "unitReadings": 41757,
+    "dice": 333,
+    "localActions": 3983,
+    "peerActions": 2816,
+    "rejectedEach": 2,
+    "cwWins": 1,
+    "axisWins": 74
+  },
+  "results": [
+    {
+      "name": "stand-fast",
+      "seed": 1979,
+      "orders": "769ea800192d8f246a9444d9bb93ebaa8d966e86bdb103578493d13fc0ba9a24",
+      "faces": "",
+      "checkpoints": 22,
+      "positions": 528,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 49,
+        "rejected": 0,
+        "digest": "5d6def8e87b874ebec5a9ccac19cf5ebb0dd908eacc193cf0fd68794ad4ff6e7"
+      },
+      "peer": {
+        "actions": 19,
+        "rejected": 0,
+        "digest": "3e6f27d70c568a9e942c7da15cbe317b0e25347f15882431cc8ed289de748a35"
+      }
+    },
+    {
+      "name": "maneuver",
+      "seed": 1941,
+      "orders": "3133535d4354da91877b71460d39eb738341b64c32b53e8642ab914bb53adceb",
+      "faces": "",
+      "checkpoints": 29,
+      "positions": 693,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B3",
+        "B8"
+      ],
+      "local": {
+        "actions": 56,
+        "rejected": 2,
+        "digest": "1de3716c2fb43cde9d1f927a10784a5a1e2e610eccbb67151fce40a5562a14cf"
+      },
+      "peer": {
+        "actions": 26,
+        "rejected": 2,
+        "digest": "564aeb415c42cc5101c5c07950f07feefcc757f61f308d98a4cc5b732534575e"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 0,
+      "orders": "20e6a993696ad7003a31233abf0c2d8a5d27b4c9bb317f3506ce29d5670ae1e3",
+      "faces": "32",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "db1fb4f681bca08b5bbc9b73e468cbebdf23fc33d0a86ad4568ddaf52f682535"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "916b490b3601a5e4671bd904460e26d3bf1fb328b27ff8dd7f8b457ac83ac100"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 1,
+      "orders": "2bcf6a3c819937e6a9ff8fb13c9e5703b4d735fe5891ae4a64db8822bd0ebcad",
+      "faces": "63",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "a36ad97311792c336101b8cb0c87bc24725232ff3a4823907ce6af15f01fcf6c"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "ed34c9b930e98f829ec0a3213afd3d4a92ee94037c578072cf24cc8701647f47"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 2,
+      "orders": "be1e2e425818c8511a7d972c1d76450f3e898a22e6227f4e2c67ff1827a0ec2d",
+      "faces": "42",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "d52d6341336650639854d8b4c5f2232edcc8802faf344bee52bfcbe80971bf3b"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "344074c0c2294cbf594397471436fe41ad5e6380dc0f7f67c2e88df2c11307a0"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 3,
+      "orders": "c647c614f98e825faa7427937de09ed27ff10e6203f5a3436848cd45581f4807",
+      "faces": "25",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "6b5f06fd383bb1c7d2f90ff170da709eafa4547eb8eabcc0f0c0785cdc31a727"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "bda2c93c0ad0d509b55654214521fd3379b6610921c8ad37f0f3fc32516461fd"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 4,
+      "orders": "c73451a8e6da4c518e152e00fe153431e2f34f6e4df7bebcf531bbff1e030151",
+      "faces": "55",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "157efd5e9992a3772c35c677e98508431e8febdd9bd46c65b387c8228c1a7a09"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "a427c5af3eb1befec21e53e434cab56607e0f789b3e5f4e9a16dd166443a940b"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 5,
+      "orders": "d669a5d9e6e5c8a2fc048cf5e9e3d42ff18960131a36e43117e77c500f591d76",
+      "faces": "21",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "61f587c772ba837f003f2f5da26c46e33089f475afd99e71abaf5bdddb7d8e46"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "97f8225ee0749e3706dbf0dac64dab1292b7132966ec2d43992b1db15f9f7bd0"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 6,
+      "orders": "5b62fbf25032e15cebaf846c54cd6596367c7537692bf0f7884b2f105b0705e1",
+      "faces": "13",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "aa9e8ad59e45e5d43f926b63260bcbcd9f7b0a39580e7c2e17d7e4f897f4d66c"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "78ab6675d238cf8bda3ac8e76df356ad727e1d97a16f3698b358078ef00901a8"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 7,
+      "orders": "ab6355c5646932b1028b5cd5f17985a29f29f4740020d17daa37d41dda2adcc6",
+      "faces": "41",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "6f7770cc7026ac33dd477d8a9060af445b86c5aa2cd32fa4bf2defe09d90e2c5"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "37c886e381fc1b7cb41cd9f0949e37a13dc9b080f3234594cb30cddec11f53ef"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 8,
+      "orders": "244991ee47c9585fb6cb6b7f6f0e5167e51e470a84a80768ebacc71fafd70182",
+      "faces": "15",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "6f2a746667d509eb5708aeff20d82f2111bf8396dd976a0d4700a6758195b676"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "f7a3b1d127bf8ca29194271efe5f13311efd0d1202b0f66e347cd0431cde676d"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 9,
+      "orders": "e63179fab9f70b3f846ac44939597f47d262276753848f7faa24c44a171b989f",
+      "faces": "46",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "a67c20fabcc84542d6e0b364ee023d54fc72e46ea16b00bf7011ce17bfb171ad"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "386058e0ea951500803dca0224bd98bb3219b1fd51a4b88a651eed3390584cb6"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 10,
+      "orders": "24d3ac843c50885596578eec4efbc0e20a3a64346dbb2eb1543c8c1eca2db2e3",
+      "faces": "42",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "d52d6341336650639854d8b4c5f2232edcc8802faf344bee52bfcbe80971bf3b"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "344074c0c2294cbf594397471436fe41ad5e6380dc0f7f67c2e88df2c11307a0"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 11,
+      "orders": "a96a3d17918e77408348708fed79a8cb6fd742a72d8d19af1739a3c98010076e",
+      "faces": "32",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "db1fb4f681bca08b5bbc9b73e468cbebdf23fc33d0a86ad4568ddaf52f682535"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "916b490b3601a5e4671bd904460e26d3bf1fb328b27ff8dd7f8b457ac83ac100"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 12,
+      "orders": "275678a94084c8173f94d0c7ede06d2575cf346146f5a3e1ea8a2806ea8859f1",
+      "faces": "54",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "03603c4a219f43f401116d8b7e269c325adef6d4ce4e99689873b3791d7fea1c"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "ad9ce5f6cac4a85d70975eaaa9c48648525f31d18515e0ffcfce1b311b6fde94"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 13,
+      "orders": "d2266e7fb3274c0aba07454cd509f31045d6941b68e2dcbb81042bd152a4d5bc",
+      "faces": "22",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "3084283f2c9e948e1747d6dc0e2965908195ac9f1fdf88fe6429221a685f700f"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "e4ed5937098b56ec9956816cb7c62bc6682edeccca6bdb1b881d9a039354d01f"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 14,
+      "orders": "2c7352cc0cbe00f51efacfa62a3333ac5893f58c8fab582b3251f2a89c6d1b2a",
+      "faces": "55",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "157efd5e9992a3772c35c677e98508431e8febdd9bd46c65b387c8228c1a7a09"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "a427c5af3eb1befec21e53e434cab56607e0f789b3e5f4e9a16dd166443a940b"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 15,
+      "orders": "db8528ded26b185eb08173fb5c6063c6ae99f80edfd6dc1d1a2a1b3f54b1b005",
+      "faces": "13",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "aa9e8ad59e45e5d43f926b63260bcbcd9f7b0a39580e7c2e17d7e4f897f4d66c"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "78ab6675d238cf8bda3ac8e76df356ad727e1d97a16f3698b358078ef00901a8"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 42,
+      "orders": "87ed2009e5533f10bf2c25581a99b35971790440315db1c2864312cd818dacea",
+      "faces": "44",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "feb983223d3ee05c6cc355078bfabb27378e8784c7d7e658e9f188dd49800485"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "4dbd058cea02115de0092c9400d6814302463898aae6073de24a8a762203a95f"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 1940,
+      "orders": "7d958460adf932636ab282ecea6a2a0199c2f1d558622cc93693e0c6f195a9cf",
+      "faces": "12",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "80ce79389df3a41190c032441c0c4601cdbd6a9396234ed4c444f50bdbda379e"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "81283523e9ba6d52c4aabe51472b22387b9e713d6c9a0d52693a7059cc4479da"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 1941,
+      "orders": "9a58ba3a4eb18eb7d31094447bea96f37addb753c8c4b3df1e384a137119b2f6",
+      "faces": "35",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "de35308fc0fd92842aab3f00279c7e6436c97f6c41ae762013349ab2f3b9a211"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "c60e717f22699084d0078579e8c3b7a15f83a2026270eff7e293d0a333ca2d04"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 1942,
+      "orders": "ebf2bbc5044648d67ec9fc41ab5b3469d41fb14e9f7d070277217697d1c45bb9",
+      "faces": "21",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "61f587c772ba837f003f2f5da26c46e33089f475afd99e71abaf5bdddb7d8e46"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "97f8225ee0749e3706dbf0dac64dab1292b7132966ec2d43992b1db15f9f7bd0"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 1978,
+      "orders": "0079f961c2cf5273ba781da79f17d9604d7e8f3e9056ed9d8caa3255c06ff150",
+      "faces": "14",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "ae3363d2db850c63788ed73ae3ad1b5f9c466a0830fab55384c852331aaedd7b"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "fb396735653ade370abfa8e98682b5d6453b9b7d6a370bf5a9b7e80e41810e13"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 1979,
+      "orders": "be08f91890b057f3cd0eac598ae212f3da7b09476799e4aa4d47ef223facfe1b",
+      "faces": "11",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "232f8b48d0bfccb4d6f5855e71d9fed818030e7478618f455b71aa4c649c3fc8"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "a73eab2c14801875176180e34cdfb2483a665476bbafd0de979cc895b0110ed5"
+      }
+    },
+    {
+      "name": "shell-halfaya",
+      "seed": 2026,
+      "orders": "291fcbd0b6fc60fea5d6a5e69005641e6682b91bc882ed083fd048ed8bea3b9c",
+      "faces": "61",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 51,
+        "rejected": 0,
+        "digest": "0b5a5d618a05209f89a45677ecc626e77be70432da64c4f09bca7385e8a00237"
+      },
+      "peer": {
+        "actions": 48,
+        "rejected": 0,
+        "digest": "10eab170101a010b5b0dc9fa35ad57801f048a1a778f8052483f81a1641d9534"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 0,
+      "orders": "a264c3d22c86d0c8120ef29d37443c1cdc0fd3e2ec2ff74e830fc224ce930322",
+      "faces": "322651114",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "70e08dcbd41bfe08595ba531753ef66511c76902ebdaba48fd4fe816a6a04b83"
+      },
+      "peer": {
+        "actions": 35,
+        "rejected": 0,
+        "digest": "3c0c11a73ea1308192916a7d4ae6113ed33977715f17b687d9250ca28866568b"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 1,
+      "orders": "d0c9c54b8637c71959bf3277eda3883accb8a99a5ccf7b9059c320a6afd31b9f",
+      "faces": "636142114",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B5",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "4d9a4be4eb64a79b14f4eb966fe9bc4bdeceb64db2b3b01ba76e88a79081a953"
+      },
+      "peer": {
+        "actions": 35,
+        "rejected": 0,
+        "digest": "6cb4a09c44f829077de7d8709c4f0a7586445ddc6b54ac583fc6f566ee077abe"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 2,
+      "orders": "4796508d7db313a197254ba9e26a3448fc073fe23cffe4687402b39c8366ffb7",
+      "faces": "42146633",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B6",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "d45a670ac23eddd51ea21d19e603fe3b8953855427cf79c8c05dac6ca70ec30b"
+      },
+      "peer": {
+        "actions": 35,
+        "rejected": 0,
+        "digest": "8ba9766e278e9df658b89e6ec19875702ca7504643cc3bab46650155f86e89d6"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 3,
+      "orders": "03ab42a2475d8155cfb86e1011b976b38f4d8e9a092bd3cf85044a628a9c0bd9",
+      "faces": "25353131",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B6",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "b9db7b947859a17511e66697c82365ce3ff78a79ab28992f25f6d2cbb36ab7fc"
+      },
+      "peer": {
+        "actions": 35,
+        "rejected": 0,
+        "digest": "7bfd4340391a7b19639f94738d1918eb7990a185063ced849bf6a918b98e1336"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 4,
+      "orders": "c8785f33db1c0845c173e8154432bd7745d0f91013a944c5694b14e546baffc0",
+      "faces": "55514413",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B5",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "72441500d84da684c56b77b55b626370cf3563e59e3baed5107dc732eb103c3c"
+      },
+      "peer": {
+        "actions": 35,
+        "rejected": 0,
+        "digest": "52929e629e9189fe13b67c112b1ce03b6791caf60b9481e9b0c234a89faeb4c7"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 5,
+      "orders": "9315f7858931e6702f8a4445d480e86c24338a68435d8ac48ca0f5377eb3d5d0",
+      "faces": "21641214",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B6",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "c28d50cd60d0e32aaf4f33e8a8e05d9dcae52e7e2e7145447ed15e40c29790d7"
+      },
+      "peer": {
+        "actions": 35,
+        "rejected": 0,
+        "digest": "6a09d9a46d9bb863bb60aa9aa1c35cf1e60dd565049d3292b6e2a83169fb7057"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 6,
+      "orders": "334b0c7257e5ca867491f6d1b9617628a023a36e1b80843b94416a210db657b3",
+      "faces": "13531634",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "e44b0b1d86b74bbb530e552b7f2e639ef9a3e15afb60bdcd56dc81ca775783fb"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "62c90ab945b75eedea5634ff2b131c61cb469b12ba30e0b8d883d3115e671ca6"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 7,
+      "orders": "6152ac5097c3ecde8b01e2075ba0ea6d6a6d6c44edfc575c20d66a437b4ab9b9",
+      "faces": "41164465",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "0217a481cd247f34f27afee62d8b1c7edda2852014f045588f98bb1c73acac77"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "47262754fd5bc1e0ecb44b3e31ea1dc2f695b8477c98dd5f4edae718c8a15f43"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 8,
+      "orders": "3da9f2c32a43c93d12a039c0ffc3f0d4b89aa28f5709f1a04f8af57391d51651",
+      "faces": "15644242",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B6",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "3f1a3b4fc0ce8b845b31b23ce345a5e894cd6ebaee9e4e8ff3cee46cc72cfe04"
+      },
+      "peer": {
+        "actions": 35,
+        "rejected": 0,
+        "digest": "ea85632e16450a65db1011b30c7c3b2b1426c4983855428213cd9e1e9d024213"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 9,
+      "orders": "dc475a9bc9e9ab0c91ea10cf0b6cdfbe07926379fd919b5be54026a163e04bbf",
+      "faces": "46336524",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B6",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "a6bf357310b3301fd2599406240a1b3d5b524d8b80a59a71d9030703943d2863"
+      },
+      "peer": {
+        "actions": 35,
+        "rejected": 0,
+        "digest": "260f9febe0addadc95fa1e05877f62e644550eb6d415ca4fb7ae7e5cc66ec3cd"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 10,
+      "orders": "72b03460aae57cab0a891041f7c490a17a922936892198b74acb700f72e0f7ce",
+      "faces": "42126462",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "848bc621c260690eb7c0da5a63cc10fba7082005e176a70cd591ab8c9aa695d7"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "28c9729ff0708aa59256bdfb91babca9fa320d74f7a48f24787b1f70c7d53ed5"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 11,
+      "orders": "a17b2ed82180bae638f40f53a8e881603c2eea1a4ff611384eafc9c9adb56f12",
+      "faces": "32613135",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "b740d94789968f69b78ab001fdb960dc1578488d6f9712c6b4718e503f0f8915"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "7bcb8ed281e137ea92a1c3123fcfe144335f5c4ee7ae0bdfb3e38914f86946b1"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 12,
+      "orders": "14e0530b6e73b18463e8834164e2e2ce44eaca4ed1ab2bca210d46bf1aa530f5",
+      "faces": "54351126",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "67e83a07471270c718e71aad576bbb4ef230ca0e889abcacc0dab7b2ed92ccec"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "4875abd6ee899abbb13f13129a497d09dc4cd2c8ed54710afb7cd9514223a42a"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 13,
+      "orders": "8d53a5d7fc0eda5799482380527d1a340378e9c63341e26fd441c107a1a4f23f",
+      "faces": "22666621",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "d388ec69d12de43fb2370d1256e7ddca2540c0219e6ad86186b8b14ea3f31bd5"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "efdcdce43a6930405acf98cd4af7e159a0d9b4c676dc9dcb6a0b7c4d1360e751"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 14,
+      "orders": "899fc291a0b3d0ae10d917c99b77dbcd9a842df5157b83ff5b6ff74f37f68de4",
+      "faces": "55524152",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B5",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "5c10a024aad9dbdb9856b11774ee48476322102d75ad82d008fa1f98e0d801b6"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "72906a25884b1c9a05c9da9bcf1e10b093259e968417dda1320fa8910a567f05"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 15,
+      "orders": "7b6c7d02bde31f58b37fe33be9b7d052028a2c5029e67f8ffc10c32f9261f6f6",
+      "faces": "13334323",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B6",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "8c3f8e31b873884bdda1b12ec7ea0bb6a97b24f2a788a78f235bdd9af9fd7d49"
+      },
+      "peer": {
+        "actions": 35,
+        "rejected": 0,
+        "digest": "aaf7e8679130e34a4c9bcc3fcfee80a9fbce92e2e472474d6b57135de7bd5511"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 42,
+      "orders": "d258d116da5ffefbb68dfc0d7c399883c6779f65b06f202a2e9072c41f9d7e7a",
+      "faces": "44513354",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "387d6ea2f989af94c29bf408ee193810944628f8c916c94cae1df5051c8f68c5"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "3d1f262540ed8c39009c98de2ffb9615ccb3119bad08224ff921ed0b76a1e0e7"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 1940,
+      "orders": "c077fc310a032b9a92dc5e1a49ddb517d134c41ee51c1bd7cabb37ea878fc793",
+      "faces": "12146216",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "5b7a3d72bdda2f240584495f8bc450d3fde1c8448bfc6239f9fd34c6086f34a4"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "bfbffd8155792670efac867e95fc34b23cc7dcec12e3b4c611bdd76675f302a9"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 1941,
+      "orders": "5842590f253a284a4ecdfd07095239e8e01903f98ea547d08baf6516dca6c53f",
+      "faces": "35653543",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "44fe73ec900c6394441b310f1260553186113eab968fbf0973c8beb4dd89ea61"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "0ffa7cb6791fdbb2478f134afba0ffbd8c2d3c2895084fa7ccc50c240bf897bb"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 1942,
+      "orders": "fdd02e1e702d3f4fa0cdc9132497f8f68f999adf72a0b76b77434c87456a80b3",
+      "faces": "21442645",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "88346b5c49c1feebba115d884e24880003434c482d7ff5868444d7105d4a156e"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "b648e82e57096037111f97b45f8ad5d9ee9514047e6002c76d22f8f7a738b1a8"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 1978,
+      "orders": "38fa0a5394ad2b4b77a454c548660dc0e3fa6a07d51ee3ff37a995ee86c2b077",
+      "faces": "14135453",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "7cce8642c2019de6a16f9183702f68d0dc8eedff031061c8f016abdc76bb92a9"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "af5cee8033a00d2db25c85f8950215d0adfb7aaf4c7320d37bf928519c06c448"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 1979,
+      "orders": "dc4c33743e20fa7b8c6764a0340c1aea61da900fef6c5f902f99ea8570a479bc",
+      "faces": "116633112",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B5",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "7cba2649cf630946dd37926b7428ceec83ad6dd69458c28ef808c8eedcf36253"
+      },
+      "peer": {
+        "actions": 35,
+        "rejected": 0,
+        "digest": "236d9e9752be39c05f7a5892b4d529a8c4f8bde284e445dad4a6139b872af32d"
+      }
+    },
+    {
+      "name": "take-halfaya",
+      "seed": 2026,
+      "orders": "9286996fd374a58b33fbefd8535728e32f5355bd625f0e0666580719483b5d95",
+      "faces": "61263536",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B5",
+        "B8"
+      ],
+      "local": {
+        "actions": 53,
+        "rejected": 0,
+        "digest": "c0e5d1cf9ad8bd36d63b20707347a6296541a820749879d52f1e412d3d139bfa"
+      },
+      "peer": {
+        "actions": 34,
+        "rejected": 0,
+        "digest": "ced310c677b88a3d8e21c8ae764cea14795dcf6e630406cee9bb13d553644843"
+      }
+    },
+    {
+      "name": "long-approach",
+      "seed": 1942,
+      "orders": "b8e3c8c3e3c9d76d22c7a9bd49b1f46310e9213397dfd065dfbb7cb3331a31db",
+      "faces": "",
+      "checkpoints": 27,
+      "positions": 647,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 3,
+          "cw": 1
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B4",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "f2bc4db6597423efef80fb3bd9450fe7a188f72d4d509098bb261f22998c11c0"
+      },
+      "peer": {
+        "actions": 31,
+        "rejected": 0,
+        "digest": "653263a792eb7fe3a648d6c9eff63d845b7d61f3e48e51be28cd1698e9987005"
+      }
+    },
+    {
+      "name": "take-the-road",
+      "seed": 1942,
+      "orders": "32ccc2c8892d25949942decf0a69f0b78aa7a90400487259633c126e9f49a673",
+      "faces": "",
+      "checkpoints": 30,
+      "positions": 722,
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "points": {
+          "axis": 1,
+          "cw": 3
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 58,
+        "rejected": 0,
+        "digest": "91b6931392f7cbc0b056d630eb84ebd5ecae71bf4fe6e5c466f8b74471a7f1a4"
+      },
+      "peer": {
+        "actions": 28,
+        "rejected": 0,
+        "digest": "d5d90de6980e7a094382427fd58c01d26f2577ae3a77f6a9ff45b8ce12d8e308"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 0,
+      "orders": "96a6098bad8fde3eb7947cfce96f50c91b4b337dc47c25a5870cdd4c371452dc",
+      "faces": "3226",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "a960851da60ba09cdb8b8177d230d50c54c331f87af91fed960c89323a2ae286"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "5301cb7a26d1e0bbe687798405a585894238197fed18cb9f01f64d7875772de1"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 1,
+      "orders": "b9536e14cc21005b7c24e903904dd0611ce62551b55fe6d0c4a08334aa8abf39",
+      "faces": "6361",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "104d1ee37ec162d848da3d3a108b63e96e39687b5e3e265f384f4b6721d5167b"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "fe6756c5b108cabe6f611837edd1c5f1cc6bec415eec50c34de2e209b8825ffe"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 2,
+      "orders": "5e5040b95309efb3da8a017c58d0557a2613d0104fffda87186808851109c60d",
+      "faces": "4214",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "fd23bcf9802ada6e639014df7bb485211da8ea988966d89359439f79707d2b57"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "b0a20f1784af30b8e3d8beac549f076d70e3d9c1da03e1de67b86bbfb81a9cca"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 3,
+      "orders": "fbe9fa785bd7a07a95f519d1ffd26052967ca0e547372e4a1d3009508868bbcd",
+      "faces": "2535",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "0e47fc23036287bcac2bb2fbf8e67741effdc02bdfe664be2b229f7909459933"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "10221da0780df557e0fc117aca53455c0e0da3b74acb5d030ca9e2a100a28cf5"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 4,
+      "orders": "287a338b6528a75c9a1fa8edcb7a57d4a4498fce909355fb307364bd8d322a6b",
+      "faces": "5551",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "4873070e614be44ca6bd88a3db773f066ac8bf3519df4890cb14baef3daf42de"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "45f74075cd9a017d4554bf121314d50f1ea9dbae346bb5c7e8efecb8248949db"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 5,
+      "orders": "e45d4eb4355c6e4c3bbfdfbb49420659b7f47576f021b66ca5a8e293e4693892",
+      "faces": "2164",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "26e676cbfbe01d61fe12194eb0eb4c1d808b2ba929e1f4ebd9340ab96104c8b9"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "ff9c8a3b87773a274f40e847081e30133d3de97a41e81aebb7ea6c6d0bb7aa63"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 6,
+      "orders": "1210ca2f65b7bcedcbd28ca58be4499c706d453fdba2213d28efdf0373fcaa0c",
+      "faces": "1353",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "9f5618bdff1506b45e54eb87abd1ce00bf0096b59bec36226a98b6bf5f5f49b8"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "a618d79378cf88d494a6b051e864dc5c665ea9b560dee7accc92a3945b9278a0"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 7,
+      "orders": "195412a2e82472d8a66cc3fd6b45b34b8ac9685601141ef33281edf034591a0a",
+      "faces": "4116",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "27a38a9c3181b62f5650b64e626386070485b8af3ab15dd1540a1f31810a1e9a"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "717b4b4aaad52a04c60bb20a532febac9e4a89f1f25999bef3571c9689c985da"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 8,
+      "orders": "11bfb4592820b5b2223dc525a3cb01918180393a1ffe9b73b561dba9ff8c4a73",
+      "faces": "1564",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "722a2a74312feb27a9651fd3cec141c25932ca55b60663b9808916fe6723c755"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "6348b66a6c4807aab59458dda6e5c8472b086aeb1e0241127ca4c078ca270d61"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 9,
+      "orders": "7f9d1c6ddff8d274fe6130cb15dfc025e8c3f5d7006c9692c861e9edbfde9da9",
+      "faces": "4633",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "48d0ce53faffcb2e2556ac1b31e36b2ca82d42b596948c0090edaa561cbd02c0"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "73961ca4ddbacc0e205e8e368f8a2d253aa319aa653019296097031094aed1b4"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 10,
+      "orders": "b08222f710bbf72a95399ea6254aa554ecfd7be47181f959c547f4a111daf270",
+      "faces": "4212",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "f5fa9e4ddffa693c39f70226cad3a0b06e7f03baca92724d16e16bbab70d0f01"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "631114c44ae06f0b30fa51bdf5b429c15cee84d5313e4aa99296701f17c76714"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 11,
+      "orders": "09aba9ee70ee1604ad4e60567bae8d4cd98a224a7f89be7858716f84b09ef281",
+      "faces": "3261",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "9b79cfeefd66fc4c3b64d3c8002c319e4903109d0380b5a2327cb4aa114ccf64"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "e01638703c379bbfce213fa01ebb53e8d467a5d44e80d32747593967c71c9e54"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 12,
+      "orders": "6b8b43df2891e80b6e6b4875dde139462059852844af92366e91cc5bdf0ed89a",
+      "faces": "5435",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "526e8767e8d4078290f88b0ca40796b83d8e2975ff58bc99ddc3125fd2886ec0"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "d9cbe80e25ba7ed2fcf80c9b33b42de4e67f7b6a2237f2e843cc9783c1df4bb8"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 13,
+      "orders": "176dd451a9eea34f2d613558f8cc802879d78c36e4111962eda5398fd7e68860",
+      "faces": "2266",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "bd8db166e1d735bc970ef22a274a3a130e5ae875694f5b46dcabab143bd4e3e2"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "6f0b6d69c19103f5caffcae160cb593905835a68c54a81b7af9103d67b57dc0a"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 14,
+      "orders": "d45cbf7f1739677eeecc23937220e456bb69b8ee7f4d56611416222a16925b02",
+      "faces": "5552",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "ad396103c792eabcca1437ba6e957875076b1495c54284a9bc8642d82219df35"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "e797ad45e234d1b03a281161c7d83211aa58f05e3aaaa210b6d791aef08a959e"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 15,
+      "orders": "177a5036397bb32605b747e2382699a6dc1b8f53059d422a08f7e20cd8ca6ca6",
+      "faces": "1333",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "f1ad740daa850dc605f49e888e4f968d671ca7c8963bb19ff46de81793273f99"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "c96acc4723472bad241c1ba721a6abbfd5d4a6a344469de0c01f529c0c04e1b0"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 42,
+      "orders": "1c87cf5505d0f59491cf20aa9a364123027bc6bdb70f5fbb44385153ded58dc5",
+      "faces": "4451",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "5f45a421b9931c9e8eaf74d91daa3605daabecfc2fa43c2069b102b45cec4f3b"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "f9954af41fdab7cc1310ec664b9351f07c0ff83f23fc535f609a4c92fc23fe23"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 1940,
+      "orders": "8cb22d3006c22d8f84ffe831470976f378385ccf11e5061bd212306d7cbda482",
+      "faces": "1214",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "1eebd96c0198a3c246240af32122fe7e9d7520cad8b1f01570bdfa8e1e5117c0"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "909b17ddf77cae839acdd3e12538e43a86c842ef6924544ae3f3b2636084112a"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 1941,
+      "orders": "ee96a92c29dc5a0c96b0a42628e040d11a46fa3f9de2c2b03b0bd7364a108e83",
+      "faces": "3565",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "4de6c2da847dac09ca8be9c7179945070ecc09e3b8a1d2b7ddff9e0aeccbc2ec"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "e40b630ddd0dfae5fcd225fd48d8ed38df5500e7011315f744deaa522d20a9e5"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 1942,
+      "orders": "501e50d86942f67a8c7d5e9407728d2fec719162e9dc45059a25912bf66c7b56",
+      "faces": "2144",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "5d55d424f904769ea4895d9afb6486712e54d013b9fb73a9caa3ec1cf9f87f41"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "18e70ce4b4972f5972c3f32b61fb4af561cbab8909a3aae3b914637e23ca748b"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 1978,
+      "orders": "356fadb2431c3698ab572efcd6a2e2615570c1c0372cdfaf772c34ff690d94a5",
+      "faces": "1413",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "5057a52c77835d12a58b4a941a3761196d9c03cabe500e136f5ec8c0b31c384f"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "2a14b73427974cecb7460c0a09735dd5179603d41aa3c6e3dac18ed5a53d28d7"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 1979,
+      "orders": "21ebc66de71886a583fce2e324214b669f3fe9635f294b67130c66ef6f06bfb1",
+      "faces": "1166",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "8592e25b44bddd3fd5cf7ba0b445370152e6001233984404614ffc89c4188969"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "074ee57323f5de1ecfce9a58fe7d6a87061aa4ea8a3ee13ae00ef704657ed6a5"
+      }
+    },
+    {
+      "name": "tank-duel",
+      "seed": 2026,
+      "orders": "a302fa964317848abe45c3081dc6e19cba4644c73f69bab2818639f59e89496a",
+      "faces": "6126",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 55,
+        "rejected": 0,
+        "digest": "5032b5dc98e894f1048de5ca8a4f7090244733360ee261f2fe75c84249bd2571"
+      },
+      "peer": {
+        "actions": 33,
+        "rejected": 0,
+        "digest": "5753c88759da01119ca45b8a70075ca871cb3ef9b99e06753abec275ff8a2301"
+      }
+    },
+    {
+      "name": "stand-at-halfaya",
+      "seed": 2,
+      "orders": "0d11a383aa60d48665875a549ceb925b0820ebb557ad52d98d3f419b86b22263",
+      "faces": "42146633",
+      "checkpoints": 23,
+      "positions": 551,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B7",
+        "B8"
+      ],
+      "local": {
+        "actions": 54,
+        "rejected": 0,
+        "digest": "366fb3459a36d4b0af8c6c70ecef378d7adeaf17269a9427387cee703de187a8"
+      },
+      "peer": {
+        "actions": 35,
+        "rejected": 0,
+        "digest": "782509bcf54dc515b9f7cfd7092d1b603b09991cf331a1aac05a369afec726d4"
+      }
+    },
+    {
+      "name": "endurance",
+      "seed": 1941,
+      "orders": "b4ebe8af2c0b9af0ebeb4c8511827a8b632e5acdb6bf6cee195a82f1a04ff0de",
+      "faces": "",
+      "checkpoints": 25,
+      "positions": 597,
+      "result": {
+        "winner": "axis",
+        "level": "victory",
+        "points": {
+          "axis": 4,
+          "cw": 0
+        }
+      },
+      "judgments": [
+        "B1",
+        "B2",
+        "B8"
+      ],
+      "local": {
+        "actions": 52,
+        "rejected": 0,
+        "digest": "73bd70066830e7eec4e5e3cfb24694e667071bc1b4352d2d2fe13cdbd789da70"
+      },
+      "peer": {
+        "actions": 22,
+        "rejected": 0,
+        "digest": "eac6f520fbbd2bc65161b75636a6d1a326adc58de9230fdfc4d7c3e1a20ac4ff"
+      }
+    }
+  ]
+}

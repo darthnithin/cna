@@ -20,6 +20,7 @@
     "verify:scenarios": "node tools/verify-scenarios.ts",
     "verify:bots": "node tools/verify-bots.ts",
     "verify:example": "node tools/verify-example.ts",
+    "compare:brevity": "node tools/brevity/compare.ts",
     "verify": "npm run audit && npm run check && npm test && npm run build && npm run verify:example"
   },
   "dependencies": {
