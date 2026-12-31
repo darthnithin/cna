@@ -1,6 +1,6 @@
 /** §§33–46. Aircraft move through assignment, flight, recovery and maintenance.
  * The play layer derives terrain, routes, distances and dice for these private events. */
-import { editUnits, editPlanes, editSquadrons, rosterValues } from '../rosters.ts'
+import { editUnits, editPlanes, editSquadrons, openingAir, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import availability from '../../data/tables/axis-malta-availability.json' with {type:'json'}
 import refitChart from '../../data/tables/aircraft-refit.json' with {type:'json'}
@@ -278,7 +278,9 @@ const setup = [
         check(s.scenario !== 'last-chance', '§63.47 No air reinforcements')
       }
       const { ids, ...card } = d
-      const assigned = members(s, q)
+      const opening = openingAir(s)
+      const assigned = opening ? opening.get(q.id) ?? [] : members(s, q)
+      opening?.set(q.id, assigned)
       const ready = limit(s, q).ready
       let active = assigned.filter(x => !x.reserve).length
       for (const key of ids) {

@@ -1,8 +1,24 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { copyGame } from '../src/copy.ts'
+import { createGame } from '../src/engine.ts'
 import { createMatch, stateHash } from '../src/index.ts'
-import { editPlanes, editSquadrons, editUnits, indexRosters, rosterValues } from '../src/rosters.ts'
+import { editPlanes, editSquadrons, editUnits, indexRosters, openingAir, rosterValues, withOpeningAir } from '../src/rosters.ts'
+
+test('the aircraft deployment roster is private and expires even on a rejected setup', () => {
+  const s = createGame({scenario: 'last-chance', mode: 'full'})
+  const before = structuredClone(s)
+  assert.throws(() => withOpeningAir(s, () => {
+    assert.ok(openingAir(s))
+    assert.equal(openingAir(copyGame(s)), undefined)
+    assert.deepEqual(s, before)
+    throw new Error('bad deployment')
+  }), /bad deployment/)
+  assert.equal(openingAir(s), undefined)
+  withOpeningAir(s, () => assert.ok(openingAir(s)))
+  assert.equal(openingAir(s), undefined)
+  assert.deepEqual(Reflect.ownKeys(s), Reflect.ownKeys(before))
+})
 
 test('private roster indexes follow record order and live rows without entering saved game data', () => {
   const s = createMatch({scenario: 'last-chance', mode: 'full'}).snapshot()

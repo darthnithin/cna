@@ -1,4 +1,5 @@
 import type { Game } from './model.ts'
+import type { Plane } from './rules/air.ts'
 
 // Large, ID-keyed rosters are scanned many times between insertions. Store
 // the same iteration order as Object.values alongside the private table.
@@ -32,3 +33,18 @@ function writable<T>(table: Table<T>) {
 export const editUnits = (s: Game) => s.units = writable(s.units)
 export const editPlanes = (s: Game) => s.registers.air.planes = writable(s.registers.air.planes)
 export const editSquadrons = (s: Game) => s.registers.air.squadrons = writable(s.registers.air.squadrons)
+
+// During initial deployment the only changes to the roster are appending
+// new squadrons, their ground crews and their aircraft. Give air.add a
+// running membership list without extending the lifetime of that assumption
+// to any player order or reinforcement.
+const opening = Symbol('opening air roster')
+type Deployment = Game & { [opening]?: Map<string, Plane[]> }
+export const openingAir = (s: Deployment) => s[opening]
+
+export function withOpeningAir(s: Deployment, build: () => void) {
+  const air = s.registers.air
+  if (Object.keys(air.planes).length || Object.keys(air.squadrons).length) return build()
+  Object.defineProperty(s, opening, { value: new Map<string, Plane[]>(), configurable: true })
+  try { build() } finally { delete s[opening] }
+}
