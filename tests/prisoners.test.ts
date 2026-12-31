@@ -355,6 +355,26 @@ function choose(s: Game, name: string, side: Side, data: unknown) {
 }
 const terms = { hex: 'C3219', to: 'C3220' }
 
+test('§28.14 the commander may establish a camp after securing a party larger than five', () => {
+  for (const n of [5,6]) {
+    let s = choose(authority(front(n)), 'surrender', 'cw', terms)
+    const party = groups(s)[0].id
+    s = choose(s, 'detail', 'axis', { unit: 'ax' })
+    if (n > 5) s = choose(s, 'detail', 'axis', { unit: 'ax' })
+    s = choose(s, 'secure', 'axis', { party })
+    assert.equal(book(s).camps.C3220,undefined)
+    assert.equal(plays(s,'axis').some(p=>p.name === 'prisoners.camp'),n > 5)
+    assert.throws(() => choose(s,'camp','axis',{hex:'C3221'}),/camp/)
+    if (n === 5) assert.throws(() => choose(s,'camp','axis',{hex:'C3220'}),/camp/)
+    else {
+      s = choose(s,'camp','axis',{hex:'C3220'})
+      assert.equal(book(s).camps.C3220,'axis')
+      assert.equal(groups(s)[0].points,6)
+      assert.equal(plays(s,'axis').some(p=>p.name === 'prisoners.camp'),false)
+    }
+  }
+})
+
 test('Authoritative §17.52–56 checks real approaches, rejects claimed rolls and uses the replay stream', () => {
   const s = authority(front(6))
   s.units.tanks = victim('cw', 'tanks', 'C3219', 10, 'armor')

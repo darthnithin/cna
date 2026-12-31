@@ -731,6 +731,22 @@ test('§20.77 planned infantry upgrades merge compatible stages, skipping traini
   assert(!f(s).lots[keys[0]] && !f(s).lots[keys[1]])
 })
 
+test('§20.41 a split assigns only the detached replacement points and preserves the parent lot', () => {
+  const s=board()
+  const u=addCounter(s,'unit:it:1st-tobruk-cd-arty-group','C4807')
+  const key=receiveRepaired(s,'axis',u.hex,'gun','weapon:it:light-20mm-m-35-breda',3,true)
+  s.phase='reorganization'
+  const split={lot:key,unit:u.id,quantity:1}
+  assert.throws(()=>command(s,'axis','divide',{...split,quantity:3}),/Split/)
+  assert.throws(()=>command(s,'axis','divide',{...split,unit:'missing'}),/recipient/)
+  const after=command(s,'axis','divide',split)
+  const child=Object.values(f(after).lots).find(l=>l.id!==key)!
+  assert.deepEqual(f(after).lots[key],{...f(s).lots[key],quantity:2})
+  assert.deepEqual(child,{...f(s).lots[key],id:child.id,target:u.id,quantity:1})
+  f(s).lots[key].cp=1
+  assert.throws(()=>command(s,'axis','divide',split),/Split/)
+})
+
 test('Axis OA pp. 12–13 emplaced batteries can add only one AA point per stage', () => {
   let s=board()
   const u=addCounter(s,'unit:it:1st-tobruk-cd-arty-group','C4807')

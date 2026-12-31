@@ -9,6 +9,7 @@ import { air as commander, airDistance, airRoute, getFlightPath } from '../src/p
 import { locateConvoy } from '../src/rules/shipping.ts'
 import { createMatch, replay } from '../src/index.ts'
 import { aircraftCard } from '../src/setup/skies.ts'
+import { movement } from '../src/play/movement.ts'
 
 function add(s: Game, side: Side = 'cw', ids = ['H'], card = {}, field = {}) {
   const base = side + '-base'
@@ -915,4 +916,108 @@ test('§40.18 and R-115 offer an optional full campaign starting without histori
     while (m.phase === 'setup') m.submit({ actor: m.actor!, name: 'pass' })
     assert.deepEqual(replay(JSON.parse(JSON.stringify(m.log()))).snapshot(), m.snapshot())
   }
+})
+
+test('§§35.22–25 only a depleted squadron or a lost crew permits reassignment at the same base', () => {
+  let s = add(fixture('setup'),'cw',names(10))
+  s = act(s,'air.squadron','cw',{id:'new',base:'cw-base',nation:'cw',kind:'fighter'})
+  s = act(s,'air.base','cw',{id:'distant',hex:'C1018'})
+  s = act(s,'air.squadron','cw',{id:'far',base:'distant',nation:'cw',kind:'fighter'})
+  s = match(s)
+  s.phase = 'reorganization'
+  const transfer = {planes:names(6),squadron:'new'}
+  assert.throws(() => command(s,'air.reassign','cw',{...transfer,squadron:'far'}), /transfer first/)
+  s = command(s,'air.reassign','cw',transfer)
+  assert.equal(flight(s,'H0').squadron,'new')
+  assert.equal(flight(s,'H6').squadron,'cw-q')
+  assert.throws(() => command(s,'air.reassign','cw',{planes:['H6'],squadron:'new'}), /exception/)
+  s.registers.air.squadrons['cw-q'].lostOn = 0
+  s = command(s,'air.reassign','cw',{planes:['H6'],squadron:'new'})
+  assert.equal(flight(s,'H6').squadron,'new')
+  assert.equal(s.world!.draws,0)
+})
+
+test('§44.15 moving a plane between Maltese fields consumes no mission or pilot', () => {
+  let s = add(fixture('setup'),'cw',['H','J'],{},{region:'malta',hex:'Luqa'})
+  s = act(s,'air.base','cw',{id:'M2',region:'malta',hex:'M0704'})
+  s = act(s,'air.base','cw',{id:'M3',region:'malta',hex:'M0604',level:0})
+  s = act(s,'air.base','cw',{id:'Nile',hex:'C1010'})
+  s = match(s)
+  s.phase = 'reorganization'
+  const change = (destination:string) => command(s,'air.relocate','cw',{planes:['H'],destination})
+  assert.throws(() => change('Nile'),/Maltese/)
+  assert.throws(() => change('M3'),/capacity/)
+  const moved = change('M2')
+  assert.deepEqual(flight(moved),{...flight(s),base:'M2'})
+  assert.deepEqual(flight(moved,'J'),flight(s,'J'))
+  assert.deepEqual(moved.registers.air.pilots,s.registers.air.pilots)
+})
+
+test('§§36.5, 44.5 a single off-map repair roll serves all fields, including a failed roll', () => {
+  let start = act(fixture('setup'),'air.base','cw',{id:'A',region:'offmap',hex:'Ismailia',level:4})
+  start = act(start,'air.base','cw',{id:'B',region:'offmap',hex:'Deversoir',level:5})
+  start.phase = 'construction'
+  const rebuild = (s:Game,bases:string[]) => command(s,'air.rebuildOffmap','cw',{bases})
+  for (const [seed,a,b] of [[7,4,5],[0,5,5],[4,5,6]]) {
+    const s = rebuild(match(start,seed),['A','B'])
+    assert.equal(s.world!.draws,1)
+    assert.equal(s.registers.air.bases.A.level,a)
+    assert.equal(s.registers.air.bases.B.level,b)
+    assert.throws(() => rebuild(s,['A']),/weekly/)
+  }
+  assert.throws(() => rebuild(match(start,4),['B','B']),/damaged/)
+  assert.equal(rebuild(match(start,4),['A','A']).registers.air.bases.A.level,6)
+})
+
+test('§§37.23, 45.7 a nominated alternate must be reachable and never displaces an open home', () => {
+  let s = add(fixture('setup'))
+  s = act(s,'air.base','cw',{id:'near',hex:'C1014'})
+  s = act(s,'air.base','cw',{id:'farther',hex:'C1020'})
+  s = act(s,'air.base','cw',{id:'distant',hex:'A4827'})
+  s = match(s)
+  s.phase = 'airAssignment'
+  s = until(command(s,'air.assign','cw',capChoice),'airReturn')
+  const request = (destination:string) => command(s,'air.divert','cw',{planes:['H'],destination})
+  assert.throws(() => request('cw-base'),/alternate/)
+  assert.throws(() => request('distant'),/alternate/)
+  const open = request('farther')
+  commander.auto!(open)
+  assert.equal(flight(open).base,'cw-base')
+  damageBase(s,s.registers.air.bases['cw-base'],6)
+  const closed = request('farther')
+  commander.auto!(closed)
+  assert.equal(flight(closed).base,'farther')
+  assert.equal(closed.world!.draws,0)
+})
+
+test('§36.15 demolition requires occupation by a combat unit and captures grounded aircraft', () => {
+  let s = add(fixture('setup'))
+  s = act(s,'unit.add','axis',{id:'tank',hex:'C1011',kind:'armor',toe:2,cpa:25})
+  s = match(s)
+  s.phase = 'movement'
+  s.phasing = 'axis'
+  const demolish = () => command(s,'air.destroy','axis',{unit:'tank',base:'cw-base'})
+  assert.throws(demolish,/Occupy/)
+  s.units.tank.hex = 'C1010'
+  const taken = demolish()
+  const airfield = taken.registers.air.bases['cw-base']
+  assert.equal(airfield.side,'axis')
+  assert.equal(capacity(taken,airfield),0)
+  assert.equal(taken.registers.air.captured.H.by,'axis')
+})
+
+test('§35.12 a ground crew moves in the truck segment without moving its aircraft', () => {
+  let s = add(fixture('setup',{mode:'air'}))
+  s = act(s,'air.base','cw',{id:'destination',hex:'C1011'})
+  s = match(s)
+  s.phasing = 'cw'
+  s.phase = 'trucks'
+  const march = movement.plays.find(o => o.name === 'movement.relocate')!
+  assert.deepEqual(march.phases,['trucks'])
+  assert.throws(() => march.run(structuredClone(s),'cw',{unit:'cw-q',path:['C1014']}), /adjacent/)
+  march.run(s,'cw',{unit:'cw-q',path:['C1011']})
+  assert.equal(s.units['cw-q'].hex,'C1011')
+  assert.ok(s.units['cw-q'].cp > 0)
+  assert.equal(s.registers.air.squadrons['cw-q'].base,'destination')
+  assert.equal(flight(s).base,'cw-base')
 })
