@@ -499,7 +499,7 @@ function exits(s: Game, party: Unit[], target: string) {
   }
   visit(start, [], 0, 0)
   routes.sort((a, b) => a.cp - b.cp || a.bp - b.bp)
-  return { routes, blockedByZoc }
+  return { routes, blockedByZoc, convoy }
 }
 
 function clearStand(s: Game, party: Unit[]) {
@@ -526,9 +526,16 @@ function forcedExits(s: Game) {
       const u = s.units[key]
       if (!s.registers.movement.hold[target]?.units.includes(key) || u.status !== 'active' || u.pinned) continue
       const party = group(s, actor, key)
-      const { routes, blockedByZoc } = exits(s, party, target)
+      const { routes, blockedByZoc, convoy } = exits(s, party, target)
       if (!routes.length && blockedByZoc) {
         issue(s, 'movement.withdraw', actor, { unit: u.id, target, blockedByZoc: true })
+        continue
+      }
+      // Every three-hex route draws water at the same origin, including
+      // first-line drivers. Check after adjudicating ZOC surrender. Passing
+      // these individual checks still requires a trial for competing draws.
+      if (s.logistics && (party.some(v => !canWaterMove(s, v)) || convoy.some(v => !canWaterMove(s, v)))) {
+        clearStand(s, party)
         continue
       }
       let moved = false

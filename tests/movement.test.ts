@@ -402,6 +402,33 @@ test('§10.36 and R-120 distinguish a ZOC-blocked escape from a dry tank', () =>
   assert.deepEqual(s.registers.movement.hold, {})
 })
 
+test('§§10.36, 52 forced exits settle control before water and debit only an actual escape', () => {
+  const s = real('assault')
+  const u = stationed(s, 'p', 'axis', 'D2004', { kind: 'armor', motorized: true, cpa: 25, fuelRate: 1 })
+  stationed(s, 'd', 'cw', 'D2005')
+  s.registers.movement.hold.D2005 = { units: ['p'], minimum: 1, fired: 0 }
+  s.registers.rations.units.p = {
+    stores: 'full', water: 'idle', stagesWithoutWater: 0, weeksWithoutStores: 0,
+    pastaMissing: false, pastaCap: false, originalCohesion: null, sgsuFuel: true,
+  }
+  u.stock.water = u.toe - 1
+  const trapped = structuredClone(s), supplied = structuredClone(s)
+  for (const h of ['D2103', 'D1903', 'D2002']) stationed(trapped, h, 'cw', h)
+  plays.auto!(trapped)
+  assert.equal(trapped.units.p.status, 'captured')
+  plays.auto!(s)
+  assert.equal(s.units.p.hex, 'D2004')
+  assert.equal(s.units.p.toe, 3)
+  assert.equal(s.units.p.stock.water, 4)
+  assert.equal(s.registers.rations.units.p.water, 'idle')
+  assert.equal(s.world!.draws, 0)
+  supplied.units.p.stock.water++
+  plays.auto!(supplied)
+  assert.notEqual(supplied.units.p.hex, 'D2004')
+  assert.equal(supplied.units.p.stock.water, 0)
+  assert.equal(supplied.registers.rations.units.p.water, 'full')
+})
+
 test('§8.53 declared fast assault cannot be replaced by fire alone', () => {
   const s = real()
   stationed(s, 'p', 'axis', 'D2001', { motorized: true, cpa: 30 })
