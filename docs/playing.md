@@ -15,6 +15,8 @@ In the [recorded example](../examples/last-chance.json) each side changes an ope
 
 Choose one of the [eight scenarios](scenarios.md). The CLI starts with `last-chance` and the library with `campaign`. Both default to `full` mode and seed 1979. The seed is an unsigned 32-bit integer. Select `land` for land operations with abstract air and supply, `air` to add detailed air operations, `logistics` for detailed supply with abstract air, or `full` for both. `--opening-roll` contests the historical first initiative where permitted. `--earned-aces` selects §40.18 for the full-length `campaign` in `air` or `full` mode.
 
+For a shorter training game, use `node src/cli.ts play --scenario brevity`. [Operation Brevity](decisions/brevity.md) covers two stages of land movement and combat on map C. Both verification scripts also accept `--scenario brevity` without a mode. The `--check` receipts cover the eight printed scenarios. The training game has its own [paired comparison](brevity-comparison.md).
+
 ## Write a bot in TypeScript
 
 Save this alongside the repository's `src` directory and run it with Node.js 24 or newer. To run with the built package, change the import to `./dist/index.mjs`.
@@ -79,6 +81,8 @@ Start `node src/cli.ts session --scenario last-chance --mode full --seed 1979 --
 A `moves` request takes a `unit` field. The `submit` operation requires the current revision, which counts accepted orders. An invalid order, wrong actor or stale revision returns `ok: false`. Re-read `status` when resynchronizing. A successful response includes the new status. On end of input the host saves the log. Continue with `node src/cli.ts session --resume partial.json --log continued.json`.
 
 Choose a filename ending in `.json.gz` for a compressed log or state dump. The commands `replay` and `session --resume` detect gzip automatically. Only a log can be replayed or resumed.
+
+On resume, read the first status line before sending an order. Route the decision by `current` even when the phase has not changed. During an assault, for example, the other commander can receive a prisoner or fallback decision. The [process restart test](../tests/protocol.test.ts) saves during sealed barrage planning, prisoner intake, reaction and fallback. Each fresh host must return the same status at the same revision and finish with the original receipts.
 
 **Keep the coordinator private.** The JSON Lines stream serves whichever side is current. The host must route each response only to the intended commander. Do not give both bots direct access to that stream. Keep the full `Match`, its seed, the private diagnostic from `Match.validate`, state dumps and logs with the host. Isolate untrusted bots in separate processes. The in-process port is a programming interface, not an operating-system sandbox.
 

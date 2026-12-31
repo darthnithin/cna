@@ -5,7 +5,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { createMatch, replay, type Match } from '../src/index.ts'
+import { createMatch, replay, type GameLog, type Match } from '../src/index.ts'
+import { readJson } from '../src/files.ts'
 import { respond } from '../src/protocol.ts'
 
 function ask(m: Match, request: unknown) {
@@ -80,5 +81,49 @@ test('an external process can step and resume an exact match with JSON lines', (
     const third = command(['--resume',saved,'--log',log], [{op:'status'}])
     assert.deepEqual(third[0],second[1])
     assert.deepEqual(fromDisk.log(),JSON.parse(readFileSync(log,'utf8')))
+  } finally { rmSync(dir,{recursive:true,force:true}) }
+})
+
+test('a full game survives host restarts during sealed fire, prisoner intake, reaction and fallback', () => {
+  const log = readJson('examples/last-chance.json') as GameLog
+  const actions = log.actions
+  // Deliberate checkpoints in the published log. A change to this fixture
+  // should preserve coverage of decisions that can interrupt a phase.
+  const stops = [
+    [76, 'barragePlan', null],
+    [86, 'assault', 'prisoners'],
+    [101, 'reaction', null],
+    [354, 'assault', 'fallback'],
+    [actions.length, 'finished', null],
+  ] as const
+  const dir = mkdtempSync(join(tmpdir(),'cna-commanders-'))
+  try {
+    let start = 0, previous
+    const checkpoint = (i:number) => join(dir,i+'.json.gz')
+    for (const [end,phase,interrupt] of stops) {
+      const args = start ? ['--resume',checkpoint(start)] :
+        ['--scenario',log.options.scenario,'--mode',log.options.mode,'--seed',String(log.options.seed)]
+      // Send only the command, never the saved dice, clock or private state.
+      const requests = actions.slice(start,end).map(({actor,name,data},i) =>
+        JSON.stringify({op:'submit',revision:start+i,action:{actor,name,data}}))
+      const run = spawnSync(process.execPath,['src/cli.ts','session',...args,'--log',checkpoint(end)],{
+        input:requests.join('\n')+'\n', encoding:'utf8', maxBuffer:8<<20,
+      })
+      assert.equal(run.status,0,run.stderr || String(run.error))
+      const replies = run.stdout.trim().split('\n').map(line=>JSON.parse(line))
+      assert.equal(replies.length,end-start+1)
+      if (previous) assert.deepEqual(replies[0],previous)
+      for (const [i,r] of replies.entries()) {
+        assert.ok(r.ok,JSON.stringify(r))
+        assert.equal(r.status.revision,start+i)
+        assert.equal(r.status.current,actions[start+i]?.actor ?? null)
+      }
+      previous = replies.at(-1)
+      assert.equal(previous.status.phase,phase)
+      assert.equal(previous.status.interrupt ?? null,interrupt)
+      start = end
+    }
+    assert.deepEqual(readJson(checkpoint(start)),log)
+    assert.deepEqual(previous.status.result,replay(log).result)
   } finally { rmSync(dir,{recursive:true,force:true}) }
 })
