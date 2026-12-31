@@ -1032,6 +1032,52 @@
         },
         "hash": "784ca3bddf035b620d8cbbae7555905fdb70ab571a90e956ba01a7619baec6ab"
       }
+    },
+    {
+      "options": {
+        "scenario": "campaign",
+        "mode": "air",
+        "openingRoll": false,
+        "seed": 1942,
+        "earnedAces": true
+      },
+      "receipt": {
+        "scenario": "campaign",
+        "stages": 333,
+        "actions": 29383,
+        "dice": 22807,
+        "counts": {
+          "axis": {
+            "pass": 12801,
+            "declare": 36,
+            "select": 180,
+            "air.assign": 27,
+            "movement.move": 666,
+            "combat.barragePlan": 330,
+            "combat.assault": 2
+          },
+          "cw": {
+            "pass": 12843,
+            "air.assign": 42,
+            "movement.move": 666,
+            "combat.barragePlan": 1,
+            "combat.assault": 7,
+            "declare": 297,
+            "select": 1485
+          }
+        },
+        "units": 1620,
+        "result": {
+          "winner": "axis",
+          "level": "smashing",
+          "rule": "64.76",
+          "points": {
+            "axis": 2933,
+            "cw": 978
+          }
+        },
+        "hash": "7a10ac38f6eaf9368be70dc07499f22b3adfab3a96e678ae70adce1ba69a3d8b"
+      }
     }
   ]
 }

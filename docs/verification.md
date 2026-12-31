@@ -46,6 +46,10 @@ Each of the three eligible starts was also played in full mode with a contested 
 | The Last Chance | 1942 | CW | 371 | 1,548 | CW tactical |
 | The Long Retreat | 1944 | CW | 3,158 | 5,085 | CW tactical |
 
+## Second complete campaign
+
+Seed 1942 in `air` mode uses abstract supply, detailed air operations and the optional §40.18 earned-aces rule. The commanders reached the end of 111.3 after 333 stages, 29,383 orders and 22,807 rolls. Both play and replay gave an Axis victory, 2,933–978 under §64.76, with identical private state. Several settings changed from the main campaign, so the difference in score cannot be attributed to the ace rule. The [air combat tests](../tests/aircombat.test.ts) separately exercise earned status.
+
 ## Repeat the checks
 
 Use Node.js 24 or later. The short example is included in the standard suite. The full campaign, replay and matrix commands take longer. The `--check` option compares each rerun with its published receipt. If a rule or data correction changes an outcome, investigate the first difference before updating these receipts.
@@ -58,6 +62,7 @@ npm run verify:scenarios -- --check
 npm run verify:bots -- --scenario crusader --opening-roll --seed 1942 --check
 npm run verify:bots -- --scenario last-chance --opening-roll --seed 1942 --check
 npm run verify:bots -- --scenario long-retreat --opening-roll --seed 1944 --check
+npm run verify:bots -- --scenario campaign --mode air --seed 1942 --earned-aces --check
 for scenario in graziani italian tobruk crusader last-chance long-retreat campaign fox
 do
   npm run verify:bots -- --scenario "$scenario" --mode full --seed 1979 --check
