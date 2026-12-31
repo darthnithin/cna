@@ -1,6 +1,6 @@
 # Campaign engine roadmap
 
-All eight printed scenarios run from setup through scoring. The independent Brevity comparison found a combat sequencing bug. The optimized engine passes all 44 standalone checks with that correction. Four [3D replays](docs/viewer.md) show two different full campaigns, a supply expedition and a three-stage battle.
+All four milestones are complete. All eight printed scenarios run from setup through scoring. The independent Brevity comparison found a combat sequencing bug. The optimized engine passes all 44 standalone checks with that correction. Four [3D replays](docs/viewer.md) show two different full campaigns, a supply expedition and a three-stage battle. The [commander trials](docs/tournament.md) cover 90 additional games.
 
 ## 1. Standalone game engine — verified
 
@@ -16,12 +16,12 @@ All eight printed scenarios run from setup through scoring. The independent Brev
 
 See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md). The default-policy matrix checks compulsory procedures. Active games exercise player strategy and optional orders.
 
-### Performance — in progress in parallel
+### Performance — verified
 
 - [x] Reduce copying during long games with rollback checkpoints and reuse of exactly validated moves. Exercise rejections after multiple rolls and compare the next decisions with replay.
 - [x] Integrate the performance changes, correct the Oasis roster exchange and [verify all 44 games and 77 Brevity pairs](docs/verification.md#retesting-the-faster-engine).
 - [x] Repeat the [corrected-map comparison](docs/performance-current.md) against the checkpoint version. Median campaign play took 94.15 seconds instead of 567.03 seconds. All 24 campaign and short-game timings matched the published orders, rolls and final states.
-- [ ] Finish repeated measurements against the original implementation on its own frozen data. Aim for 5× faster active play. Require identical decisions, dice, scores and game state.
+- [x] Repeat the [original engine comparison](docs/performance.md) while keeping its map and rules fixed. Median campaign play improved 27.74×, or 17.29× with the original commanders requesting complete views. Standalone replay improved 5.20×. Orders, rolls, scores and terminal state matched. Keep the [218 samples](docs/audit/performance-samples.json) separate from the corrected-map results.
 
 ## 2. Independent Operation Brevity comparison — verified for eleven plans
 

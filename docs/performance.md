@@ -4,6 +4,8 @@ The 333-stage campaign went from **21 minutes 12 seconds to 45.86 seconds**. Med
 
 The [raw measurements](audit/performance-samples.json) include 218 timed samples, state and log digests for each active game, final scores, source commits and the shared data tree. These results describe the original map and assault sequence. Later map and combat corrections intentionally change game records. Use a common ruleset when comparing builds.
 
+For the campaign included in the portable package, see the [corrected map comparison](performance-current.md). It uses 33,839 orders and 7,893 rolls, with the checkpoint implementation as its baseline.
+
 ## Complete games
 
 All games in the main comparison use full mode and seed 1979. `playBots` runs both scripted commanders through public `Match.port()` calls. Each active timing starts before game creation and ends at terminal scoring. A separate process replays the same recorded game from setup through the final state-hash check. Each cell gives **elapsed seconds / process CPU seconds**. Speedups compare the corresponding medians.

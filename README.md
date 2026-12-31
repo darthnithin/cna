@@ -53,6 +53,7 @@ Use trusted programs. Each runs with your operating system permissions.
 - [Operation Brevity](docs/decisions/brevity.md) is an additional two-stage training scenario for the Land Game. Run `node src/cli.ts play --scenario brevity`.
 - [Two-engine comparison](docs/brevity-comparison.md) repeats 77 Brevity games against the independent Rust implementation using the same orders and die faces.
 - [Verification results](docs/verification.md) cover all eight printed starts with active commanders, 32 combinations of scenario and mode with the default decisions, and four optional-rule games.
+- [Performance on the corrected map](docs/performance-current.md) measures the included campaign. The [original ruleset benchmark](docs/performance.md) compares three versions on the same earlier data.
 - [Decisions and independent checks](DECISIONS.md) links the September 1979 errata, indexed rulings, data comparisons and unresolved readings.
 - [Data license](data/LICENSE-DATA) and [manifest](data/checksums.json) identify the imported CC0 files. The book and map scans are not needed to run the engine.
 

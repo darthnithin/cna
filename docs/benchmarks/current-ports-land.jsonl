@@ -1,0 +1,2 @@
+{"node":"v24.12.0","cpu":"Apple M4","platform":"darwin","arch":"arm64","config":{"scenario":"last-chance","mode":"land","seed":0},"rounds":1,"warmup":0,"revisions":["9c5c99474ae032121443e7a04e1ab440568276dc","a3e68f02240b503cccae7d999be6a37577a3831d","f7f06aa97b6db21863528884fc1dbf692f9c26cd"]}
+{"counts":{"positions":217,"statuses":434,"views":434,"moves":8694,"previews":216,"rejections":216,"alternatives":36},"hash":"503ab1da26e854a8ac03d8374105a82674441403df07a4d01c900ad5ed281a47"}
