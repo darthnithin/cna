@@ -350,12 +350,17 @@ function returnToPort(v: Ship) {
   v.landingParty = null
 }
 
-export function recoverLayforce(s: Game, u: Unit): void {
+export function layforcePassage(s: Game, u: Unit) {
   const v = Object.values(s.registers.fleet.ships).find(v =>
     v.guns && v.hex === u.hex && v.landingParty === u.id && v.station === 'coast')
   check(v && isCommando(s, u) === 'layforce', '§27.77 The landing ship must still be present')
   const destination = [alex, 'E3714'].find(h => mayLand(s, h, [u]))
   check(destination, '§9.31 No landing space at Alexandria')
+  return { v, destination }
+}
+
+export function recoverLayforce(s: Game, u: Unit): void {
+  const { v, destination } = layforcePassage(s, u)
   returnToPort(v)
   u.hex = destination
   s.registers.fleet.ready[u.id] = 0

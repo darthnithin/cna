@@ -484,6 +484,60 @@ test('§27.44 A hidden raider pauses a route only while the counter may still se
   assert.equal(choose(s, 'move', 'axis', march).units.scout.hex, 'D2003')
 })
 
+test('§3.61 Route validation cannot probe hidden raiders with bad geometry, CP or declarations', () => {
+  for (const hidden of [false, true]) {
+    const s = real()
+    const scout = stationed(s, 'scout', 'axis', 'D2001')
+    if (hidden) {
+      counter(s, 'party', 'cw', 'D2002', { kind: 'raider' })
+      s.registers.recon.raiders.party = {
+        hidden: true, water: true, supplied: true, raids: [], reaction: false, replaceAt: 0,
+      }
+    }
+    const order = { unit: 'scout', path: ['D2002', 'D2003'] }
+    const submit = (data: object) => choose(s, 'move', 'axis', { ...order, ...data })
+    for (const bad of ['E9999', 'D2005', 'D2002'])
+      assert.throws(() => submit({ path: ['D2002', bad] }), /8.13/)
+    assert.throws(() => submit({ via: ['auto', 'railroad'] }), /passable/)
+    assert.throws(() => submit({ declareAssault: true }), /8.53/)
+    scout.cp = 13 // Has the first two points available, but not the next two.
+    assert.throws(() => submit({}), /8.17/)
+    scout.cp = 0
+    stationed(s, 'defender', 'cw', 'D2004')
+    const t = submit({ declareAssault: 'D2004' })
+    assert.equal(t.units.scout.hex, hidden ? 'D2002' : 'D2003')
+    assert.equal(t.registers.movement.trigger?.declared, hidden ? null : 'D2004')
+    assert.equal(t.world!.draws, 0)
+    // A search is optional. It cannot force a halt in an already full stack.
+    stationed(s, 'column', 'axis', 'D2002', { stacking: 6 })
+    assert.equal(submit({}).units.scout.hex, 'D2003')
+  }
+})
+
+test('§§3.61, 26.11 Real and dummy fields reject the same impossible continuation or declaration', () => {
+  for (const dummy of [false, true]) {
+    const s = real()
+    s.world!.seed = 2
+    stationed(s, 'v', 'axis', 'D2003', { kind: 'armor', motorized: true, toe: 1, cpa: 25 })
+    ensureSite(s, 'D2004').mine = { side: 'cw', dummy, revealed: false }
+    const order = { unit: 'v', path: ['D2004'] }
+    const submit = (data: object) => choose(s, 'move', 'axis', { ...order, ...data })
+    assert.throws(() => submit({ path: ['D2004', 'D9999'] }), /8.13/)
+    assert.throws(() => submit({ declareAssault: true }), /8.53/)
+    assert.equal(s.world!.draws, 0)
+    const t = submit({ path: ['D2004', 'D2005'] })
+    assert.equal(t.units.v.hex, 'D2004')
+    assert.equal(t.units.v.status, dummy ? 'active' : 'eliminated')
+    assert.equal(t.world!.draws, dummy ? 0 : 1)
+  }
+})
+
+test('§20.42 A retired replacement defender leaves no stale probe exemption', () => {
+  const s = real()
+  s.registers.movement.probes.expired = ['D2004']
+  assert.deepEqual(advance(s).registers.movement.probes, {})
+})
+
 test('R-189 forced setup excess may shrink but cannot grow back', () => {
   const s = real('setup')
   for (let i = 0; i < 7; i++) counter(s, 'p' + i, 'axis', 'D2001')

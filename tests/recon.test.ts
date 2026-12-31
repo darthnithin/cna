@@ -845,6 +845,32 @@ test('§27.59 A multi-group convoy stops together and every surviving component 
   }
 })
 
+test('§§27.82, 35.12, 35.27 A ground crew can flee the SAS and leave planes exposed to a raid', () => {
+  const start = mapped('setup', 4, 'air')
+  const sas = addCounter(start, 'unit:cw:sas', 'C1912')
+  const s = airfield(start)
+  s.phase = 'movement'
+  const march = (to: string) => runAction(s, {
+    actor: 'cw', name: 'movement.move', data: { unit: sas.id, path: [to] },
+  })
+  const pass = { actor: 'axis' as const, name: 'pass', data: {} }
+  march('C1913')
+  assert.equal(s.phase, 'reaction')
+  const stay = structuredClone(s)
+  runAction(stay, pass)
+  assert.equal(stay.units.Jagd.status, 'eliminated')
+  assert.equal(Object.keys(stay.registers.air.captured).length, 4)
+  runAction(s, { actor: 'axis', name: 'movement.react', data: { unit: 'Jagd', path: ['C1915'] } })
+  runAction(s, pass)
+  march(target)
+  runAction(s, pass)
+  assert.equal(Object.keys(s.registers.air.planes).length, 4)
+  runAction(s, { actor: 'cw', name: 'recon.sas', data: { unit: sas.id } })
+  assert.equal(s.registers.air.bases.airfield.side, 'axis')
+  assert.equal(Object.keys(s.registers.air.planes).length, 2)
+  assert.equal(Object.keys(s.registers.air.captured).length, 0)
+})
+
 test('E-028 Public SAS command derives aircraft losses and verifies the return hex for its escort', () => {
   const start = mapped('setup', 4, 'air')
   addCounter(start, lrdg, target)

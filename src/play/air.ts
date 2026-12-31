@@ -226,7 +226,7 @@ function passengers(s: Game, side: Side, at: string, key: string) {
     const pending = new Set<string>()
     for (const p of roster(s)) {
       const cargo = p.flight?.cargo
-      if (cargo && 'unit' in cargo && p.flight!.target === at) pending.add(cargo.unit)
+      if (p.side === side && cargo && 'unit' in cargo && p.flight!.target === at) pending.add(cargo.unit)
     }
     checkStack(s, { to:at, terrain, edge:'none', via:'open' }, same, [u,...[...pending].map(k => s.units[k])], true)
   } else check(!terrain && fields(s).some(b => b.hex === at && b.region === 'tripoli'),
@@ -353,14 +353,20 @@ const evacuate = play('air.evacuate', 'reaction', 'opponent', '37.31–35',
   (s, side, d) => {
     const b = field(s, side, d.base)
     check(state(s).threats.includes(b.id), '§37.35 No immediate threat at this field')
+    // Check every promised landing before rolling. An overbooked destination
+    // must not become a legal order only when a particular aircraft fails.
+    const places = new Map<string, Set<string>>()
     const escape = d.escape.map(e => {
       const p = aircraft(s, side, e.plane)
       const dest = field(s, side, e.destination)
+      const booked = places.get(dest.id) ?? new Set(dest.landings)
+      booked.add(p.squadron)
+      places.set(dest.id,booked)
       check(p.base === b.id && p.fueled && seaBase(dest) === (p.kind === 'boat') &&
-        capacity(s,dest) > 0, '§37.32 No suitable escape')
-      return { ...e, distance:route(s,b.hex,dest.hex).cost, die:roll(s) }
+        booked.size <= capacity(s,dest), '§37.32 No suitable escape')
+      return { ...e, distance:route(s,b.hex,dest.hex).cost }
     })
-    issue(s,'air.threat',side,{base:d.base, adjacent:true, escape})
+    issue(s,'air.threat',side,{base:d.base, adjacent:true, escape:escape.map(e => ({...e,die:roll(s)}))})
   }, (s, side) => operational(s) && state(s).threats.some(k => state(s).bases[k].side === side))
 
 const maintenance = ['airMaintenance','strategicMaintenance'] as const

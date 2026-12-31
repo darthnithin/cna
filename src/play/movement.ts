@@ -235,6 +235,7 @@ function marchOrder(s: Game, actor: Side, d: March, declare: boolean | string = 
   const units = group(s, actor, d.unit, d.stack)
   const b = boardIndex(s), origin = units[0].hex
   const lead = units.find(u => isCombat(s, u))
+  check(!depots.length || lead === units[0], '§32.33 Lead with the combat unit escorting the supply counter')
   const phasing = s.phase === 'movement'
   // §§27.43–44. Raiders never obstruct travel. Entering their hex opens
   // an optional search for each combat counter still entitled to one.
@@ -242,34 +243,66 @@ function marchOrder(s: Game, actor: Side, d: March, declare: boolean | string = 
   const search = phasing && lead && units.some(v => isCombat(s, v) && v.kind !== 'hq' && !recon.spotters.includes(v.id))
   const sightings = new Set(search ? Object.keys(recon.raiders).map(key => s.units[key])
     .filter(v => v.status === 'active' && v.side !== actor).map(v => v.hex) : [])
-  const legs: Leg[] = []
-  let from = origin, trigger: Approach | null = null
+  // Validate even the part beyond the first stop. Otherwise a commander
+  // could append an impossible crossing and ask whether validation passed
+  // to learn that a concealed encounter had interrupted the march.
+  const plan: Leg[] = [], convoy = units.flatMap(v => attachedTrucks(s, v))
+  let from = origin, trigger: Approach | null = null, until = d.path.length, halted = false
   for (const [i, to] of d.path.entries()) {
     const last = i === d.path.length - 1
-    const { leg, here } = legAt(s, b, units, from, to, last, d.via?.[i])
-    const stop = stops(s, units, leg, here, i === 0)
-    legs.push(leg)
-    if (phasing && lead) {
-      trigger = approach(s, b, lead, to, last && declare)
-      // No route may pass through a fresh enemy approach without resolving
-      // reactions, collapses, capture, airfield threats or raider spotting.
-      const sighted = neighbors(to).some(h => b.occupied(h, other(actor)).length > 0)
-      if (sighted || trigger.rommel || trigger.air || sightings.has(to)) break
-    }
-    if (stop || mineAt(s, to)?.side === other(actor)) break
+    const { leg, here } = legAt(s, b, units, from, to, last, d.via?.[i], convoy)
     from = to
+    if (halted) continue
+    plan.push(leg)
+    halted = stops(s, units, leg, here, i === 0) || mineAt(s, to)?.side === other(actor)
+    if (phasing && lead) {
+      const threat = approach(s, b, lead, to, last && declare)
+      // Visible counters and minefield markers define the intended end.
+      // The actual march can be cut short by a raider or an air evacuation.
+      halted ||= threat.rommel || neighbors(to).some(h => b.occupied(h, other(actor)).length > 0)
+      if (!trigger && (last || halted || threat.air || sightings.has(to))) {
+        // §§9.31–32. A counter may pass through a full friendly stack.
+        // An optional search cannot turn that march into an illegal stop.
+        if (!last && !halted && !threat.air) {
+          try {
+            checkStack(s, leg, here, units, true)
+          } catch (e) {
+            if (e instanceof RuleError) continue
+            throw e
+          }
+        }
+        trigger = threat
+        until = i + 1
+      }
+    }
   }
-  check(!declare || lead && legs.length === d.path.length, '§8.53 Declare an assault only at the actual end of movement')
-  mineDice(s, units, legs)
+  check(!declare || lead && plan.length === d.path.length, '§8.53 Declare an assault only at the intended end of movement')
   const name = phasing ? 'movement.move' : s.phase === 'reaction' ? 'movement.react' : 'movement.relocate'
-  issue(s, name, actor, {
-    unit: d.unit, stack: units.slice(1).map(v => v.id), path: legs,
-    ...(phasing ? { declareAssault: declare } : {}),
-  })
-  if (depots.length) moveSupplies(s, units[0], legs, depots, origin)
-  const t = s.registers.movement.trigger
+  function apply(game: Game, legs: Leg[], promise: boolean | string, verify: boolean) {
+    issue(game, name, actor, {
+      unit: d.unit, stack: units.slice(1).map(v => v.id), path: legs,
+      ...(phasing ? { declareAssault: promise } : {}),
+    })
+    if (depots.length) moveSupplies(game, game.units[d.unit], legs, depots, origin)
+    const t = game.registers.movement.trigger
+    if (verify && promise && t?.declared) checkDeclaredAssault(game, game.units[t.mover], t.declared)
+    return t
+  }
+  // A long, unaffordable route or impossible declaration must fail even
+  // if a hidden raider would shorten the route or mines would kill the
+  // declaring unit. Rehearse such orders without casualties or live dice.
+  const interrupted = until < plan.length
+  const field = mineAt(s, plan.at(-1)!.to)?.side === other(actor)
+  const rehearse = interrupted || (field && !!declare)
+  if (rehearse) {
+    const safe = Object.fromEntries(units.map(u => [u.id, 1]))
+    const path = plan.map((leg, i) => field && i === plan.length - 1 ? { ...leg, mineRolls: safe } : leg)
+    apply(structuredClone(s), path, declare, true)
+  }
+  const legs = plan.slice(0, until)
+  mineDice(s, units, legs)
+  const t = apply(s, legs, interrupted ? false : declare, !rehearse)
   if (phasing && t && trigger) {
-    if (t.declared) checkDeclaredAssault(s, s.units[t.mover], t.declared)
     t.adjacent = t.adjacent.filter(k => trigger!.adjacent.includes(k))
     t.rommel = trigger.rommel
   }

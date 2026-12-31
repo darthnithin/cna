@@ -177,7 +177,7 @@ function mapBase(s: Game, side: Side, hex: string, kind: Kind) {
   return s.registers.air.bases[id]
 }
 
-const amiriya = () => ['E3212', ...neighbors('E3212')].filter(hex => cell(hex).terrain === 'clear')
+export const amiriya = () => ['E3212', ...neighbors('E3212')].filter(hex => cell(hex).terrain === 'clear')
 
 // Default choices for owner-placed facilities. Keep bases close to troops
 // and supplies, use real airfields in the region, stay away from the front.

@@ -7,7 +7,7 @@ import { RuleError, check, count, hex, id, positive, unit } from '../rules.ts'
 import { armorProtection, armorTargets, barrageGuns, checkForce, components, type ArmorLoss } from '../rules/combat.ts'
 import { retreatTogether } from '../rules/command.ts'
 import { fortLevel, generalEngineer } from '../rules/engineering.ts'
-import { canBombard } from '../rules/fleet.ts'
+import { canBombard, layforcePassage } from '../rules/fleet.ts'
 import { formation } from '../rules/forces.ts'
 import { knownUnit } from '../rules/recon.ts'
 import { cost, type Step } from '../rules/movement.ts'
@@ -494,7 +494,17 @@ function absorbArmor(s: Game) {
   }
 }
 
-function autoRetreat(s: Game) {
+const fallbackOrder = z.strictObject({
+  path: z.array(hex).max(12).optional(), layforce: id.optional(),
+})
+
+/** The roll is already recorded before the defender sees the result. */
+export function fallbackWindow(s: Game): Side | null {
+  const p = s.phase === 'assault' && book(s).pending
+  return p && p.retreat && !p.captureRest && !p.engaged && s.phasing ? other(s.phasing) : null
+}
+
+export function resolveFallback(s: Game, d: z.output<typeof fallbackOrder> = {}) {
   const p = book(s).pending!
   const actor = s.phasing!, side = other(actor), at = p.target
   const defending = occupied(s, at, side)
@@ -502,15 +512,23 @@ function autoRetreat(s: Game) {
   const sources = unique(p.attack.units.map(k => s.units[k].hex))
   const attacker = priority(actor, sources.flatMap(h => present(s, h, actor).map(u => u.id)))
   const defender = priority(side, present(s, at, side).map(u => u.id))
-  const own = { attacker, defender }
+  if (d.layforce) {
+    const u = unit(s, d.layforce, 'cw')
+    check(side === 'cw' && u.hex === at, '§27.77 Layforce must defend this hex')
+    layforcePassage(s, u)
+  }
+  const own = { attacker, defender, ...(d.layforce ? { layforce: d.layforce } : {}) }
   if (!p.retreat) {
     issue(s, 'combat.resolve', 'referee', own)
     return
   }
   const stand = () => issue(s, 'combat.resolve', 'referee', { ...own, fallback: 'stand', majorCity: terrain(at) === 'city' })
-  if (policy(s).stand.includes(at) || terrain(at) === 'city') return stand()
-  const moving = defending.filter(u => !firstLine(s, u))
-  if (moving.some(u => !u.cpa || u.kind === 'recovery' && !moving.some(v => isCombat(s, v)))) return stand()
+  if (d.path?.length === 0 || !d.path && (policy(s).stand.includes(at) || terrain(at) === 'city')) return stand()
+  const moving = defending.filter(u => u.id !== d.layforce && !firstLine(s, u))
+  if (!moving.length || moving.some(u => !u.cpa || u.kind === 'recovery' && !moving.some(v => isCombat(s, v)))) {
+    check(!d.path, '§15.82 No mobile stack for this retreat')
+    return stand()
+  }
   const goals = unique([
     ...Object.values(s.depots).filter(d => d.side === side && d.kind !== 'dummy' && isLand(d.hex)).map(d => d.hex),
     ...Object.keys(s.registers.engineering.sites).filter(h => s.registers.engineering.sites[h].city &&
@@ -527,6 +545,7 @@ function autoRetreat(s: Game) {
   })
   options.sort((a, b) => b.credit - a.credit || a.cost - b.cost || a.near - b.near)
   for (const r of options) {
+    if (d.path && (r.path.length !== d.path.length || r.path.some((h,i) => d.path![i] !== h))) continue
     if (!moving.length || moving.some(u => !canFuelMove(s, u, pathCost(s, u, r.steps).cp))) continue
     const fallback = pathCost(s, moving[0], r.steps)
     const ok = attempt(s, draft => {
@@ -537,10 +556,11 @@ function autoRetreat(s: Game) {
     })
     if (ok) return
   }
+  check(!d.path, '§15.82 Illegal mandatory retreat route')
   stand()
 }
 
-function close(s: Game, target: string) {
+export function closeAssault(s: Game, target: string, automatic = false) {
   const actor = s.phasing!, b = book(s)
   check(b.assaultTargets.includes(target), '§15.23 No such outstanding assault')
   const attackers = parts(s, target, actor).filter(f => f.close).map(f => s.units[f.unit])
@@ -560,7 +580,7 @@ function close(s: Game, target: string) {
     result: p ? { differential: p.adjusted, attackLoss: p.attackerLoss,
       defenseLoss: p.defenderLoss, retreat: p.retreat, engaged: p.engaged } : null,
   })
-  if (p) autoRetreat(s)
+  if (p && (automatic || !fallbackWindow(s))) resolveFallback(s)
 }
 
 export const combat: PlayPack = {
@@ -578,7 +598,9 @@ export const combat: PlayPack = {
       (s, actor, d) => issue(s, 'combat.armorLoss', actor, d),
       (s, actor) => book(s).damage.some(h => h.victim === actor && h.losses === null)),
     play('combat.assault', 'assault', 'active', '15, 17', z.strictObject({ target: hex }),
-      (s, _, d) => close(s, d.target), s => book(s).assaultTargets.length > 0),
+      (s, _, d) => closeAssault(s, d.target), s => !book(s).pending && book(s).assaultTargets.length > 0),
+    play('combat.fallback', 'assault', 'opponent', '15.82, 27.77', fallbackOrder,
+      (s, _, d) => resolveFallback(s, d), (s, actor) => fallbackWindow(s) === actor),
   ],
   enter(s) {
     if (!s.world) return
@@ -602,8 +624,8 @@ export const combat: PlayPack = {
       case 'forcePlan': assignCompulsory(s); break
       case 'antiArmor': rollArmor(s); absorbArmor(s); break
       case 'assault':
-        if (book(s).pending) autoRetreat(s)
-        while (book(s).assaultTargets.length) close(s, book(s).assaultTargets[0])
+        if (book(s).pending) resolveFallback(s)
+        while (book(s).assaultTargets.length) closeAssault(s, book(s).assaultTargets[0], true)
         break
     }
   },

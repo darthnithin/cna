@@ -1,8 +1,8 @@
-import { emptyStock, sides, supplies, type Depot, type Game, type Side, type Stock, type Unit } from '../model.ts'
+import { emptyStock, other, sides, supplies, type Depot, type Game, type Side, type Stock, type Unit } from '../model.ts'
 import { check } from '../rules.ts'
 import { addDepot, ammoCapacity, siteAt, tankCapacity, unlimitedBase } from '../rules/supply.ts'
 import { addTrucks, assignTrucks, checkCapacity, configure } from '../rules/transport.ts'
-import { isCombat } from '../world/board.ts'
+import { boardIndex, isCombat } from '../world/board.ts'
 import { cell, country, distance, isLand, neighbors, place } from '../world/map.ts'
 import { historicalMotorization } from './oa.ts'
 import { scenarioData, table } from './scenario.ts'
@@ -80,6 +80,39 @@ function load(s: Game, u: Unit, first: boolean) {
     stock.ammo = ammo * rate.ammo
   }
   checkCapacity(t, u.toe)
+}
+
+/** Split only an uncommitted opening allotment. No movement or handling has
+ * happened yet. Keep the pool ID, truck origin, intrinsic fuel and all cargo. */
+export function takeOpeningTrucks(s: Game, u: Unit, n: number): Unit {
+  const reg = s.registers.transport.trucks
+  const t = reg[u.id]
+  check(s.phase === 'setup' && t && (t.duty === 'convoy' || t.duty === 'cargo') &&
+    Number.isInteger(n) && n > 0 && n <= u.toe, '§59.4 Insufficient uncommitted trucks')
+  if (u.toe === n) return u
+  const key = u.id.slice(0, u.id.lastIndexOf(':')) + ':split'
+  let suffix = 1
+  while (s.units[key + suffix]) ++suffix
+  addTrucks(s, u.side, key + suffix, u.hex, t.type, n, t.origin)
+  const v = s.units[key + suffix]
+  u.toe -= n
+  u.maxToe -= n
+  configure(s, u, t.duty, t.host)
+  configure(s, v, t.duty, t.host)
+  provision(s, u)
+  provision(s, v)
+  // Pack the retained points first, carrying the overflow in the detached group.
+  let space = u.toe
+  for (const r of supplies) {
+    const rate = s.logistics ? loads[t.type][r] : r === 'fuel' ? 3 : 1
+    const keep = Math.min(t.cargo[r], space * rate)
+    reg[v.id].cargo[r] = t.cargo[r] - keep
+    t.cargo[r] = keep
+    space -= Math.ceil(keep / rate)
+  }
+  checkCapacity(t, u.toe)
+  checkCapacity(reg[v.id], n)
+  return v
 }
 
 // §59.42. Different starting locations in one deployment may share its truck allotment.
@@ -284,6 +317,61 @@ function frontLine(s: Game): string[] {
     if (isLand(to) && !occupied.has(to) && east(to) > east(h)) line.add(to)
   }
   return [...line]
+}
+
+// Deployment changes can shift the front even if the actor never touches a
+// supply marker. Only the printed groups are subject to §63.35/82/83.
+function checkFront(s: Game) {
+  const front = frontLine(s)
+  for (let i = 1; i <= (s.logistics ? 13 : s.air ? 17 : 15); i++) {
+    const d = s.depots['depot:cw:' + i]
+    const range = Math.min(...front.map(h => distance(h, d.hex)))
+    const legal = s.logistics ? (i <= 5 ? range <= 1 : range > 1)
+      : i <= 13 ? range === 0 : range > (i <= 15 ? 2 : 3)
+    check(legal, '§§63.35, 63.82–83 Deployment would invalidate Commonwealth supply sites')
+  }
+}
+
+/** §§59.43–44. Check all opening allotments after either army changes its deployment.
+ * The first four parts of a convoy ID identify its scenario pool even after a split. */
+export function checkConvoySites(s: Game, side: Side): void {
+  const start = scenarioData(s) as Start
+  if (start.group === 4 && side === 'cw') checkFront(s)
+  const pools = convoyPools(s, start, side)
+  const board = boardIndex(s)
+  const bases = new Set(Object.values(s.registers.air.bases).filter(b => b.side === side && b.region === 'map').map(b => b.hex))
+  // A §59.66C counter cannot itself qualify a location for its own carriers.
+  const dumps = new Set(Object.values(s.depots).filter(d =>
+    d.side === side && d.kind !== 'dummy' && d.id.startsWith('depot:')).map(d => d.hex))
+  const tobruk = start.group === 3 && side === 'cw'
+  const near = { light: 0, medium: 0, heavy: 0 }
+  for (const [id, t] of Object.entries(s.registers.transport.trucks)) {
+    const u = s.units[id]
+    if (u.side !== side || (t.duty !== 'convoy' && t.duty !== 'supply')) continue
+    const h = u.hex
+    const p = pools[Number(id.split(':')[3])]?.placement
+    check(p, '§59.41 Unknown opening truck allotment')
+    const listed = positions(p)
+    check(!listed.length || listed.includes(h), '§59.44 Outside the listed truck locations')
+    if (p.box) continue
+    check(isLand(h) && !h.startsWith('M') && !board.occupied(h, other(side)).length && !board.hostileZone(h, side),
+      '§59.44 Illegal convoy location')
+    if (p.air_facility) {
+      check(bases.has(h) && !(tobruk && h === 'C4807'), '§§59.43, 62.34 Ineligible air facility')
+      continue
+    }
+    check((!p.region || country(h) === p.region) && (!p.sheets || p.sheets.includes(cell(h).sheet)),
+      '§59.44 Outside the allotted territory')
+    // R-160 gives an explicit road and dump-site list even where a site is unused.
+    if (!listed.length) {
+      const site = cell(h).settlement
+      check(dumps.has(h) || board.occupied(h, side).some(v => isCombat(s, v)) ||
+        site === 'major-city' || site === 'village' || site === 'oasis', '§59.44 Unsupported convoy site')
+    }
+    if (tobruk && distance(h, 'C4807') <= 5) near[t.type] += u.toe
+  }
+  check(s.logistics ? near.light <= 10 && near.medium <= 20 && near.heavy <= 10 : near.medium <= 30,
+    '§62.34 Too many convoy points within five hexes of Tobruk')
 }
 
 function suppliesFor(s: Game, start: Start, side: Side) {

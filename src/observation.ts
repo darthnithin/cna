@@ -10,9 +10,10 @@ import { armorTargets } from './rules/combat.ts'
 import { isReplacement } from './rules/forces.ts'
 import { firstLine } from './rules/transport.ts'
 import { airScheduleView } from './setup/air-arrivals.ts'
+import { openingAreas } from './setup/deployment.ts'
 import { counterBlocks } from './setup/oa.ts'
 import { flightCounter } from './play/air.ts'
-import { barrageTargets } from './play/combat.ts'
+import { barrageTargets, fallbackWindow } from './play/combat.ts'
 import { reconView } from './play/recon.ts'
 import { shippingView } from './play/shipping.ts'
 import { boardIndex } from './world/board.ts'
@@ -145,6 +146,7 @@ function combatView(s: Game, actor: Side, owns: (id: string) => boolean) {
     damage: s.phase === 'antiArmor' ? c.damage.filter(d => d.victim === actor)
       .map(d => ({ ...d, targets: armorTargets(s, d.target, actor) })) : [],
     assaultTargets: s.phase === 'assault' ? c.assaultTargets : [],
+    fallback: fallbackWindow(s) === actor ? { target: c.pending!.target, hexes: c.pending!.retreat } : null,
     reports: s.world?.combatReports ?? [],
   }
 }
@@ -362,6 +364,7 @@ export function observe(s: Game, actor: Side) {
     phasing: s.phasing, repeat: s.repeat, weather: s.weather, railClosure: s.railClosure,
     pending: s.pending, confirmed: s.confirmed, result: s.result, rommel: s.rommel,
     control: s.world.control, railControl: s.world.railControl ?? {},
+    ...(s.phase === 'setup' ? { deployment: openingAreas(s, actor) } : {}),
     units: select(s.units, owns), depots: select(s.depots, (_, d) => d.side === actor),
     enemy: opposingMap(s, actor),
     registers: {

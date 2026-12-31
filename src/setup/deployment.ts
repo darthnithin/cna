@@ -1,7 +1,7 @@
 import { catalog, opening } from '../calendar.ts'
 import { sides, type Game, type Side, type Unit } from '../model.ts'
 import { check } from '../rules.ts'
-import { markOversized, receiveRepaired } from '../rules/forces.ts'
+import { formationRoot, markOversized, receiveRepaired } from '../rules/forces.ts'
 import { cell, cells, country, distance, isLand, place } from '../world/map.ts'
 import { stackLimit, stackLoad } from '../world/board.ts'
 import { addCounter, counterAvailable, oaCounter, oaCounters, oaFormations } from './oa.ts'
@@ -88,6 +88,19 @@ function east(hex: string) {
   const c = cell(hex)
   return 2 * c.q + c.row
 }
+
+// §62.41 says any Italian infantry division. Both motorised and semi-
+// motorised infantry count, including Savona on either side of the border.
+function italianHost(s: Game, id: string) {
+  const u = s.units[id]
+  const type = oaCounters.get(id)?.organisation
+  return u?.status === 'active' && u.italian && isLand(u.hex) &&
+    (type === 'semi-motorised-infantry-division' || type === 'motorised-infantry-division')
+}
+const tankHosts = (p: Placement) => !!p.constraint?.includes('Italian infantry division')
+const hasRommel = (r: Row) => r.units.some(u => u.unit === leader)
+const splitTrieste = (s: Game, r: Row) => start(s) === 57 && r.units.some(u => u.unit === trieste)
+
 function area(s: Game, p: Placement): string[] {
   if (p.box) return [p.box === 'tripoli' ? 'Tripoli' : 'Tripolitania']
   if (p.place) return [p.place].flat().flatMap(place)
@@ -95,10 +108,7 @@ function area(s: Game, p: Placement): string[] {
   if (p.hexes) return [...p.hexes]
   if (p.stacked_with) return [...new Set(Object.values(s.units)
     .filter(u => u.id.startsWith('unit:de:') && u.status === 'active' && isLand(u.hex)).map(u => u.hex))]
-  if (p.region && p.constraint?.includes('Italian infantry division')) {
-    return Object.values(s.units).filter(u => u.italian && u.status === 'active' && country(u.hex) === 'libya' &&
-      oaCounters.get(u.id)?.organisation === 'semi-motorised-infantry-division').map(u => u.hex)
-  }
+  if (tankHosts(p)) return [...new Set(Object.values(s.units).filter(u => italianHost(s, u.id)).map(u => u.hex))]
   const land = [...cells.keys()].filter(isLand)
   if (p.within) {
     const { of, hexes } = p.within
@@ -117,6 +127,70 @@ export function deploymentHexes(s: Game, side: Side, index: number): string[] {
   const row: Row = scenarioData(s).sides[side].deployments[index]
   check(row, 'Unknown deployment group')
   return area(s, row.placement)
+}
+
+/** Owner-only printed choices. Do not filter areas by enemy units, supplies
+ * or works. Exact legality depends on the entire proposed placement. */
+export function openingAreas(s: Game, side: Side) {
+  if (s.phase !== 'setup' || !s.world?.deployment) return []
+  const rows: Row[] = scenarioData(s).sides[side].deployments
+  const records = s.world.deployment[side]
+  const printed = new Set(records.flatMap(g => g.unitIds))
+  return records.flatMap(({ unitIds }, group) => {
+    const row = rows[group], p = row.placement
+    if (!unitIds.length && !hasRommel(row)) return []
+    const hexes = area(s, p)
+    if (hexes.length <= 1 && !hasRommel(row) && !tankHosts(p)) return []
+    // A battle group formed during setup has its own HQ, off the original roster.
+    const extra = unitIds.map(id => formationRoot(s, s.units[id]).id).filter(id => !printed.has(id))
+    return [{
+      group, unitIds: [...new Set([...unitIds, ...extra])], hexes,
+      ...(p.apart ? { apart: p.apart } : {}),
+      ...(splitTrieste(s, row) ? { splitEvenly: true } : {}),
+      ...(hasRommel(row) ? { rommel: true } : {}),
+      ...(tankHosts(p) ? { hosts: [...printed].filter(id => italianHost(s, id)) } : {}),
+    }]
+  })
+}
+
+/** Validate and synchronize the printed rows after a simultaneous deployment
+ * order. The command layer has already moved the counters on a private draft. */
+export function refreshDeployment(s: Game, side: Side, moved: Set<string>) {
+  const rows: Row[] = scenarioData(s).sides[side].deployments
+  for (const [i, record] of s.world!.deployment![side].entries()) {
+    const row = rows[i], p = row.placement
+    const ids = record.unitIds
+    if (!ids.some(k => moved.has(k)) && !hasRommel(row) && !tankHosts(p)) continue
+    const eligible = area(s, p)
+    const positions = ids.map(k => s.units[k].hex)
+    if (hasRommel(row)) {
+      const at = s.registers.command.hex
+      check(at && area(s, { stacked_with: 'german-unit' }).includes(at),
+        '§31 Rommel requires a German escort')
+      positions.push(at)
+    }
+    const hexes = [...new Set(positions)]
+    check(hexes.every(h => eligible.includes(h)), '§59.2 Outside the printed deployment area')
+    if (tankHosts(p)) for (const id of ids) {
+      const host = s.registers.forces.attached[id]
+      check(italianHost(s, host) && s.units[host].hex === s.units[id].hex,
+        '§62.41 Attach each tank battalion to an Italian infantry division')
+    }
+    if (p.apart) {
+      // `plans` places each division before its contiguous subordinate tree.
+      // Use the printed division, even if a battalion was detached in setup.
+      const starts = row.units.map(l => ids.indexOf(l.unit!))
+      const divisions = starts.map((a, n) => new Set(positions.slice(a, starts[n + 1])))
+      for (const [n, division] of divisions.entries()) for (const h of division)
+        for (const other of divisions.slice(0, n)) for (const at of other)
+          check(distance(h, at) >= p.apart, '§61.41 Divisions too close together')
+    }
+    if (splitTrieste(s, row)) {
+      const sizes = eligible.map(h => positions.filter(at => at === h).length)
+      check(Math.max(...sizes) - Math.min(...sizes) <= 1, '§62.41 Divide Trieste evenly between its three hexes')
+    }
+    record.hexes = hexes
+  }
 }
 
 // R-100. Only subordinate counters implied by a parent use their arrival
@@ -232,7 +306,7 @@ function plans(s: Game, side: Side): Plan[] {
       if (m.id === de('200-schutzen-regt-hq') && start(s) === 102) m.attached = null
       if (start(s) === 57 && side === 'axis' && m.assigned === trieste) m.attached = null
     }
-    const dynamic = row.placement.stacked_with || row.placement.constraint?.includes('Italian infantry division')
+    const dynamic = row.placement.stacked_with || tankHosts(row.placement)
     result.push({ side, index, row, members, eligible: dynamic ? [] : area(s, row.placement) })
   }
   for (const { members } of result) for (const m of members) {
@@ -298,12 +372,12 @@ function placeGroup(s: Game, plan: Plan, stacks: Map<string, Unit[]>) {
     'Missing or non-land setup area for ' + side + ' group ' + index)
   const choices = preferences(s, plan)
   const units = form(s, plan)
-  const split = start(s) === 57 && members.some(m => m.id === trieste)
+  const split = splitTrieste(s, row)
   for (const group of units) {
     const first = group[0]
     // §62.41 III(M) and LII(M) require Italian infantry hosts, not just a
     // Libyan location. Give each its own division and its own truck group.
-    if (areaRule.constraint?.includes('Italian infantry division')) {
+    if (tankHosts(areaRule)) {
       const parent = first.id === it('iiim-tank-bn') ? it('17th-pavia-div-hq') : it('25th-bologna-div-hq')
       s.registers.forces.attached[first.id] = parent
     }
@@ -325,7 +399,7 @@ function placeGroup(s: Game, plan: Plan, stacks: Map<string, Unit[]>) {
     if (!areaRule.box && group.some(u => u.kind !== 'raider')) s.world!.control[chosen] = side
   }
   record.unitIds = members.map(m => m.id)
-  if (row.units.some(u => u.unit === leader)) {
+  if (hasRommel(row)) {
     const escort = [de('dak-hq'), pz21].map(id => s.units[id]).find(u => u && choices.includes(u.hex))
     check(escort, '§31 Rommel requires a German escort within the deployment area')
     s.registers.command.hex = escort.hex

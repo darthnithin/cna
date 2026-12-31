@@ -3,7 +3,9 @@ import { emptyStock, other, phases, sides, supplies, type Game, type Side, type 
 import { check, die, hex, id, order, positive, unit, weatherAt, type RulePack } from '../rules.ts'
 import { counterBlocks } from '../setup/oa.ts'
 import { lose, makeUnit, spend } from '../units.ts'
-import { isCombat } from '../world/board.ts'
+import { isCombat, stackLimit, stackValue } from '../world/board.ts'
+import { isLand } from '../world/map.ts'
+import { replacementStack } from './breakdown.ts'
 import { airSite } from './engineering.ts'
 import { forfeit, isReplacement, receiveRepaired, repatriate } from './forces.ts'
 import { advanceTransit, checkStack, cost, distance, fighters, routeStepSchema, satisfy } from './movement.ts'
@@ -219,6 +221,20 @@ function capturedStock(s: Game, side: Side, at: string, stock: Stock) {
   for (const k of supplies) d.stock[k] += Math.min(stock[k], dumpRoom(s, d, k))
 }
 
+// §§17.54, 20.46, R-152. The receiving stack cannot refuse the material or
+// march it away immediately. Extend R-189 only by the new captive RP load.
+function takeEquipment(s: Game, owner: Side, at: string, kind: 'gun' | 'tank' | 'truck' | 'recce',
+  model: string, points: number, italian: boolean) {
+  const world = s.world
+  const before = world && kind !== 'truck' && isLand(at) ? replacementStack(s, owner, at) : null
+  receiveRepaired(s, owner, at, kind, model, points, italian, true)
+  if (!world || before === null || replacementStack(s, owner, at) === before) return
+  const load = stackValue(s, at, owner)
+  if (load <= stackLimit(at)) return
+  const allowance = world.stackAllowance ??= {}
+  allowance[at] = load
+}
+
 /** §§15.86, 17.51, 28.3. Caller applies losses. Already damaged markers stay in §22. */
 export function recordCapture(s: Game, victim: Unit, amount: number, at = victim.hex, capturedModel?: string) {
   check(Number.isSafeInteger(amount) && amount >= 0 && amount <= victim.toe, '§15.86 Invalid capture')
@@ -234,9 +250,9 @@ export function recordCapture(s: Game, victim: Unit, amount: number, at = victim
       const n = Math.min(left, b.points)
       if (b.type === 'tank' || b.type === 'artillery' || b.type === 'anti-air' || b.type === 'anti-tank') {
         if (s.air || victim.side !== 'axis' || b.type !== 'anti-air')
-          receiveRepaired(s, other(victim.side), at, b.type === 'tank' ? 'tank' : 'gun', b.model, n, victim.italian, true)
+          takeEquipment(s, other(victim.side), at, b.type === 'tank' ? 'tank' : 'gun', b.model, n, victim.italian)
       } else if (b.type === 'recce') {
-        receiveRepaired(s, other(victim.side), at, 'recce', b.model, n * (b.model === 'armoured-car' ? 2 : 1), victim.italian, true)
+        takeEquipment(s, other(victim.side), at, 'recce', b.model, n * (b.model === 'armoured-car' ? 2 : 1), victim.italian)
       }
       left -= n
       if (!left) return
@@ -251,7 +267,7 @@ export function recordCapture(s: Game, victim: Unit, amount: number, at = victim
     if (!s.air && victim.side === 'axis' && specialty === 'antiAir') return // §32.81
     const model = capturedModel ?? (kind === 'truck' ? truckType(s, victim) : s.registers.breakdown.profiles[victim.id]?.model ?? victim.id)
     const n = kind === 'recce' && specialty === 'armoredCar' ? 2 * amount : amount
-    receiveRepaired(s, other(victim.side), at, kind, model, n, victim.italian, true)
+    takeEquipment(s, other(victim.side), at, kind, model, n, victim.italian)
   } else {
     intake(s, victim.side, at, victim.id, victim.italian, kind === 'hq' ? 1 : amount)
   }
@@ -266,7 +282,7 @@ export function surrenderUnit(s: Game, victim: Unit, at = victim.hex) {
   }
   const guns = s.registers.forces.guns[victim.id]
   if (guns?.quantity) {
-    receiveRepaired(s, other(victim.side), at, 'gun', guns.model, guns.quantity, victim.italian, true)
+    takeEquipment(s, other(victim.side), at, 'gun', guns.model, guns.quantity, victim.italian)
     delete s.registers.forces.guns[victim.id]
   }
   // §3.36 counts HQ staff even on a zero-TOE frame. Losing the organic
@@ -363,7 +379,7 @@ const surrender = order('prisoners.surrender', voluntary, 'both', '17.51–56', 
   }
   for (const lot of forfeit(s, actor, d.hex)) {
     if (lot.kind === 'infantry') intake(s, actor, receiver.hex, 'Replacements', lot.italian, lot.quantity)
-    else receiveRepaired(s, receiver.side, receiver.hex, lot.kind, lot.model, lot.quantity, lot.italian, true)
+    else takeEquipment(s, receiver.side, receiver.hex, lot.kind, lot.model, lot.quantity, lot.italian)
   }
   captureAt(s, receiver, d.hex)
   if (d.receivingDump) {

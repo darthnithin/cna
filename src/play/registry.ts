@@ -3,7 +3,7 @@ import { type Game, type Phase, type Side } from '../model.ts'
 import { actors, check, id } from '../rules.ts'
 import { issue } from '../registry.ts'
 import { play, type Play, type PlayPack } from './types.ts'
-import { combat } from './combat.ts'
+import { combat, fallbackWindow } from './combat.ts'
 import { movement } from './movement.ts'
 import { breakdown } from './breakdown.ts'
 import { engineering } from './engineering.ts'
@@ -18,6 +18,8 @@ import { command } from './command.ts'
 import { recon, interceptWindow } from './recon.ts'
 import { fleet } from './fleet.ts'
 import { forces } from './forces.ts'
+import { openingStock } from './stock.ts'
+import { openingGround } from './ground.ts'
 
 const selection = z.strictObject({ units: z.array(id).min(1).max(2000) })
 const reserve: PlayPack = {
@@ -34,7 +36,7 @@ const reserve: PlayPack = {
 // resolved combat and setup operations, none of which are implicitly exported.
 const packs: PlayPack[] = [
   reserve, combat, movement, engineering, transport, forces, shipping, fleet, aircombat, air, recon,
-  command, breakdown, prisoners, rations, supply,
+  command, breakdown, prisoners, rations, supply, openingStock, openingGround,
 ]
 export const commands = new Map<string, Play>()
 const byPhase = new Map<Phase, Play[]>()
@@ -47,6 +49,8 @@ for (const pack of packs) for (const action of pack.plays) {
   }
 }
 export function permitted(s: Game, actor: Side, a: Play): boolean {
+  const defender = fallbackWindow(s)
+  if (defender) return actor === defender && a.name === 'combat.fallback'
   const captor = intakeWindow(s)
   if (captor) return actor === captor && intakeOrder(a.name) && a.phases.includes(s.phase) &&
     (a.available?.(s, actor) ?? true)

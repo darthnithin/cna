@@ -1140,7 +1140,7 @@ function quotas(group: Victim[], losses: number) {
   return shares
 }
 
-function casualties(s: Game, result: Assault, side: Side, extra: number, priority: string[]) {
+function casualties(s: Game, result: Assault, side: Side, extra: number, priority: string[], embarked?: string) {
   const at = result.target, offensive = side === s.phasing, b = book(s)
   const strength = offensive ? result.attack : result.defense
   const overrun = result.overrun && !offensive
@@ -1185,7 +1185,12 @@ function casualties(s: Game, result: Assault, side: Side, extra: number, priorit
     }
   }
   const raw = Math.round(sum(main, r => r.weight * r.n))
-  const losses = charts.rawLoss(raw, percentage, offensive || overrun)
+  // §27.77 The ship satisfies Layforce's retreat even if the rest of a mixed
+  // stack stands. Apply the shortfall only to the land share, rounding once.
+  const afloat = embarked ? sum(main.filter(r => r.u.id === embarked), r => r.weight * r.n) : 0
+  const losses = afloat && extra
+    ? (overrun ? Math.ceil : Math.floor)((raw * percentage - afloat * extra) / 100)
+    : charts.rawLoss(raw, percentage, offensive || overrun)
   let prisoners = charts.rawLoss(losses, captured, true)
   let restrictedBudget = Math.floor(losses / 4)
   let lost = 0
@@ -1239,7 +1244,7 @@ function resolveClose(s: Game, d: z.output<typeof resolve>) {
   const short = city || (!retreat && d.layforce && defending.length === 1)
     ? 0 : Math.max(0, p.retreat - (retreat?.hexes ?? 0))
   casualties(s, p, attacker, 0, d.attacker)
-  casualties(s, p, defender, short * 10, d.defender)
+  casualties(s, p, defender, short * 10, d.defender, d.layforce)
   if (p.captureRest && p.attack.units.some(k => s.units[k].status === 'active')) {
     for (const u of stack(s, at, defender)) surrenderUnit(s, u, at)
   } else if (p.engaged) {

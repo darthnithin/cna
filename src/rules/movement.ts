@@ -545,6 +545,9 @@ function finishMovement(s: Game) {
 
 const move = order('movement.move', 'movement', 'active', '8–10, 18, 26, 29', moveOrder, (s, actor, data) => {
   closeWindow(s)
+  // A promise to assault belongs to the individual approaching counter.
+  // A mine casualty does not transfer that promise to another unit.
+  const promised = data.declareAssault && [data.unit, ...data.stack].find(k => fighter(s, unit(s, k, actor)))
   const movers = runMarch(s, actor, data)
   const m = s.registers.movement
   const lead = movers.find(v => v.status === 'active' && fighter(s, v)) ?? movers[0]
@@ -566,7 +569,7 @@ const move = order('movement.move', 'movement', 'active', '8–10, 18, 26, 29', 
     else eligible.push(key)
   }
   let declared: string | null = null
-  if (data.declareAssault) {
+  if (data.declareAssault && promised === lead.id) {
     const targets = [...new Set(eligible.map(key => s.units[key].hex))]
     declared = typeof data.declareAssault === 'string' ? data.declareAssault : targets.length === 1 ? targets[0] : null
     check(declared && targets.includes(declared) && !lead.reserve && !lead.airPinned, '§8.53 Select one legal adjacent assault target')

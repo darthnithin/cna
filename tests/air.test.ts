@@ -705,7 +705,12 @@ test('§§33 II.D,48 II.D ship strikes at Valletta are tactical while Maltese fi
   const attack = {actor:'axis',name:'air.assign',data} as const
   assert.equal(m.validate({...attack,data:{...data,objective:'airfield',target:'M0802'}}).ok,false)
   assert.equal(m.validate({...attack,data:{...data,target:'M0802'}}).ok,false)
+  assert.deepEqual(m.validate({...attack,data:{...data,planes:['plane:opening:italian:170'],mission:'torpedo'}}),{ok:true})
   m.submit(attack)
+  m.submit({actor:'axis',name:'pass'})
+  assert.deepEqual(m.port('cw').validate({name:'air.assign',data:{
+    id:'guard',planes:['plane:opening:cw:144'],mission:'capD',target:'M0805',
+  }}),{ok:true})
   passTo(m,'airReturn')
   const s = m.snapshot()
   assert.equal(flight(s,data.planes[0]).flight?.status,'complete')
@@ -770,4 +775,76 @@ test('§40.33 simultaneous scramble choices stay secret and cannot block each ot
   assert.equal(flight(s,'plane:opening:cw:55').fueled,false)
   assert.equal(flight(s,'plane:opening:italian:36').fueled,false)
   assert.equal(replay(m.log()).hash,m.hash)
+})
+
+test('§§34.82,35.13,36.14 E-012 on-demand crews use physical slots and a lost crew reserves its number for three stages', () => {
+  let s = match(add(fixture('setup'),'cw',['H'],{},{hex:'E1730'}))
+  s.phase = 'arrivals'
+  damageBase(s,s.registers.air.bases['cw-base'],5)
+  const cw = {base:'cw-base',branch:'cw',kind:'fighter'}
+  assert.throws(() => command(s,'air.commission','cw',{...cw,id:'forged'}),/Unrecognized/)
+  assert.throws(() => command(s,'air.commission','cw',{...cw,branch:'usa'}),/date/)
+  assert.throws(() => command(s,'air.commission','cw',{...cw,branch:'italian'}),/friendly/)
+  s = command(s,'air.commission','cw',cw)
+  s = command(s,'air.commission','cw',cw)
+  const key = 'sgsu:commission:cw:1'
+  assert.equal(s.units[key].hex,'E1730')
+  assert.equal(s.units[key].cpa,25)
+  assert.equal(s.units[key].stacking,0)
+  assert.equal(s.registers.air.bases['cw-base'].maximum,6)
+  assert.equal(capacity(s,s.registers.air.bases['cw-base']),1)
+  assert.throws(() => command(s,'air.commission','cw',cw),/limit/)
+  s.units[key].status = 'eliminated'
+  air.enter!(s)
+  assert.equal(s.registers.air.squadrons[key].lostOn,4)
+  s.stage = 3
+  assert.throws(() => command(s,'air.commission','cw',cw),/limit/)
+  assert.throws(() => command(s,'air.commission','cw',{...cw,replace:key}),/replaceable/)
+  s.stage = 1
+  s.turn++
+  s = command(s,'air.commission','cw',{...cw,replace:key})
+  assert.equal(s.units[key].status,'active')
+  assert.equal(s.registers.air.squadrons[key].lostOn,null)
+  assert.equal(Object.keys(s.registers.air.squadrons).length,3)
+})
+
+test('§§34.82,35.18 Italy and Germany have separate allowances and USAAF has three CPA-30 counters', () => {
+  let s = add(fixture('setup'),'axis',names(11))
+  s = act(s,'air.base','axis',{id:'tripoli',hex:'Tripoli',region:'tripoli'})
+  s = match(s)
+  s.phase = 'arrivals'
+  const axis = {base:'tripoli',branch:'german',kind:'bomber'}
+  assert.throws(() => command(s,'air.commission','axis',{...axis,branch:'italian'}),/limit/)
+  s = command(s,'air.commission','axis',axis)
+  assert.equal(s.units['sgsu:commission:german:1'].hex,'Tripoli')
+  assert.throws(() => command(s,'air.commission','axis',axis),/limit/)
+  let c = match(add(fixture('setup',{turn:91}),'cw',names(24),{},{hex:'E1730'}))
+  c = act(c,'air.squadron','cw',{id:'cw-2',kind:'fighter',base:'cw-base',nation:'cw'})
+  c = act(c,'air.add','cw',{ids:names(13).map(x=>'K'+x),squadron:'cw-2',kind:'fighter',
+    model:'Hurricane',range:40,capabilities:['capD']})
+  c.phase = 'arrivals'
+  const usa = {base:'cw-base',branch:'usa',kind:'transport'}
+  for (let i = 1; i <= 3; i++) {
+    c = command(c,'air.commission','cw',usa)
+    assert.equal(c.units['sgsu:commission:usa:'+i].cpa,30)
+  }
+  // The sixth slot and national allowance permit a regular crew, but no fourth U.S. counter.
+  assert.throws(() => command(c,'air.commission','cw',usa),/limit/)
+  assert.doesNotThrow(() => command(c,'air.commission','cw',{...usa,branch:'cw'}))
+})
+
+test('§37.35 evacuation bookings include every escape before the first die is known', () => {
+  let s = add(fixture('setup'),'cw',['H'])
+  s = act(s,'air.base','cw',{id:'strip',hex:'C1015',kind:'strip'})
+  s = act(s,'air.squadron','cw',{id:'second',base:'cw-base',kind:'fighter',nation:'cw'})
+  s = act(s,'air.add','cw',{ids:['J'],squadron:'second',kind:'fighter',model:'Hurricane',range:40,capabilities:['capD']})
+  s = match(s)
+  s.phase = 'reaction'
+  s.registers.air.threats = ['cw-base']
+  const move = {base:'cw-base',escape:[{plane:'H',destination:'strip'}]}
+  assert.throws(() => command(s,'air.evacuate','cw',{...move,escape:[...move.escape,{plane:'J',destination:'strip'}]}), /suitable escape/)
+  assert.equal(s.world!.draws,0)
+  const result = command(s,'air.evacuate','cw',move)
+  assert.equal(result.world!.draws,1)
+  assert.deepEqual(result.registers.air.threats,[])
 })

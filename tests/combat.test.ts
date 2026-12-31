@@ -600,3 +600,27 @@ test('§6.28 largest-unit morale averages inside each attached formation first',
   s = act(until(s, 'assault'), 'combat.assault', 'axis', quiet)
   assert.equal(s.registers.combat.pending?.attack.morale, 0)
 })
+
+test('World E-050 uses the attached carriers’ fuel and foot CPA for a dry defense', () => {
+  const unit = 'unit:de:i-104-schutzen-bn'
+  const initial = lastChance(unit, 'unit:cw:3-hus')
+  const host = initial.units[unit]
+  const footCPA = host.cpa
+  host.stock.fuel = 0
+  addTrucks(initial, 'axis', 'carriers', host.hex, 'medium', host.toe)
+  assignTrucks(initial, 'axis', { trucks: ['carriers'], duty: 'infantry', target: host.id })
+  const attack = resolveTo(initial, 'forcePlan')
+  const target = 'C3309'
+  const order = () => play(attack, 'force', 'axis', { assignments: [{ unit, target, anti: 1 }] })
+  assert.throws(order, /Fuel required/)
+  attack.units.carriers.stock.fuel = 1
+  assert.doesNotThrow(order)
+  initial.phasing = 'cw'
+  host.cp = footCPA
+  let defense = resolveTo(initial, 'forcePlan')
+  defense = play(defense, 'force', 'cw', { assignments: [{ unit: 'unit:cw:3-hus', target: 'C3308', anti: 2 }] })
+  defense = resolveTo(defense, 'antiArmor')
+  assert.equal(defense.units[unit].cohesion, -3)
+  assert.equal(defense.units[unit].motorized, true)
+  assert.ok(defense.units[unit].cpa > footCPA)
+})

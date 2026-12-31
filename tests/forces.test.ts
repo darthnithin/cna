@@ -730,3 +730,109 @@ test('§58.43 one ten-percent truck reduction across simultaneous production lot
   landReplacements(s,['A','B'],'Tripoli',{})
   assert.equal(s.units.A.toe+s.units.B.toe,9)
 })
+
+test('R-159 the opening Guards release is a single entitlement even after a change of attachment', () => {
+  let s=board('fox')
+  const key='unit:cw:22-gds'
+  add(s,key,'hq',{stacking:2,hex:'E3613'})
+  for(const k of ['A','B','C','tank','support']) add(s,k,k==='tank'?'armor':'infantry',{hex:'E3613'})
+  for(const k of ['A','B']) f(s).attached[k]=key
+  for(const k of ['tank','support']) f(s).profiles[k]=forcesProfile.parse({unit:k,seventhArmored:true})
+  forces.leave!(s)
+  assert(!canDepart(s,s.units.A))
+  delete f(s).attached.B
+  s.turn=27
+  s.stage=1
+  s.phase='arrivals'
+  s=command(s,'cw','release',{unit:'A'})
+  commands.auto!(s)
+  assert(canDepart(s,s.units.A) && canDepart(s,s.units.B) && canDepart(s,s.units[key]))
+  assert(!canDepart(s,s.units.C) && !canDepart(s,s.units.tank))
+  assert(canDepart(s,s.units.support))
+  s.phase='stageEnd'
+  forces.leave!(s)
+  s.stage=2
+  s.units.tank.toe=5
+  s.phase='arrivals'
+  commands.auto!(s)
+  assert(canDepart(s,s.units.C) && canDepart(s,s.units.tank))
+})
+
+test('§8.56 reaction cannot strip an occupied brigade or make a parent vulnerable to a faster battalion', () => {
+  let s=fixture('setup')
+  add(s,'HQ','hq',{stacking:5,cpa:20})
+  f(s).profiles.HQ=forcesProfile.parse({unit:'HQ',level:'division',required:2})
+  for (const k of ['A','B']) {
+    add(s,k,'hq',{stacking:2,cpa:20})
+    f(s).profiles[k]=forcesProfile.parse({unit:k,level:'brigade'})
+    f(s).assigned[k]=f(s).attached[k]='HQ'
+  }
+  add(s,'mover','recce',{cpa:45},'axis')
+  add(s,'sub','infantry',{cpa:20})
+  f(s).assigned.sub=f(s).attached.sub='A'
+  s.phase='reaction'
+  s.registers.movement.trigger={mover:'mover',stack:['mover'],ground:[],adjacent:['A','HQ','B'],declared:'Cairo',rommel:false}
+  assert.throws(()=>cw(s,'detach',{unit:'A'}),/subordinate/)
+  delete f(s).attached.sub
+  assert.throws(()=>cw(s,'detach',{unit:'A'}),/newly pin/)
+  s.registers.movement.trigger.declared=null
+  s=cw(s,'detach',{unit:'A'})
+  assert.equal(s.units.A.cp,1)
+  assert(!f(s).attached.A)
+})
+
+test('R-179 Ramcke pays two infantry points while keeping the heavy weapons attachment role', () => {
+  let s=board()
+  const u=addCounter(s,'unit:de:i-kroh-bn','Tripoli',{toe:6})
+  assert.equal(f(s).profiles[u.id].specialty,'heavyWeapons')
+  s=axis(s,'receive',{id:'rp',kind:'infantry',model:'infantry',quantity:3,hex:'Tripoli',schedule:'setup',target:u.id,ready:true})
+  s.phase='reorganization'
+  s=command(s,'axis','absorb',{unit:u.id,lot:'rp',quantity:1})
+  assert.equal(f(s).lots.rp.quantity,1)
+  assert.equal(s.units[u.id].toe,7)
+})
+
+test('§§8.83, 20.46 delivery uses full off-map stages and real origin fuel even on reversal', () => {
+  let s=board()
+  const u=add(s,'Pz','armor',{hex:'A2802',toe:2,cpa:10},'axis')
+  s.depots.source={id:'source',side:'axis',hex:'Tripoli',kind:'dump',stock:{stores:20,fuel:100,water:0,ammo:0}}
+  const key=receiveRepaired(s,'axis','Tripoli','tank','weapon:de:pz-ii',1)
+  f(s).lots[key].target=u.id
+  s.phase='trucks'
+  const go={lot:key,to:'A2802'}
+  s=command(s,'axis','transit',go)
+  assert.equal(s.world!.forces!.transit[key].position,1)
+  assert.equal(f(s).lots[key].cp,10)
+  const spent=100-s.depots.source.stock.fuel
+  assert(spent>0)
+  assert.throws(()=>command(s,'axis','transit',go),/entire CPA/)
+  finishStage(s)
+  s.phase='trucks'
+  s.phasing='axis'
+  assert.throws(()=>command(s,'axis','transit',{lot:key,to:'Tunis'}),/route/)
+  s=command(s,'axis','transit',{lot:key,to:'Tripoli'})
+  assert(!s.world!.forces!.transit[key])
+  assert.equal(f(s).lots[key].hex,'Tripoli')
+  assert.equal(s.depots.source.stock.fuel,100-spent*2)
+  assert.equal(s.depots.source.stock.stores,16)
+})
+
+test('§§17.6, 27.89 a commando lot cannot use the three-stage infantry shortcut', () => {
+  let s=fixture('setup')
+  add(s,'sas')
+  add(s,'teacher')
+  s=cw(s,'profile',{unit:'sas',specialty:'sas'})
+  s=cw(s,'receive',{id:'three',schedule:'start',kind:'infantry',model:'infantry',quantity:3,hex:'Cairo',target:'sas'})
+  s.phase='training'
+  assert.throws(()=>cw(s,'trainLot',{lot:'three',trainer:'teacher'}),/commandos/)
+  for (let stage=0;stage<12;stage++) {
+    assert.equal(f(s).lots.three.ready,false)
+    s=cw(s,'trainLot',{lot:'three',trainer:'sas'})
+    finishStage(s)
+  }
+  assert.equal(f(s).lots.three.ready,true)
+  s.phase='reorganization'
+  s=cw(s,'absorb',{unit:'sas',lot:'three',quantity:1})
+  assert(!f(s).lots.three)
+  assert.equal(s.units.sas.toe,5)
+})

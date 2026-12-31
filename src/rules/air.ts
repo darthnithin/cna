@@ -354,6 +354,16 @@ function afterGroundAction(s: Game, name: string) {
   if (!s.air || name.startsWith('air.')) return
   if (['movement','reaction','retreat','assault','antiArmor','trucks','rail'].includes(s.phase)) checkOccupation(s)
   syncSquadrons(s)
+  if (name === 'movement.relocate' || name === 'movement.transit' || name === 'movement.react') {
+    const stationed = new Map<string,number>()
+    for (const q of units(s)) {
+      const u = s.units[q.id], b = state(s).bases[q.base]
+      if (q.lostOn !== null || !u || u.hex !== b.hex || b.region !== 'map') continue
+      const n = (stationed.get(b.id) ?? 0) + 1
+      check(n <= b.maximum, '§§36.12,36.14 Too many ground crews at ' + b.hex)
+      stationed.set(b.id,n)
+    }
+  }
   if (name !== 'movement.move') return
   const a = state(s)
   check(!a.threats.length, '§37.35 Allow emergency flight before the next move')

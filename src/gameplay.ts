@@ -9,6 +9,7 @@ import { completionRole, createGame, dispatchControl } from './engine.ts'
 import { optionsSchema, type Control } from './events.ts'
 import { other, sides, type Game, type Side } from './model.ts'
 import { commands, enterPlay, permitted, plays, resolvePlay } from './play/registry.ts'
+import { closeAssault, fallbackWindow, resolveFallback } from './play/combat.ts'
 import { needsReaction } from './play/movement.ts'
 import { intakeWindow, passIntake } from './play/prisoners.ts'
 import { interceptWindow, passIntercept } from './play/recon.ts'
@@ -77,6 +78,8 @@ export function startGame(config: ResolvedConfig): Game {
 // Joint planning is sequential on the wire. Once locked, a commander cannot
 // inspect and revise the first orders after the opponent has committed.
 export function interrupt(s: Game) {
+  const defender = fallbackWindow(s)
+  if (defender) return { kind: 'fallback', actor: defender } as const
   const captor = intakeWindow(s)
   if (captor) return { kind: 'prisoners', actor: captor } as const
   const raider = s.phase === 'trucks' && interceptWindow(s)
@@ -166,7 +169,7 @@ function finish(s: Game, e: Control) {
 }
 
 function forced(s: Game): Control | null {
-  if (intakeWindow(s)) return null
+  if (fallbackWindow(s) || intakeWindow(s)) return null
   switch (s.phase) {
     case 'finished': return null
     case 'rommel': return { type: 'rommel', actor: 'axis', dice: pair(s) }
@@ -194,6 +197,10 @@ export function runAction(s: Game, a: ParsedAction) {
     check(permitted(s, a.actor, play), a.name + ' unavailable to ' + a.actor + ' at ' + s.phase + ' (§' + play.rule + ')')
     play.run(s, a.actor, a.data)
     occupy(s)
+  } else if (fallbackWindow(s)) {
+    check(a.name === 'pass' && !Object.keys(a.data).length, 'Only a retreat order or pass is available')
+    resolveFallback(s)
+    occupy(s)
   } else if (intakeWindow(s)) {
     check(a.name === 'pass' && !Object.keys(a.data).length, 'Only prisoner disposition or pass is available')
     passIntake(s, a.actor)
@@ -201,6 +208,11 @@ export function runAction(s: Game, a: ParsedAction) {
   } else if (s.phase === 'trucks' && interceptWindow(s) && a.name === 'pass') {
     check(!Object.keys(a.data).length, 'Intercept pass takes no parameters')
     passIntercept(s)
+  } else if (s.phase === 'assault' && s.registers.combat.assaultTargets.length) {
+    // Passing on target priority can never waive the other side's retreat.
+    check(a.name === 'pass' && !Object.keys(a.data).length, 'Choose an assault or pass')
+    closeAssault(s, s.registers.combat.assaultTargets[0])
+    occupy(s)
   } else execute(s, control(s, a))
 
   // Any roll, mandatory cleanup, arrival or assessment that needs no decision
