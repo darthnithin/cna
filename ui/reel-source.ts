@@ -12,11 +12,12 @@ import { diceSince } from '../src/random.ts'
 import { isReplacement } from '../src/rules/forces.ts'
 import { firstLine } from '../src/rules/transport.ts'
 import { oaCounters } from '../src/setup/oa.ts'
+import { table } from '../src/setup/scenario.ts'
 import { cells } from '../src/world/map.ts'
 import { finalFacts } from '../src/world/victory.ts'
 import {
   emptyStats, flag, type AirGroup, type Conditions, type DepotRow, type ForceStats, type PackedReel,
-  type ReelAction, type Tick, type UnitInfo, type UnitRow, type Vessel, type VictoryInputs,
+  type Equipment, type ReelAction, type Tick, type UnitInfo, type UnitRow, type Vessel, type VictoryInputs,
 } from './reel.ts'
 
 const dice = z.array(z.int().min(1).max(6))
@@ -110,7 +111,7 @@ function label(s: Game, id: string): UnitInfo {
 /** Mirrors opposingMap in src/observation.ts. Rebuilding two entire views
  * per action would serialize tens of gigabytes over a campaign. Tests compare
  * this restricted field projection to both real views, including markers. */
-function groundRow(s: Game, u: Unit, passengers: Set<string>): UnitRow {
+function groundRow(s: Game, u: Unit, passengers: Set<string>, equipment: number): UnitRow {
   const { transport, forces, recon, prisoners } = s.registers
   const id = u.id, truck = transport.trucks[id]
   const attached = forces.attached[id] ?? null
@@ -130,6 +131,7 @@ function groundRow(s: Game, u: Unit, passengers: Set<string>): UnitRow {
     u.hex, u.side, u.kind, u.status, flags, u.toe, u.maxToe, u.cp, u.cpa, u.cohesion, u.morale,
     u.stacking, u.reserve, u.work, st.fuel, st.ammo, st.water, st.stores, attached, truck?.host ?? null,
     forces.guns[id]?.quantity ?? 0, cargo?.fuel ?? 0, cargo?.ammo ?? 0, cargo?.water ?? 0, cargo?.stores ?? 0,
+    equipment, truck?.origin ?? null,
   ]
 }
 
@@ -158,15 +160,49 @@ function aircraft(s: Game) {
     const hex = airborne ? p.flight!.target : a.bases[p.base]?.hex ?? p.base
     const kind = airborne ? flightCounter(p).kind : a.squadrons[p.squadron]?.kind ??
       (p.kind === 'transport' ? 'transport' : p.kind.startsWith('fighter') ? 'fighter' : 'bomber')
-    const key = p.side + (airborne ? '+' : '-') + kind + ':' + hex
+    const key = p.side + (airborne ? '+' : '-') + kind + ':' + hex + ':' + p.model + ':' + (p.designation ?? '')
     const known = counts.get(key)
     if (known) known.count++
-    else counts.set(key, { side: p.side, hex, kind, count: 1, airborne })
+    else counts.set(key, { side: p.side, hex, kind, count: 1, airborne, model: p.model,
+      designation: p.designation ?? titleCase(p.model.split(':').at(-1)!) })
   }
   return [...counts.values()]
 }
 
+type Weapon = { id: string, weapon: string, class: string }
+const weapons = new Map((table('weapon-systems').rows as Weapon[]).map(row => [row.id, row]))
+
+// Holdings can change during play. In particular a captured tank can have
+// a different nationality from the unit that is currently operating it.
+class EquipmentIndex {
+  readonly rows: Equipment[][] = [[]]
+  readonly #codes = new Map<string, number>()
+  record(s: Game, id: string) {
+    const holdings = s.registers.oa?.[id]?.holdings
+    if (!holdings?.length) return 0
+    let key = ''
+    for (const h of holdings) if (h.points && (h.weapon.startsWith('weapon:') || h.weapon === 'armoured-car')) {
+      key += h.weapon + '=' + h.points + '|'
+    }
+    if (!key) return 0
+    const prior = this.#codes.get(key)
+    if (prior !== undefined) return prior
+    const models: Equipment[] = []
+    for (const { weapon, points } of holdings) {
+      if (!points) continue
+      const row = weapons.get(weapon)
+      if (row) models.push({ weapon, points, name: row.weapon, type: row.class })
+      else if (weapon === 'armoured-car') models.push({ weapon, points, name: 'Armored car', type: 'recce' })
+    }
+    const index = this.rows.length
+    this.rows.push(models.sort((a, b) => b.points - a.points))
+    this.#codes.set(key, index)
+    return index
+  }
+}
+
 class Index {
+  readonly equipment = new EquipmentIndex()
   readonly units = new Ledger<UnitRow>(0)
   readonly depots = new Ledger<DepotRow>(1)
   readonly control = new Ledger<[Side]>(2)
@@ -190,7 +226,7 @@ class Index {
     totals.axis.toe = totals.cw.toe = totals.axis.replacements = totals.cw.replacements = 0
     for (const id in s.units) {
       const u = s.units[id]
-      const row = groundRow(s, u, passengers)
+      const row = groundRow(s, u, passengers, this.equipment.record(s, id))
       const old = this.units.record(id, row, rev, patch)
       if (this.identities.length < this.units.ids.length) this.identities.push(label(s, id))
       if (u.kind === 'truck' || u.kind === 'sgsu' || u.kind === 'recovery' ||
@@ -308,7 +344,7 @@ export function compileReel(input: unknown): PackedReel {
     setupDice: log.setupDice, actions, phaseTitles: { ...phaseTitles },
     end: { turn: s.turn, stage: s.stage, phase: s.phase, actor: nextPlayer(s) },
     units: index.identities, depots: index.depots.ids, hexes: index.control.ids, ticks: index.ticks,
-    unitRows: index.units.table.rows, depotRows: index.depots.table.rows,
+    unitRows: index.units.table.rows, depotRows: index.depots.table.rows, equipment: index.equipment.rows,
     conditions: index.weather.rows, air: index.air.rows, fleet: index.fleet.rows, stats: index.stats.rows,
   }
 }

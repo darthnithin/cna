@@ -12,6 +12,9 @@ import type { Depot, Game, Moment, Phase, Side, Stock, Unit } from '../src/model
 import type { Verdict } from '../src/victory.ts'
 export type { Phase, Side, Stock, UnitKind } from '../src/model.ts'
 
+export interface Equipment { weapon: string, name: string, points: number, type: string }
+type Origin = 'italian' | 'cw' | 'german' | null
+
 export interface ReelAction extends LogEntry {
   revision: number
   summary: string
@@ -32,6 +35,9 @@ export type ReelUnit = Pick<Unit, 'id' | 'side' | 'hex' | 'kind' | 'status' | 't
   attached: string | null
   host: string | null
   cargo: Stock
+  /** Named weapon holdings at this instant, in TOE points. */
+  equipment: Equipment[]
+  truckOrigin: Origin
   /** Auxiliary guns are separate from the unit's own TOE. */
   guns: number
   airPinned: boolean
@@ -46,6 +52,8 @@ export interface ReelDepot extends Depot { masked: boolean }
 export interface AirGroup {
   side: Side
   hex: string
+  model: string
+  designation: string
   kind: 'fighter' | 'bomber' | 'transport'
   count: number
   /** Flying mission at its objective, otherwise grouped by recorded base. */
@@ -100,6 +108,7 @@ export type UnitRow = [
   fuel: number, ammo: number, water: number, stores: number,
   attached: string | null, host: string | null, guns: number,
   cargoFuel: number, cargoAmmo: number, cargoWater: number, cargoStores: number,
+  equipment: number, truckOrigin: Origin,
 ]
 export type DepotRow = [
   hex: string, side: Side, kind: Depot['kind'], onMap: boolean,
@@ -131,6 +140,7 @@ export interface PackedReel {
   depots: string[]
   hexes: string[]
   unitRows: UnitRow[]
+  equipment: Equipment[][]
   depotRows: DepotRow[]
   conditions: Conditions[]
   air: AirGroup[][]
@@ -152,13 +162,14 @@ function copy(cursor: Cursor): Cursor {
 }
 const supplies = (fuel = 0, ammo = 0, water = 0, stores = 0): Stock => ({ fuel, ammo, water, stores })
 
-function decodeUnit([id, name, abbr, formation]: UnitInfo, r: UnitRow): ReelUnit {
+function decodeUnit([id, name, abbr, formation]: UnitInfo, r: UnitRow, equipment: Equipment[]): ReelUnit {
   const flags = r[4]
   return {
     id, name, abbr, formation, hex: r[0], side: r[1], kind: r[2], status: r[3],
     toe: r[5], maxToe: r[6], cp: r[7], cpa: r[8], cohesion: r[9], morale: r[10],
     stacking: r[11], reserve: r[12], work: r[13], stock: supplies(r[14], r[15], r[16], r[17]),
     attached: r[18], host: r[19], guns: r[20], cargo: supplies(r[21], r[22], r[23], r[24]),
+    equipment: equipment.map(e => ({ ...e })), truckOrigin: r[26],
     italian: !!(flags & flag.italian), motorized: !!(flags & flag.motorized),
     pinned: !!(flags & flag.pinned), engaged: !!(flags & flag.engaged),
     embarked: !!(flags & flag.embarked), hidden: !!(flags & flag.hidden), visible: !!(flags & flag.face),
@@ -178,7 +189,7 @@ function contact([id, name, abbr]: UnitInfo, r: UnitRow): ReelUnit | null {
     toe: 0, maxToe: 0, cp: 0, cpa: 0, cohesion: 0, morale: 0, stacking: marker ? 0 : r[11],
     reserve: 0, work: null, stock: supplies(), cargo: supplies(), attached: null, host: null,
     guns: 0, italian: false, motorized: false, pinned: false, engaged: false, embarked: false,
-    hidden: false, visible: true, railUsed: false, airPinned: false, masked: true,
+    hidden: false, visible: true, railUsed: false, airPinned: false, masked: true, equipment: [], truckOrigin: null,
   }
 }
 
@@ -251,7 +262,7 @@ export class Reel {
     for (let i = 0; i < troops.length; i++) {
       if (!troops[i]) continue
       const row = raw.unitRows[troops[i] - 1]
-      if (!side || row[1] === side) units.push(decodeUnit(raw.units[i], row))
+      if (!side || row[1] === side) units.push(decodeUnit(raw.units[i], row, raw.equipment[row[25]]))
       else {
         const u = contact(raw.units[i], row)
         if (!u || anonymous.has(u.id)) continue

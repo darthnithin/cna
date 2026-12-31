@@ -38,6 +38,10 @@ function checkPosition(s: Game, f: Frame) {
     assert.ok(ref && !u.masked && u.name)
     for (const k of unitFields) assert.equal(u[k], ref[k], 'Wrong ' + k + ' for ' + u.id)
     const truck = s.registers.transport.trucks[u.id]
+    assert.equal(u.truckOrigin, truck?.origin ?? null)
+    const equipment = s.registers.oa?.[u.id]?.holdings.filter(h => h.points &&
+      (h.weapon.startsWith('weapon:') || h.weapon === 'armoured-car')).sort((a, b) => b.points - a.points) ?? []
+    assert.deepEqual(u.equipment.map(({ weapon, points }) => ({ weapon, points })), equipment)
     assert.deepEqual(u.stock, ref.stock)
     assert.deepEqual(u.cargo, truck?.cargo ?? emptyStock())
     assert.equal(u.host, truck?.host ?? null)
@@ -61,6 +65,10 @@ function checkPosition(s: Game, f: Frame) {
     assert.equal(groups.reduce((n, g) => n + g.count, 0), aircraft.length)
     assert.equal(groups.filter(g => g.airborne).reduce((n, g) => n + g.count, 0),
       aircraft.filter(p => p.flight?.status === 'flying').length)
+    const counts = new Map<string, number>()
+    for (const p of aircraft) counts.set(p.model, (counts.get(p.model) ?? 0) + 1)
+    for (const g of groups) counts.set(g.model, (counts.get(g.model) ?? 0) - g.count)
+    assert.ok([...counts.values()].every(n => n === 0))
   }
 }
 
@@ -82,6 +90,8 @@ function checkPerspective(reel: Reel, rev: number, s: Game, side: Side) {
     assert.deepEqual([u.toe, u.maxToe, u.cp, u.cpa, u.cohesion, u.morale, u.guns], [0, 0, 0, 0, 0, 0, 0])
     assert.equal(u.attached, null)
     assert.equal(u.host, null)
+    assert.deepEqual(u.equipment, [])
+    assert.equal(u.truckOrigin, null)
   }
   const enemyDepots = f.depots.filter(d => d.masked)
   assert.deepEqual(enemyDepots.map(d => d.hex), v.enemy.depots)
