@@ -2,6 +2,14 @@
 
 The host owns one match. At each decision it asks the current commander for one order, applies it atomically and checks who goes next. Either side can interrupt the other, including during movement and combat. The program finishes when `match.actor` is `null` and `match.result` contains the verdict. A game needs no map input, die rolls or scoring decisions from the host.
 
+## Read the state machine
+
+Run `node src/cli.ts graph` to inspect the 62 public phases, 108 possible transitions and three interruption windows. The [chart](../src/statechart.ts) includes each phase's decision maker, rules, order names and ordered routes. A guard describes when its route applies. The [graph checks](../tests/match.test.ts) walk from setup and backward from the finish. They check structural reachability. The [scenario runs](verification.md) exercise the guards with actual positions.
+
+The phase alone does not identify a position. The same movement phase can have different formations, supplies, weather, priorities and outstanding reactions. The host retains the complete position. A player uses its current status, view and validation queries to choose among the 168 order types. For example, the player supplies a unit and a path for `movement.move`. The engine reads the connected hexsides, computes costs, tests stacking and control, and decides whether the opponent may interrupt. A failed order restores the prior position and die stream.
+
+Some internal resolution events use the label `referee` for work performed by the engine. Only the host can produce these events from the game state. The public API accepts orders from `axis` or `cw`. It rejects caller-specified rulings, terrain, zone of control, dice and victory inputs.
+
 ## Run a game
 
 ```sh

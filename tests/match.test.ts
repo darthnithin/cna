@@ -84,6 +84,12 @@ test('the exported statechart is closed, including alternating command, reaction
     assert.notEqual(n.role,'referee')
   }
   assert.equal(reachable.size,nodes.length)
+  // A cycle can have no dead ends and still trap a game. Walk backwards
+  // from the verdict as a second, independent check of the exported edges.
+  const canFinish = new Set<string>([terminal])
+  for (const id of canFinish)
+    for (const n of nodes) if (n.routes.some(r => r.to === id)) canFinish.add(n.id)
+  assert.deepEqual(nodes.filter(n => !canFinish.has(n.id)).map(n => n.id), [])
   assert.deepEqual(byId.get('movement')!.routes.map(r=>r.to),['reaction','breakdown'])
   assert.equal(byId.get('reaction')!.routes[0].to,'movement')
   assert.deepEqual(byId.get('release')!.routes, [
