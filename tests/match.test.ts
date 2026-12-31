@@ -197,6 +197,46 @@ test('an invalid order after many rolls restores the complete board, receipts an
   assert.deepEqual(m.log().actions,log.actions.slice(0,105))
 })
 
+test('reads during a prepared transition expose only the committed revision, including moves and dice', () => {
+  const log = JSON.parse(readFileSync(new URL('../examples/last-chance.json',import.meta.url),'utf8'))
+  const m = createMatch(log.options)
+  const axis = m.port('axis'), cw = m.port('cw')
+  for (const { actor, name, data, dice } of log.actions.slice(0, 110)) {
+    const order = { actor, name, data }
+    if (m.length === 67) {
+      const moves = axis.moves(data.unit)
+      assert.ok(moves.includes(data.path[0]))
+      const view = axis.view()
+      assert.ok(axis.validate(order).ok)
+      assert.deepEqual(axis.moves(data.unit), moves)
+      assert.deepEqual(axis.view(), view)
+      assert.ok(axis.validate({ name: 'pass' }).ok)
+      // A different submission must displace the prepared pass, including
+      // the candidate board seen by any old movement probe.
+    } else if (m.length === 73) {
+      assert.equal(dice.length, 165)
+      const before = m.snapshot(), receipts = m.log(), own = cw.status(), enemy = axis.view()
+      assert.ok(cw.validate(order).ok)
+      assert.equal(m.actor, actor)
+      assert.equal(m.phase, before.phase)
+      assert.deepEqual(cw.status(), own)
+      assert.deepEqual(axis.view(), enemy)
+      assert.deepEqual(m.snapshot(), before)
+      assert.deepEqual(m.log(), receipts)
+      assert.equal(m.validate({ ...order, data: { illegal: true } }).ok, false)
+      assert.deepEqual(m.log(), receipts)
+    } else if (m.length === 108) {
+      assert.ok(dice.length > 100)
+      assert.ok(m.validate(order).ok)
+      assert.ok(m.validate(order).ok)
+    }
+    m.submit(order)
+    if (m.length === 68) assert.deepEqual(axis.moves(data.unit), replay(m.log()).port('axis').moves(data.unit))
+  }
+  assert.deepEqual(m.log().actions, log.actions.slice(0, 110))
+  assert.deepEqual(m.snapshot(), replay(m.log()).snapshot())
+})
+
 test('JSON host only accepts requests at the current revision and never accepts a referee snapshot', () => {
   const m=createMatch({scenario:'graziani',mode:'land'})
   const q=(x:unknown)=>respond(m,JSON.parse(JSON.stringify(x)))

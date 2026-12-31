@@ -3,7 +3,6 @@
  * cross the agent boundary. A Control is always compiled here, never supplied
  * by a player or loaded directly from a saved game.
  */
-import { copyGame } from './copy.ts'
 import { z } from 'zod'
 import { isCampaign, monthSlots, partialMonth } from './calendar.ts'
 import { completionRole, createGame, dispatchControl } from './engine.ts'
@@ -204,14 +203,12 @@ function authorize(s: Game, a: ParsedAction) {
   return play
 }
 
-/** Preflight can reject a candidate, never approve it. Only the completed
- * detached transition may be used by Match as a prepared order. */
-export function trialAction(s: Game, a: ParsedAction): Game {
+/** Preflight can reject without touching the private draft. The caller
+ * must still run the full transition on this same position to validate. */
+export function prepareAction(s: Game, a: ParsedAction) {
   const play = authorize(s, a)
   play?.preflight?.(s, a.actor, a.data)
-  const draft = copyGame(s)
-  applyAction(draft, a, play)
-  return draft
+  return () => applyAction(s, a, play)
 }
 
 /** Mutates a private draft. A rejection discards the entire draft, including dice. */

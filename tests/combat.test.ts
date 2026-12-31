@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { interrupt, nextPlayer, runAction, trialAction } from '../src/gameplay.ts'
+import { interrupt, nextPlayer, runAction, prepareAction } from '../src/gameplay.ts'
 import { plays } from '../src/play/registry.ts'
 import { observe } from '../src/observation.ts'
 import { act, advance, fixture } from '../src/testing.ts'
@@ -358,10 +358,13 @@ test('World §12 a barrage trial isolates the stack, common dump and gun ledger 
     target:{ hex:'C3309', kind:'infantry', number:1 }, guns:[{ unit:'one', toe:1 },{ unit:'two', toe:1 }],
   } }
   const before = structuredClone(s)
-  assert.throws(() => trialAction(s, order), /insufficient accessible ammo/)
+  assert.throws(() => prepareAction(s, order), /insufficient accessible ammo/)
   assert.deepEqual(s, before)
   order.data.guns.pop()
-  const trial = trialAction(s, order)
+  const trial = structuredClone(s)
+  const apply = prepareAction(trial, order)
+  assert.deepEqual(trial, before)
+  apply()
   assert.deepEqual(s, before)
   const submitted = structuredClone(s)
   runAction(submitted, order)

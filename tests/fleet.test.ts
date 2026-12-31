@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { index } from '../src/calendar.ts'
-import { interrupt, runAction, trialAction } from '../src/gameplay.ts'
+import { interrupt, runAction, prepareAction } from '../src/gameplay.ts'
 import { createGame } from '../src/engine.ts'
 import { createMatch, orderCatalog, replay } from '../src/match.ts'
 import { scenarios, type Game, type Mode, type Phase, type ScenarioId, type Side } from '../src/model.ts'
@@ -69,10 +69,13 @@ test('§30.2 a rejected or successful barrage preview leaves the actual fleet re
     ships:['Valiant','Valiant'], target:{ hex:'E3613', facility:'road' },
   } }
   const before = structuredClone(s)
-  assert.throws(() => trialAction(s, order), /Warship/)
+  assert.throws(() => prepareAction(s, order), /Warship/)
   assert.deepEqual(s, before)
   order.data.ships.pop()
-  const trial = trialAction(s, order)
+  const trial = structuredClone(s)
+  const apply = prepareAction(trial, order)
+  assert.deepEqual(trial, before)
+  apply()
   assert.equal(f(trial).ships.Valiant.fired, true)
   assert.deepEqual(s, before)
 })
