@@ -13,6 +13,11 @@ The independent comparison starts after standalone verification. The 3D viewer c
 
 See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md). The default-policy matrix checks compulsory procedures. Active games exercise player strategy and optional orders.
 
+### Performance — in progress in parallel
+
+- [x] Reduce copying during long games with rollback checkpoints and reuse of exactly validated moves. Exercise rejections after multiple rolls and compare the next decisions with replay.
+- [ ] Profile active play and replay. Aim for 5× faster active play against the original implementation. Measure the checkpoint version separately. Require identical decisions, dice, scores and game state on the same data before integrating changes.
+
 ## 2. Independent Operation Brevity comparison — queued
 
 - [ ] After the standalone checks, pin the revision of [memoriesadrift/cna-engine](https://github.com/memoriesadrift/cna-engine). Use the same [training scenario](data/scenarios/operation-brevity.json) in both implementations.
@@ -28,6 +33,8 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 
 ## 4. Improve a playing bot — queued
 
+- [ ] After comparison and viewer verification, audit fog of war for paired positions that differ only in the opponent's private information.
+- [ ] Build a reproducible tournament harness with side swaps, independent replay checks and separate tuning and holdout seeds.
 - [ ] Preserve the original script as the baseline. Give all contenders the same player-facing information and legal-order interface.
 - [ ] Measure where it loses ground or runs short of supply. Improve decisions iteratively, including movement, objectives, combat and logistics.
 - [ ] Play paired matches with each contender on each side. Fix the scenario and seed within each pair. Keep evaluation positions separate from tuning positions and report wins, draws, scores, illegal orders and runtime.
