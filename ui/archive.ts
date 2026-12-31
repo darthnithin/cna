@@ -106,6 +106,20 @@ export interface Change {
   from: string | null
   to: string | null
   note: string
+  /** Values on the counter after this entry. Costs are not inferred. */
+  levels?: {
+    toe: number
+    stock: Stock
+    cargo: Stock
+  }
+}
+
+function levels(row: UnitRow): NonNullable<Change['levels']> {
+  return {
+    toe: row[3]==='active' ? row[5] : 0,
+    stock: {fuel:row[14],ammo:row[15],water:row[16],stores:row[17]},
+    cargo: {fuel:row[21],ammo:row[22],water:row[23],stores:row[24]},
+  }
 }
 
 // Keep the packed row format localized here. Only build a history on
@@ -172,7 +186,14 @@ export class Archive {
     return a && (!side || a.actor === side) ? a : undefined
   }
   stageIndex(rev: number) { return floorIndex(this.reel.stages, rev, s => s.revision) }
-  ordered(id: string) { return this.#explicit.get(id)?.size ?? 0 }
+  ordered(id: string, side?:Side) {
+    const orders=this.#explicit.get(id)
+    if (!orders) return 0
+    if (!side) return orders.size
+    let count=0
+    for(const n of orders) if(this.action(n,side)) count++
+    return count
+  }
 
   sequence(mode: Mode | Category, side?: Side) {
     const key = mode + (side || '')
@@ -237,7 +258,8 @@ export class Archive {
       const now = !side || row?.[1] === side ? row : undefined
       if (!old && !now) continue
       const note = revision === 0 ? 'Opening position' : describeRow(old, now)
-      changes.push({ revision, order, from: old?.[0] ?? null, to: now?.[0] ?? null, note: note || 'Status updated' })
+      changes.push({ revision, order, from: old?.[0] ?? null, to: now?.[0] ?? null,
+        note: note || (order ? 'Order recorded' : 'Status updated'), levels:now && levels(now) })
     }
     if (this.#tracks.size >= 32) this.#tracks.delete(this.#tracks.keys().next().value!)
     this.#tracks.set(key, changes)

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { bound, modes, sideName, titleAction } from './archive.ts'
+import { bound, category, commodities, modes, nextIndex, sideName, signed, stockName, titleAction } from './archive.ts'
 import { locationName } from './board.ts'
 import { Icon, Tool } from './icons.tsx'
 import type { Player, Props } from './player.ts'
@@ -12,9 +12,35 @@ export const resultName = (p: Player) => !p.score ? '' : p.score.winner === 'dra
 export function orderText(p: Player, event?: ReelAction) {
   if (!event) return ''
   const { unit, from, target, to } = event
-  const name = unit && p.archive.names.get(unit)
+  const name = event.airframe?.designation ?? (unit && p.archive.names.get(unit))
   return [name, ...[from, to ?? target].filter((x, i, arr): x is string => !!x && arr.indexOf(x) === i)
     .map(locationName).reduce<string[]>((a, loc) => a.length ? [a[0] + ' → ' + loc] : [loc], [])].filter(Boolean).join(' · ')
+}
+function Impact({p}:Props){
+  const {event:a,before,frame}=p
+  if(!a || p.score)return null
+  const then=a.unit && before.units.find(u=>u.id===a.unit && !u.masked)
+  const now=a.unit && frame.units.find(u=>u.id===a.unit && !u.masked)
+  const effects=[]
+  if(then && now){
+    for(const k of commodities) {
+      const amount=now.stock[k]+now.cargo[k]-then.stock[k]-then.cargo[k]
+      if(!amount)continue
+      const label=stockName[k]+' '+signed(amount)
+      effects.push(<span key={k} title={label} aria-label={label}><Icon name={k} size={14}/>{signed(amount)}</span>)
+    }
+  }
+  if(category(a)==='combat'){
+    for(const s of ['axis','cw'] as const){
+      if(p.side && s!==p.side)continue
+      const reduction=frame.stats[s].reduced-before.stats[s].reduced
+      if(reduction>0)effects.push(<span key={s} title={sideName[s]+' · Gross reduction'}>
+        <b class={'mark '+s}/>{signed(-reduction)} TOE</span>)
+    }
+    if(!effects.length && a.dice.length)effects.push(<span>{a.dice.length} {a.dice.length===1?'roll':'rolls'}</span>)
+  }
+  if(!effects.length)return null
+  return <div class="impact">{effects}</div>
 }
 function Headline({ p }: Props) {
   const { frame, score, archive, rev, event } = p
@@ -27,31 +53,32 @@ function Headline({ p }: Props) {
   const info = sheets.map(([sheet, w]) => sheet + ' ' + weather[w]).join(' · ')
   const title = score ? resultName(p) : !rev ? 'Opening positions' : event ? titleAction(event) : 'Opposing decision'
   const detail = score?.points ? fmt(score.points.axis) + ' – ' + fmt(score.points.cw) + ' VP' :
-    event ? orderText(p, event) : !rev && p.archive.reel.options.scenario !== 'campaign' ? p.title : ''
+    event ? orderText(p, event) || (event.name==='pass' ? sideName[event.actor]+' · Pass' : '') :
+      !rev && p.archive.reel.options.scenario !== 'campaign' ? p.title : ''
   return <div class="headline">
     <div class="dateline">
       <button onClick={() => p.open('time')} title="Jump to turn, stage or action (T)">
         <strong>{archive.date(frame)}</strong><i />Turn {frame.turn}<span class="dot">·</span>Stage {frame.stage}<Icon name="down" size={13} />
       </button>
-      <span class="weather" title={info}><Icon name={state} size={15}/>{weather[state]}{storm && !local ? ' in ' +
-        sheets.filter(([, w]) => w === state).map(([id]) => id).join('') : ''}</span>
+      <span class="weather" title={info}><Icon name={state} size={15}/>{weather[state]}{storm && !local ? ' · ' +
+        sheets.filter(([, w]) => w === state).map(([id]) => id).join(' ') : ''}</span>
     </div>
     <button class="headline-title" onClick={() => p.open(score ? 'ledger' : 'event')} title={score ? 'Final result' : 'Inspect this position'}>
       {!!rev && event && !score && <span class={'mark ' + event.actor} />}
       <span>{title}</span><Icon name="arrow" size={19}/>
     </button>
-    {detail && <div class="event-detail">{detail}</div>}
+    {(detail||event) && <div class="order-line">
+      {detail && <div class="event-detail">{detail}</div>}
+      <Impact p={p}/>
+    </div>}
   </div>
 }
 function Scrubber({ p }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const dragging = useRef(false)
   const [hint,setHint] = useState<number | null>(null)
   const { archive, last, rev, side } = p
-  const timeline = useMemo(() => {
-    const entries = archive.sequence('orders', side)
-    const highlights = archive.sequence('highlights', side)
-    return { entries, highlights }
-  }, [archive,side])
+  const timeline = useMemo(() => archive.sequence('orders',side), [archive,side])
   const scale = Math.max(last, 1)
   const scrub = (x: number, width: number) => Math.round(bound(x / width, 0, 1) * scale)
   const caption = (n: number) => archive.date(archive.clock(n)) + ' · ' + stamp(archive.clock(n)) + ' · #' + fmt(n)
@@ -68,7 +95,7 @@ function Scrubber({ p }: Props) {
       const bins = Math.max(1, Math.floor(width / 4))
       const axis = new Uint16Array(bins), cw = new Uint16Array(bins)
       let max = 1
-      for (const t of timeline.entries) {
+      for (const t of timeline) {
         const at = Math.min(bins - 1, Math.floor(t * bins / scale))
         if (archive.reel.actions[t-1].actor === 'axis') axis[at]++
         else cw[at]++
@@ -113,12 +140,16 @@ function Scrubber({ p }: Props) {
     <i class="time-visor" style={{left:100 * rev / scale + '%'}}/>
     {hint !== null && <strong class="time-hint" style={{left:'clamp(108px,' + (100 * hint/scale) + '%,100% - 108px)'}}>{caption(hint)}</strong>}
     <input type="range" min={0} max={last} value={rev} step={1} aria-label="Campaign timeline" aria-valuetext={caption(rev)}
-      disabled={!last} onInput={e => p.seek(+e.currentTarget.value, {quiet:true})}
+      disabled={!last} onInput={e=>p.seek(+e.currentTarget.value,{quiet:dragging.current,direct:p.director})}
+      onPointerDown={e=>{dragging.current=true;e.currentTarget.setPointerCapture(e.pointerId)}}
       onPointerMove={e => {const r=e.currentTarget.getBoundingClientRect();setHint(scrub(e.clientX-r.left,r.width))}}
-      onPointerLeave={()=>setHint(null)} onPointerUp={()=>setHint(null)} />
+      onPointerLeave={()=>setHint(null)}
+      onLostPointerCapture={()=>{dragging.current=false; setHint(null);p.settle(p.director)}} />
   </div>
 }
 export function Transport({ p }: Props) {
+  const mode=p.unitMode?p.trackTitle:modes[p.mode]
+  const track=p.unitMode?p.sequence('track'):null
   return <>
     <div class="caption-row">
       <Headline p={p}/>
@@ -131,16 +162,16 @@ export function Transport({ p }: Props) {
     </div>
     <footer>
       <div class="deck">
-        <Tool icon="prev" title={'Previous · ' + modes[p.mode]} disabled={!p.rev} action={() => p.step(-1)} size={19}/>
+        <Tool icon="prev" title={'Previous · ' + mode} disabled={track?nextIndex(track,p.rev,-1)===undefined:!p.rev} action={() => p.step(-1)} size={19}/>
         <Tool className="play" icon={p.playing ? 'pause' : 'play'} title={p.playing ? 'Pause' : 'Play replay'} size={22}
           action={() => p.togglePlay()} disabled={!p.last} />
-        <Tool icon="next" title={'Next · ' + modes[p.mode]} disabled={!p.last || p.rev === p.last} action={() => p.step(1)} size={19}/>
+        <Tool icon="next" title={'Next · ' + mode} disabled={track?nextIndex(track,p.rev,1)===undefined:p.rev===p.last} action={() => p.step(1)} size={19}/>
       </div>
       <Scrubber p={p}/>
       <div class="playback">
         <div>
           <Tool title="Playback mode" active={p.menu==='mode' || p.unitMode} className="mode" action={()=>p.popup('mode')}>
-            {p.unitMode ? 'Unit orders' : modes[p.mode]}<Icon name="down" size={13}/>
+            {mode}<Icon name="down" size={13}/>
           </Tool>
           <button class="counter" title="Go to action (T)" onClick={() => p.open('time')}>#{fmt(p.rev)} <span>/ {fmt(p.last)}</span></button>
         </div>

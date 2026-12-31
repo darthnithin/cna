@@ -57,14 +57,18 @@ function Popup({ p }: Props) {
     </>}
     {menu === 'mode' && <>
       <small>Play through</small>
+      {p.unit && !p.unit.masked && p.sequence('track').some(n=>n>0) &&
+        <button onClick={()=>p.setPlayback('track',p.speed)}>
+          <span>{p.trackTitle}</span><small>{fmt(p.sequence('track').length)}</small>{p.unitMode&&<Icon name="check" size={16}/>}
+        </button>}
       {(Object.keys(modes) as Mode[]).map(m=><button key={m} onClick={()=>p.setPlayback(m,p.speed)}>
-        <span>{modes[m]}</span><small>{fmt(m === 'actions' ? p.last : p.sequence(m).length)}</small>{m===p.mode&&<Icon name="check" size={16}/>}
+        <span>{modes[m]}</span><small>{fmt(m === 'actions' ? p.last : p.sequence(m).length)}</small>{!p.unitMode&&m===p.mode&&<Icon name="check" size={16}/>}
       </button>)}
       <hr/><button role="switch" aria-checked={p.director} onClick={()=>{ p.director=!p.director; p.repaint() }}>
         <Icon name="film"/><span>Follow action</span><i class="switch"/></button>
       <p>Highlights sample recorded orders across the campaign. Use the arrow keys to step one decision at a time.</p>
     </>}
-    {menu === 'speed' && [0.5,1,2,4,8].map(n=><button key={n} onClick={()=>p.setPlayback(p.mode,n)}>
+    {menu === 'speed' && [0.5,1,2,4,8].map(n=><button key={n} onClick={()=>p.setPlayback(p.unitMode?'track':p.mode,n)}>
       <span>{n}×</span>{p.speed===n&&<Icon name="check" size={16}/>}</button>)}
   </section>
 }

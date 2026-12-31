@@ -86,6 +86,10 @@ export function Event({p}: Props) {
     {!!path.length && <div class="path">{path.map((id,i)=><span key={i}>
       {!!i && <Icon name="forward" size={13}/>}<Position p={p} hex={id}/></span>)}</div>}
     {named && <UnitEntry p={p} u={unit}/>}
+    {event.airframe && event.from && frame.air.some(a=>a.model===event.airframe!.model && a.hex===event.from) &&
+      <Entry title={event.airframe.designation} sub="Inspect aircraft at base"
+        icon={<IconBadge side={actor} icon="air"/>}
+        action={()=>{p.selectHex(event.from!);p.showAt('air',event.airframe!.model)}}/>}
     <Changed key={rev} p={p}/>
     <Rows title="Decision">
       <Dice rolls={dice}/>

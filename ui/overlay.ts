@@ -58,6 +58,7 @@ export class Overlay {
   readonly navigator: Navigator
   brush!: Brush
   hits: Target[] = []
+  controls: Box[] = []
   #reserved: Box[] = []
   constructor(camera: Camera, canvas: HTMLCanvasElement, inset: HTMLCanvasElement) {
     this.camera = camera
@@ -80,9 +81,8 @@ export class Overlay {
     c.lineJoin = 'round'
     c.lineCap = 'round'
     this.hits = []
-    this.#reserved = []
+    this.#reserved = [...this.controls]
     if (fallback) this.#flat(fallback, layers)
-    if (layers.labels) this.#regions()
     const physical=!fallback && camera.pixels>=13
     if (layers.trails) {
       if (!physical) for (const path of order.history) this.#trace(path, '#fff2c1b5', 2.5, true)
@@ -107,7 +107,7 @@ export class Overlay {
     } else {
       this.#markers(onscreen, focus)
     }
-    if (layers.labels) this.#names()
+    if (layers.labels) { this.#names(); this.#regions() }
     this.navigator.draw(pieces, final)
   }
   // Readable overview when individual sculpts would be smaller than a fingertip.
@@ -256,9 +256,15 @@ export class Overlay {
         c.fillStyle='#eaffffc7'
       }
       c.textAlign = 'center'
+      c.textBaseline = 'middle'
       c.font = 'italic ' + size + 'px "Source Serif 4",serif'
       c.letterSpacing = spacing + 'px'
-      c.fillText(name, 0, 0)
+      const box = {...p,w:c.measureText(name).width+8,h:size+12}
+      if (box.x-box.w/2>=cam.left && box.x+box.w/2<cam.width &&
+          !this.#reserved.some(r=>overlaps(r,box))) {
+        c.fillText(name, 0, 0)
+        this.#reserved.push(box)
+      }
       c.restore()
     }
     if (px < 24) {
@@ -269,7 +275,8 @@ export class Overlay {
     } else if (px < 100) {
       const x = cam.pose.x, z = cam.pose.z
       if (x > -83 && x < 136 && z < 8) {
-        const sea = cam.ground(cam.centerX + (cam.width - cam.left) * .142, cam.top + (cam.height - cam.top - cam.bottom) * .103)
+        const sea = cam.ground(cam.centerX + (cam.width - cam.left) * (cam.width<620?.034:.142),
+          cam.top + (cam.height - cam.top - cam.bottom) * .103)
         if (sea.z < z && sea.z < -8 && Math.abs(cam.pose.bearing % 360) < 61)
           write('Mediterranean Sea', sea.x, sea.z, '#ddffff91', cam.width < 620 ? 13 : 17, 2.2, -.035)
       }
@@ -299,8 +306,7 @@ export class Overlay {
       for (const [dx, dy] of offsets) {
         const candidate = { x: p.x + dx, y: p.y + dy, w, h }
         if (candidate.x - w * .5 < cam.left + 8 || candidate.x + w * .5 > cam.width - 8 ||
-          candidate.y < safeTop || candidate.y > safeBottom ||
-          candidate.x + w / 2 > cam.width - 64 && candidate.y > 100 && candidate.y < 416) continue
+          candidate.y < safeTop || candidate.y > safeBottom) continue
         if (this.#reserved.every(b => !overlaps(b, candidate))) { box = candidate; break }
       }
       if (!box) continue

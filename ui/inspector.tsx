@@ -56,6 +56,8 @@ export function Inspector({p}:Props) {
   const drag = useRef(0)
   const expand = () => {p.expanded=!p.expanded;p.repaint()}
   const back = which==='unit' || which==='event'
+  const playable=which==='unit' && !p.unit?.masked && p.sequence('track').some(n=>n>0)
+  const playing=p.playing && p.unitMode
   const focus = p.focus.hex || which==='event' && !!p.view.order.route.length
   const label = labels[which] + (which==='event' || which==='unit' ? ' · #'+fmt(p.rev) : '')
   return <section id="drawer" class={p.expanded?'expanded':''} aria-label={labels[which]}>
@@ -75,10 +77,14 @@ export function Inspector({p}:Props) {
     <div class="panel-content" key={which==='event' ? p.rev : p.focus.unit ?? p.focus.hex ?? which}>
       <Content p={p}/>
     </div>
-    {which==='unit' && p.focus.hex && <div class="panel-foot">
-      <button onClick={()=>p.selectHex(p.focus.hex!)}><Icon name="layers" size={15}/>Stack<Icon name="right" size={12}/></button>
+    {which==='unit' && (p.focus.hex || playable) && <div class="panel-foot">
+      {p.focus.hex && <button onClick={()=>p.selectHex(p.focus.hex!)}><Icon name="layers" size={15}/>Stack</button>}
+      {playable && <button class="primary" onClick={()=>p.togglePlay(true)}>
+        <Icon name={playing ? 'pause' : 'play'} size={14}/>
+        {playing ? 'Pause' : p.orders.length ? 'Replay orders' : 'Replay changes'}
+      </button>}
       {!p.unit?.masked && p.track.some(c=>c.from && c.to && c.from!==c.to) &&
-        <button onClick={()=>p.followRoute()}><Icon name="movement" size={15}/>{p.routeMode?'Close-up':'Entire route'}</button>}
+        <button title={p.routeMode?'Close-up':'Entire route'} onClick={()=>p.followRoute()}><Icon name="movement" size={15}/>{p.routeMode?'Unit':'Route'}</button>}
     </div>}
   </section>
 }

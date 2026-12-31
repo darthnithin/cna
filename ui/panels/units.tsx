@@ -8,12 +8,12 @@ import type { Props } from '../player.ts'
 import type { ReelUnit } from '../reel.ts'
 import { fmt, stamp } from '../transport.tsx'
 import { Delta, Entry, IconBadge, Pages, Position, Rows, StockGrid, symbols, UnitEntry } from './common.tsx'
+import { UnitHistory } from './history.tsx'
 
 function UnitLog({ p }: Props) {
   const { track, orders, archive, rev } = p
   const [all, show] = useState(false)
   const entries = all || !orders.length ? track : orders
-  const playing = p.playing && p.unitMode
   const seq = p.sequence('track')
   const item = (c: Change) => {
     const a = archive.action(c.revision, p.side)
@@ -22,16 +22,15 @@ function UnitLog({ p }: Props) {
       icon={<span class="record-stamp">{stamp(a ?? when)}<br/>#{c.revision}</span>}
       sub={c.note} action={()=>p.seek(c.revision,{direct:true})}/>
   }
-  return <Rows title="Record" extra={<span class="faint">{fmt(orders.length)} orders · {fmt(track.length)} entries</span>}>
+  return <Rows title="Record" extra={<span class="faint">{fmt(orders.length)} {orders.length===1?'order':'orders'} · {fmt(track.length)} {track.length===1?'entry':'entries'}</span>}>
+    <UnitHistory p={p}/>
     {seq.some(n=>n>0) && <div class="traverse">
       <Tool icon="prev" title="Previous unit order" disabled={nextIndex(seq,rev,-1)===undefined} size={17} action={()=>p.step(-1,'track')}/>
-      <button class="primary" onClick={()=>p.togglePlay(true)}><Icon name={playing ? 'pause' : 'play'} size={14}/>
-        {playing ? 'Pause' : orders.length ? 'Replay orders' : 'Replay changes'}</button>
+      {orders.length ? <div class="chips">
+        <button aria-pressed={!all} onClick={()=>show(false)}>Orders</button>
+        <button aria-pressed={all} onClick={()=>show(true)}>All changes</button>
+      </div> : <span class="faint">All changes</span>}
       <Tool icon="next" title="Next unit order" disabled={nextIndex(seq,rev,1)===undefined} size={17} action={()=>p.step(1,'track')}/>
-    </div>}
-    {!!orders.length && <div class="chips">
-      <button aria-pressed={!all} onClick={()=>show(false)}>Orders</button>
-      <button aria-pressed={all} onClick={()=>show(true)}>All changes</button>
     </div>}
     <Pages key={Number(all)} list={entries} at={c=>c.revision} current={rev} render={item} size={6}/>
   </Rows>

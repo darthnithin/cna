@@ -81,6 +81,14 @@ export class Field {
     const occupied = mobile && panel ? height - panel.offsetTop : bottom
     const inset = !mobile && panel ? panel.offsetWidth + 20 : 0
     const cam = this.camera
+    const origin=this.#root.getBoundingClientRect()
+    this.overlay.controls=[]
+    for(const node of this.#root.querySelectorAll<HTMLElement>('.map-controls,.inset,.balance,.headline')){
+      const rect=node.getBoundingClientRect()
+      if(!rect.width || getComputedStyle(node).visibility==='hidden')continue
+      this.overlay.controls.push({x:rect.left-origin.left+rect.width/2,y:rect.top-origin.top+rect.height/2,
+        w:rect.width+16,h:rect.height+14})
+    }
     if (width === cam.width && height === cam.height && header === cam.top && inset === cam.left && occupied === cam.bottom) return
     cam.resize(width, height, inset, header, occupied)
     if (this.#home) cam.set(cam.home(this.#scenario))
@@ -160,7 +168,12 @@ export class Field {
   direct(path: string[], speed: number, animate = true) {
     if (!path.length) return
     const ms = Math.min(850, 890 / speed)
-    this.fly(this.camera.frame(path), ms)
+    const { event } = this.#view.order
+    const truck = path.length===1 && this.#view.pieces.find(p=>p.unit?.id===event?.unit && p.kind==='truck')
+    const cam=this.camera
+    const shot = truck ? { ...cam.portrait(truck,this.#view.pieces),span:Math.max(3.4/cam.usable,4.34/cam.ratio) }
+      : { ...cam.frame(path), bearing:this.#view.focus.unit?cam.pose.bearing:-13 }
+    this.fly(shot, ms)
     if (animate && !this.#view.reduced) {
       this.#transition = { start: performance.now() + ms * .59, duration: Math.min(980, 1050 / speed) }
     }

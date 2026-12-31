@@ -11,7 +11,7 @@ type Step = Mode | 'turns' | 'track'
 
 export class Player {
   readonly archive: Archive
-  readonly reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  readonly reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true
   frame: Frame
   before: Frame
   groups: Stack[]
@@ -35,7 +35,7 @@ export class Player {
   following = true
   unitMode = false
   routeMode = false
-  #timer?: number
+  #timer?: ReturnType<typeof setTimeout>
   #back?: Drawer
   constructor(archive: Archive) {
     this.archive = archive
@@ -50,12 +50,14 @@ export class Player {
   get unit() { return this.focus.unit ? this.frame.units.find(u => u.id === this.focus.unit) : undefined }
   get track() { return this.focus.unit && !this.unit?.masked ? this.archive.track(this.focus.unit, this.side) : [] }
   get orders() { return this.track.filter(c => c.order) }
+  get trackTitle() { return this.orders.length ? 'Unit orders' : 'Unit changes' }
   get score() { return this.frame.result }
   get title() { return this.archive.reel.title }
   get lensActive() { return this.lens !== 'all' || Object.entries(this.layers).some(([k,v]) => v !== layerDefault[k as Layer]) }
 
   #scene(): View {
-    const event = this.event, id = this.focus.unit
+    const id = this.focus.unit
+    const event = this.routeMode || id && !this.track.some(c=>c.revision===this.rev) ? undefined : this.event
     const history = id && this.layers.trails ? trails(this.track, this.routeMode ? this.last + 1 : this.rev, n => this.archive.action(n, this.side), id) : []
     const route = orderPath(event)
     if (event && !route.length && category(event) === 'combat') {
@@ -63,7 +65,11 @@ export class Player {
       const loss = this.frame.units.find(u => !u.masked && (before.get(u.id)?.toe ?? 0) > u.toe && onBoard(u.hex))
       if (loss) route.push(loss.hex)
     }
-    const figures = pieces(this.groups, this.lens, id ?? event?.unit, this.model, this.focus)
+    const flight = !this.focus.hex && event?.airframe && onBoard(event.from) && (this.lens==='air'||this.lens==='all') &&
+      this.frame.air.some(a=>a.model===event.airframe!.model && a.hex===event.from)
+    const figures = flight ?
+      pieces(this.groups,this.lens,undefined,event.airframe!.model,{hex:event.from!,domain:'air'}) :
+      pieces(this.groups, this.lens, id ?? event?.unit, this.model, this.focus)
     return { frame: this.frame, layers: this.layers, focus: this.focus, pieces: figures, order: { event, route, history }, reduced: this.reduced }
   }
   repaint(scene = false) {
@@ -72,11 +78,11 @@ export class Player {
     this.field?.sync(this.view)
   }
   stop() {
-    window.clearTimeout(this.#timer)
+    clearTimeout(this.#timer)
     this.playing = false
-    this.unitMode = false
   }
   #clear() {
+    if (this.unitMode) this.stop()
     this.focus = {}
     this.model = undefined
     this.drawer = this.menu = this.#back = undefined
@@ -95,7 +101,10 @@ export class Player {
     this.clean=false
     const same = this.drawer === drawer
     this.#clear()
-    if (!same) this.drawer = drawer
+    if (!same) {
+      this.drawer = drawer
+      this.expanded=['ledger','about','search','time','journal'].includes(drawer)
+    }
     this.repaint(true)
   }
   popup(menu: Menu) {
@@ -123,6 +132,7 @@ export class Player {
     if (lens !== 'all' && lens !== 'ground') this.field?.theater()
   }
   showAt(lens: 'air' | 'fleet', model: string) {
+    this.expanded=false
     this.focus = { ...this.focus, domain:lens }
     this.model = model
     this.repaint(true)
@@ -184,6 +194,7 @@ export class Player {
     else this.close()
   }
   centerSelection() {
+    this.expanded=false
     this.following = true
     this.routeMode = false
     this.repaint(true)
@@ -192,6 +203,7 @@ export class Player {
   }
   followRoute() {
     if (this.routeMode) return this.centerSelection()
+    this.expanded=false
     this.stop()
     this.following = false
     this.routeMode = true
@@ -229,12 +241,16 @@ export class Player {
     this.#read(n)
     if (this.rev === this.last) this.stop()
     this.repaint(true)
-    if (options.quiet) return
+    if (!options.quiet) this.settle(options.direct)
+  }
+  /** Defer the flight until a drag ends. A long scrub may cross hundreds
+   * of orders in a second, each with a different destination. */
+  settle(direct=false) {
     if (this.focus.unit && this.following && this.focus.hex) {
-      if (this.event?.unit === this.focus.unit && this.view.order.route.length > 1 && options.direct) {
+      if (this.event?.unit === this.focus.unit && this.view.order.route.length > 1 && direct) {
         this.field?.direct(this.view.order.route, this.speed)
       } else this.field?.inspect(this.focus.hex, true)
-    } else if (options.direct && !this.focus.hex && this.view.order.route.length) {
+    } else if (direct && !this.focus.hex && this.view.order.route.length) {
       this.field?.direct(this.view.order.route, this.speed)
     }
   }
@@ -246,7 +262,7 @@ export class Player {
     if (mode === 'turns') return this.archive.turns
     return this.archive.sequence(mode, this.side)
   }
-  step(dir: -1 | 1, mode: Step = this.mode, auto = false) {
+  step(dir: -1 | 1, mode: Step = this.unitMode ? 'track' : this.mode, auto = false) {
     let next = nextIndex(this.sequence(mode), this.rev, dir)
     if (next === undefined) {
       if (mode === 'track') {
@@ -264,29 +280,41 @@ export class Player {
     if (this.playing) this.#schedule()
   }
   #schedule() {
-    window.clearTimeout(this.#timer)
+    clearTimeout(this.#timer)
     const mode = this.unitMode ? 'track' : this.mode
     const delay = mode === 'actions' ? 430 : mode === 'stages' ? 1350 : mode === 'orders' ? 1850 : 2980
-    this.#timer = window.setTimeout(() => this.step(1, mode, true), delay / this.speed)
+    this.#timer = setTimeout(() => this.step(1, mode, true), delay / this.speed)
   }
-  togglePlay(track = false) {
+  togglePlay(track = this.unitMode) {
     this.menu = undefined
-    if (this.playing) { this.stop(); this.repaint(); return }
+    if (this.playing) {
+      this.stop()
+      if (track===this.unitMode) { this.repaint(); return }
+    }
     if (!this.last) return
     if (!track && this.drawer && !['event', 'ledger', 'unit'].includes(this.drawer)) this.#clear()
+    let replayStart:number|undefined
     if (track) {
-      const first = this.sequence('track')[0]
-      if (first === undefined) return
+      const entries=this.sequence('track')
+      if (!entries.length) return
       this.following = true
+      this.expanded=false
       this.routeMode = false
-      if (nextIndex(this.sequence('track'), this.rev, 1) === undefined) this.seek(Math.max(0, first - 1), { quiet: true })
+      // Go to the first recorded entry directly. A late-arriving unit does
+      // not exist at first-1, which would lose the selected counter.
+      if (nextIndex(entries,this.rev,1)===undefined) replayStart=entries[0]
     } else if (this.rev === this.last) this.seek(0, { quiet: true })
     this.unitMode = track
     this.playing = true
-    this.step(1, track ? 'track' : this.mode, true)
+    if (replayStart!==undefined) {
+      this.seek(replayStart,{play:true,direct:true})
+      if (nextIndex(this.sequence('track'),this.rev,1)===undefined) { this.stop(); this.repaint() }
+      else if(this.playing) this.#schedule()
+    } else this.step(1, track ? 'track' : this.mode, true)
   }
-  setPlayback(mode: Mode, speed: number) {
-    this.mode = mode
+  setPlayback(mode: Mode|'track', speed: number) {
+    this.unitMode=mode==='track' && !!this.focus.unit
+    if(mode!=='track') this.mode = mode
     this.speed = speed
     this.menu = undefined
     if (this.playing) this.#schedule()
@@ -296,7 +324,9 @@ export class Player {
   key(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey) return
     if (e.key === 'Escape') { this.close(); return }
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return
+    if (e.target instanceof HTMLInputElement && e.target.type!=='range' ||
+        e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return
+    if (e.target instanceof HTMLInputElement && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)) return
     if (e.key === ' ' && e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return
     switch (e.key.toLowerCase()) {
       case ' ': this.togglePlay(); break

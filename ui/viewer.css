@@ -186,8 +186,9 @@ html,body { margin:0; padding:0 }
 }
 @media (max-width:759px) and (min-height:501px) {
   #viewer { --head:71px; --foot:83px }
-  #viewer #drawer { width:auto; right:var(--edge); bottom:var(--foot); top:52% }
+  #viewer #drawer { width:auto; right:var(--edge); bottom:var(--foot); top:clamp(40%,calc(100% - var(--foot) - 296px),52%) }
   #viewer #drawer.expanded { top:var(--head) }
+  #viewer .stage:has(#drawer.expanded) .map-controls { display:none }
   #viewer .has-drawer .caption-row { visibility:hidden }
   #viewer .has-drawer .map-controls { top:var(--head); gap:6px }
   #viewer .has-drawer .fit { display:none }
@@ -367,7 +368,7 @@ html,body { margin:0; padding:0 }
 #drawer kbd { font:var(--m); background:var(--tint); padding:4px 9px; border-radius:5px; color:var(--glow); border:1px solid var(--seam) }
 @media (hover:hover) {
   #drawer button.entry:hover,#drawer .plain:hover,#drawer .position:hover,#drawer .inline:hover,#drawer .panel-foot button:hover { background-color:#dbeede1a }
-  #drawer .primary:hover { background:#ffe0a3 }
+  #drawer .primary:hover,#drawer .panel-foot .primary:hover { background:#ffe0a3 }
   #drawer summary:hover { color:var(--glow) }
 }
 @media(max-width:950px) {
@@ -381,6 +382,37 @@ html,body { margin:0; padding:0 }
   #drawer .panel-tools { padding:2px 10px 8px }
   #drawer .panel-tools .expand-sheet { display:inline-flex }
   #drawer .panel-foot { padding:3px 8px }
-  #drawer h2 { font-size:23px }
+  #viewer #drawer:not(.expanded) h2 { font-size:21px; text-wrap:pretty }
+  #viewer #drawer:not(.expanded) .formation-name { margin:5px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  #viewer #drawer:not(.expanded) .pin-row { margin:6px 0 }
+  #drawer:not(.expanded) .panel-content { padding-block:10px }
+  #drawer:not(.expanded) .section { margin-top:8px; padding-top:9px }
   #drawer .searchbox input:not([type=range]),#drawer select,#drawer input:not([type=range]) { font-size:16px }
 }
+
+/* The unit's own history uses one stop per recorded change. */
+#drawer .panel-foot button.primary { color:var(--ink); flex:1.75; min-width:max-content; font-size:13px; height:34px; gap:6px; padding:0 9px }
+#drawer .panel-foot button { white-space:nowrap }
+#drawer .unit-trend { color:var(--side); padding:9px 11px; border-radius:10px; background:#07181e59; margin-top:8px }
+#drawer .trend-head,.trend-caption { display:flex; align-items:center; justify-content:space-between; gap:7px }
+#drawer .trend-head select { color:#f5f2df; background-color:transparent; max-width:68%; padding:2px 17px 2px 0; width:auto; font-size:13px; border:none; height:26px }
+#drawer .trend-head span { font:var(--m); font-size:11px; color:var(--soft) }
+#drawer .trend-head strong { color:var(--glow); margin-left:8px; font-weight:500; font-size:13px }
+#drawer .trend-caption { font:var(--m); font-size:10px; color:var(--soft); margin-top:6px }
+#drawer .trend-plot { height:49px; position:relative; margin:4px 3px }
+#drawer .trend-plot svg { display:block; width:100%; height:100% }
+#drawer .trend-plot input { position:absolute; inset:0 -7px; opacity:0; width:calc(100% + 14px); height:100%; touch-action:none; cursor:ew-resize }
+#drawer .trend-plot:focus-within { outline:1px dashed var(--glow); outline-offset:3px }
+#drawer .trend-plot b { position:absolute; width:1px; top:0; bottom:0; background:#fbe4a999; pointer-events:none }
+#drawer .trend-plot b::after { content:''; position:absolute; top:var(--tip); width:6px; height:6px; border-radius:50%; background:var(--glow); translate:-42% -50%; box-shadow:0 1px 4px #0019 }
+#drawer .traverse .chips { margin:0 }
+
+.order-line { display:flex; align-items:baseline; flex-wrap:wrap; column-gap:16px }
+.impact { display:flex; align-items:center; gap:14px; font:var(--m); font-size:13px; color:#ffe3ad; margin-top:6px }
+.impact span { display:flex; gap:5px; align-items:center }
+.impact .mark { width:7px; height:7px }
+@media(max-width:670px) {
+  .order-line { column-gap:10px }
+  .impact { font-size:11px; gap:10px }
+}
+@media(max-height:500px) { .order-line { display:none } }

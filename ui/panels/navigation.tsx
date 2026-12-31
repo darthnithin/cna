@@ -115,7 +115,7 @@ export function Search({ p }: Props) {
       result.push({name:locationName(id),rank:rank+(q?.1:0),sub:id+' · '+terrainName[cell.terrain],action:()=>p.selectHex(id)})
     }
     if (type==='units' || type==='all') for (const u of frame.units) {
-      const n=u.masked ? 0 : archive.ordered(u.id)
+      const n=u.masked ? 0 : archive.ordered(u.id,p.side)
       const rank=q ? score(u.hex,u.abbr,u.name,u.formation,kindName[u.kind],...u.equipment.map(e=>e.name),u.masked?'':u.id) : 1
       if (!rank) continue
       result.push({name:u.name,rank:rank+bound(n,0,300)/500,u,action:()=>p.selectUnit(u)})
@@ -158,7 +158,7 @@ export function Search({ p }: Props) {
     <Pages key={type+q} list={selected} size={10} label="matches" render={({u,name,sub,side,action},i)=>{
       if (!u) return <Entry key={name+i} title={name} sub={sub} action={action}
         icon={side?<span class={'mark '+side}/>:<Icon name="target" size={17}/>}/>
-      const n=u.masked ? 0 : archive.ordered(u.id)
+      const n=u.masked ? 0 : archive.ordered(u.id,p.side)
       return <UnitEntry key={u.id} p={p} u={u} note={[u.status==='active'?locationName(u.hex):human(u.status),u.formation].filter(Boolean).join(' · ')}
         value={n ? <span class="record-stamp">{n}<br/>{n===1?'order':'orders'}</span> : undefined}/>
     }}/>
