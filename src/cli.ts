@@ -1,3 +1,3 @@
 import { runCli } from './cli-main.ts'
 
-await runCli()
+await runCli(async () => (await import('../tools/viewer-template.ts')).viewerTemplate())

@@ -14,6 +14,7 @@
     "viewer": "node tools/build-viewer.ts",
     "cna": "node src/cli.ts",
     "bots": "node src/cli.ts play",
+    "watch": "node src/cli.ts play --watch",
     "tournament": "node tools/tournament.ts",
     "verify:tournament": "node tools/verify-tournament.ts",
     "replay": "node src/cli.ts replay",

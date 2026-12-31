@@ -18,6 +18,7 @@ export const modes = { highlights: 'Highlights', orders: 'Orders', stages: 'Stag
 export type Mode = keyof typeof modes
 export type Perspective = Side | undefined
 export type Recording = { reel: PackedReel, dates: string[] }
+export type Broadcast = Recording & { seats: Record<Side, string> }
 export type Clock = { turn: number, stage: number }
 
 export function category(a: ReelAction): Category {
