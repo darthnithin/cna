@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import type { Side } from '../../src/model.ts'
@@ -11,9 +11,17 @@ export const rulesCommit = '891165d0233364b691c3a197045c0cf3b0e572c3'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 
 function build(peer: string, binary: string) {
+  // A checkout may keep Rust entirely local. Respect explicit user homes
+  // and leave the parent process and the user's shell configuration alone.
+  const cache = join(root,'.git/rust')
+  const cargo = join(cache,'cargo')
+  const local = !process.env.CARGO_HOME && !process.env.RUSTUP_HOME &&
+    existsSync(join(cargo,'bin/cargo')) && existsSync(join(cache,'rustup/toolchains'))
+  const env = { CARGO_PROFILE_DEV_DEBUG:'0', CARGO_INCREMENTAL:'0', ...process.env,
+    ...(local ? { CARGO_HOME:cargo, RUSTUP_HOME:join(cache,'rustup'), RUSTUP_TOOLCHAIN:process.env.RUSTUP_TOOLCHAIN ?? 'stable',
+      PATH:join(cargo,'bin')+delimiter+(process.env.PATH ?? '') } : {}) }
   const run = (command: string, args: string[]) => execFileSync(command, args, {
-    cwd: peer, encoding: 'utf8', maxBuffer: 16 << 20,
-    env: { CARGO_PROFILE_DEV_DEBUG: '0', CARGO_INCREMENTAL: '0', ...process.env },
+    cwd: peer, encoding: 'utf8', maxBuffer: 16 << 20, env,
   })
   for (const [dir, pin] of [['.', engineCommit], ['vendor/cna', rulesCommit]]) {
     assert.equal(run('git', ['-C', dir, 'rev-parse', 'HEAD']).trim(), pin, 'Unexpected ' + dir + ' revision')

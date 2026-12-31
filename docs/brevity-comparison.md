@@ -30,7 +30,7 @@ These five games reach the full scoring range through movement alone. A second t
 
 The reference is [memoriesadrift/cna-engine at b3130f5](https://github.com/memoriesadrift/cna-engine/tree/b3130f57c94f67cc0ab520ac61ca51a94c983d02) with the [891165d data submodule](https://github.com/memoriesadrift/cna/tree/891165d0233364b691c3a197045c0cf3b0e572c3). The local data import is from [7806771](https://github.com/memoriesadrift/cna/tree/7806771d14d85d92ab0642af46b005781e5dd864). I compared the data and rulings directories across those two source revisions and found no content difference. The driver checks both peer revisions, tracked changes and byte equality of the training scenario before building. The [one-page scenario](https://obj.vassalengine.org/images/5/55/CNA_Operation_Brevity.pdf) supplies an independent check of the transcription.
 
-Use Node 24 or later and a current stable Rust toolchain with Cargo. Run these commands at the project root with a new directory for the reference checkout.
+Use Node 24 or later and a current stable Rust toolchain with Cargo. In the prepared checkout, run `npm run compare:brevity` directly. It uses the pinned repository in `.git/peer` and can use a private Rust installation under `.git/rust` without changing your shell. A fresh clone has neither cache. With a local Rust toolchain, run these commands at the project root with a new directory for the reference checkout.
 
 ~~~sh
 npm ci
