@@ -6,6 +6,8 @@ Suppose a commander wants to send fuel to a tank battalion near Tobruk. The comm
 
 ## Goals
 
+The [roadmap](ROADMAP.md) tracks verification, the independent Brevity comparison, the 3D campaign viewer and bot development.
+
 - **Run the whole game.** Set up each of the eight scenarios, handle reinforcements and supply, resolve combat on land, at sea, and in the air, and determine the winner.
 - **Enforce the rules on the map.** Check orders against terrain, hexside crossings, stacking limits, and enemy zones of control. Explain why an illegal order failed and leave the game state unchanged.
 - **Preserve fog of war.** Give each commander only the information their side is entitled to. Finding out what’s across the next ridge should take reconnaissance.
