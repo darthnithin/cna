@@ -38,6 +38,15 @@ node src/cli.ts play --scenario last-chance --axis commander --cw scripted --log
 node src/cli.ts play --scenario last-chance --axis scripted --cw commander --log cw.json.gz
 ```
 
+To play with two independent programs, run the [example agent](examples/agent.mjs) twice. The CLI handles initiative, interruptions and routing. Each program has a separate JSON Lines stream. [Writing an external agent](docs/playing.md#run-external-agents) covers commands, timeouts and resuming a match.
+
+```sh
+node src/cli.ts play --scenario last-chance --axis-agent examples/agent.mjs --cw-agent examples/agent.mjs --log agents.json.gz
+node src/cli.ts replay agents.json.gz
+```
+
+Use trusted programs. Each runs with your operating system permissions.
+
 - [Player protocol and bot example](docs/playing.md) explains the TypeScript API, JSON Lines interface, private views and replay format.
 - [Commander trials](docs/tournament.md) explain the side swaps, scoring and replay checks behind each comparison.
 - [Scenario guide](docs/scenarios.md) lists all eight starts, dates, modes and victory conditions.

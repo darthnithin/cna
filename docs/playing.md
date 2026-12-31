@@ -85,6 +85,38 @@ Call `cell`, `edge`, `neighbors`, `adjacent`, `distance` and `place` for public 
 - During an interruption, use `status().current` and `status().interrupt`. `fallback` offers a defender retreat choice, `prisoners` asks a captor for disposition and `intercept` allows a raider to interrupt a convoy. A pass accepts automatic retreat, resolves outstanding intake or declines interception respectively. The suspended phase then continues. Passing on assault priority still resolves the pending attacks.
 - The engine generates `node src/cli.ts graph` and `node src/cli.ts graph --dot` from its [phase graph](../src/graph.ts). The JSON also describes interruptions. Its nodes give possible transitions and order families. The current status accounts for scenario guards, side, locks and available assets.
 
+## Run external agents
+
+The [CLI host](../src/agent-host.ts) can launch two separate players. Use the same program twice, two different programs, or one program and a built-in bot. Try the small [JSON Lines player](../examples/agent.mjs) first. It asks for legal steps, measures distances and moves one formation per stage. It leaves the other choices to the engine defaults.
+
+```sh
+node src/cli.ts play --scenario last-chance --seed 1979 \
+  --axis-agent examples/agent.mjs --cw-agent examples/agent.mjs \
+  --log agents.json.gz --state played.json.gz
+node src/cli.ts replay agents.json.gz --state replayed.json.gz
+cmp played.json.gz replayed.json.gz
+```
+
+On this start the example players submit 334 orders, including six moves. The Commonwealth wins 164–0. Substitute `--cw commander` to face the stronger built-in player.
+
+The path after either `--axis-agent` or `--cw-agent` names a local program. JavaScript and Node-compatible TypeScript files run with the host's Node executable. Other files must be executable and can use a shebang. A filename may contain spaces. No shell parses it. Each agent runs once per game, with the host's working directory, environment and operating system permissions. **Use only trusted local programs.** The two streams separate game information. They provide no sandbox against a program that reads files or inspects other processes.
+
+### One request per line
+
+1. Read a line from stdin. A message with `event` equal to `turn` contains a `status` object. Use its `actor`, `revision`, phase, legal order names and choices. A player can receive several decisions in succession or be called while the other side is moving.
+2. Write one JSON request per line to stdout, flush and read one response. Send diagnostics to stderr. The [session requests below](#run-from-another-language) work here too. For example, ask for `{"op":"view","registers":["forces","transport"]}` or a unit's moves. The host selects your side. A request cannot choose a different view.
+3. Send `submit` with the current revision and an action bearing your actor. An error leaves the revision unchanged. Correct the order and retry. An accepted submission receives only `{"ok":true,"accepted":true,"revision":1}` with the new revision. The next player's choices stay on that player's stream.
+4. Wait for a new turn or an `event` of `finished` with the public `result`. The host writes the private log and final state. The agents never need the seed or the replay to act.
+
+Set `--agent-timeout-ms 60000` to allow a minute per decision, including queries. By default there is no timer. An agent that disconnects before an order, or exceeds an enabled timer, stops play with an error. If any orders have been accepted, the host writes them to the requested `--log` file. It awards no victory for a disconnected agent.
+
+```sh
+node src/cli.ts play --resume partial.json.gz --axis-agent examples/agent.mjs \
+  --cw commander --log continued.json.gz
+```
+
+On resume, the game and both private ledgers come from replay. A fresh player starts at the current position. Private memory held by the previous agent program is outside the game log. The [process tests](../tests/agents.test.ts) cover sealed orders, interruptions, rejected requests, timeouts and restart after a player exits.
+
 ## Run from another language
 
 Start `node src/cli.ts session --scenario last-chance --mode full --seed 1979 --log partial.json`. The process sends one initial JSON status and then one response for each line of input. An example conversation sends these lines to a fresh session, in order.

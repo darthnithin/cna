@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { createMatch, replay, orderCatalog, orderSchema, type Match } from './match.ts'
 import { configSchema } from './gameplay.ts'
 import { playBots } from './bots.ts'
+import { runAgents } from './agent-host.ts'
 import { botFactory, botNames } from './strategy/index.ts'
 import { respond, status } from './protocol.ts'
 import { catalog, countStages } from './calendar.ts'
@@ -15,13 +16,16 @@ import { statechart, dot } from './statechart.ts'
 
 const help = `CNA   •   The Campaign for North Africa
   node src/cli.ts play [--scenario last-chance] [--mode full] [--seed 1979] [--log file] [--state file]
-                       [--axis name] [--cw name]
+                       [--axis name | --axis-agent path] [--cw name | --cw-agent path]
+                       [--agent-timeout-ms n] [--resume file]
   node src/cli.ts replay file [--state file]
   node src/cli.ts session [--scenario name] [--mode mode] [--seed n] [--resume file] [--log file]
   node src/cli.ts scenarios | orders [name] | graph [--dot]
 
 Choose a player for each side from ${botNames.join(', ')}.
 Both default to scripted. session reads one JSON request per line.
+An agent path runs a trusted program with its own JSON Lines stream.
+With an external player, play can resume a log. There is no timeout by default.
 Use --opening-roll to contest an eligible scenario's historical initiative.
 Use --earned-aces in the full-length campaign with air operations (§40.18).
 Use .json.gz for compressed logs or snapshots. Both replay and --resume read gzip.
@@ -42,17 +46,28 @@ async function main() {
       'opening-roll': { type:'boolean' }, log:{ type:'string' }, state:{ type:'string' }, dot:{ type:'boolean' },
       resume:{ type:'string' }, 'earned-aces': { type:'boolean' },
       axis: { type:'string' }, cw: { type:'string' },
+      'axis-agent': { type:'string' }, 'cw-agent': { type:'string' }, 'agent-timeout-ms': { type:'string' },
     },
   })
   if (!cmd || cmd === 'help' || v.help) return console.log(help)
-  check(cmd === 'play' || v.axis === undefined && v.cw === undefined, '--axis and --cw are only for play')
+  const agents = v['axis-agent'] !== undefined || v['cw-agent'] !== undefined
+  check(cmd === 'play' || !agents && v.axis === undefined && v.cw === undefined, 'Player options are only for play')
+  for (const side of ['axis', 'cw'] as const) {
+    const path = side === 'axis' ? v['axis-agent'] : v['cw-agent']
+    if (path === undefined) continue
+    check(path.trim().length && v[side] === undefined, 'Choose one program or one built-in player for ' + side)
+    check(![v.log, v.state].some(out => out && resolve(out) === resolve(path)), 'Keep agent programs separate from output')
+  }
+  const timeout = Number(v['agent-timeout-ms'] ?? 0)
+  check(v['agent-timeout-ms'] === undefined || agents && Number.isSafeInteger(timeout) && timeout > 0 && timeout <= 2147483647,
+    '--agent-timeout-ms needs an external player and a positive timer interval')
   check(!rest.length && (!arg || ['orders','replay'].includes(cmd)), 'Unexpected positional argument')
   if (cmd === 'scenarios') return print(playableScenarios.map(id => ({ id, ...catalog[id], stages: countStages(id) })))
   if (cmd === 'orders') return print(arg ? orderSchema(arg) : orderCatalog())
   if (cmd === 'graph') return v.dot ? console.log(dot()) : print(statechart())
   check(['play','session','replay'].includes(cmd), 'Unknown command. Run with --help.')
   check(!(v.log && v.state && resolve(v.log) === resolve(v.state)), 'Use separate log and state paths')
-  check(!v.resume || cmd === 'session', '--resume is only for session')
+  check(!v.resume || cmd === 'session' || agents, '--resume is only for session or play with an external player')
   if (cmd === 'replay' || v.resume) {
     check(!v.scenario && !v.mode && !v.seed && !v['opening-roll'] && !v['earned-aces'], 'Replays use the options from the record')
     const source = arg ?? v.resume
@@ -63,7 +78,15 @@ async function main() {
     seed: v.seed === undefined ? undefined : Number(v.seed), openingRoll: v['opening-roll'],
     ...(v['earned-aces'] ? { earnedAces: true } : {}) })
   const match = cmd === 'replay' ? replay(readJson(arg!)) : v.resume ? replay(readJson(v.resume)) :
-    cmd === 'play' ? playBots(config, { axis: botFactory(v.axis)(), cw: botFactory(v.cw)() }) : createMatch(config)
+    cmd === 'play' && !agents ? playBots(config, { axis: botFactory(v.axis)(), cw: botFactory(v.cw)() }) : createMatch(config)
+  if (agents) {
+    const entrants = { axis: v['axis-agent'] ?? botFactory(v.axis)(), cw: v['cw-agent'] ?? botFactory(v.cw)() }
+    try { await runAgents(match, entrants, timeout) }
+    catch (error) {
+      if (v.log && match.length) writeJson(v.log, match.log())
+      throw error
+    }
+  }
   if (cmd === 'session') {
     print({ok:true, status:status(match)})
     const input = createInterface({ input: process.stdin, crlfDelay: Infinity })
