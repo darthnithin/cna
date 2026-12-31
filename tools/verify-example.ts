@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { fileURLToPath } from 'node:url'
-import { replay, orderCatalog, statechart, dot } from '../src/index.ts'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { createMatch, replay, orderCatalog, statechart, dot } from '../src/index.ts'
 import { readJson } from '../src/files.ts'
 
 // Run the portable CLI outside the checkout. A replay must reconstruct
@@ -25,9 +25,17 @@ assert.deepEqual(read('dist/orders.json'), JSON.parse(JSON.stringify(orderCatalo
 
 const dir = mkdtempSync(join(tmpdir(), 'cna-'))
 try {
+  // A different cwd alone still lets Node resolve packages next to the
+  // original bundle. Copy the public runtime away from the checkout.
+  const root = join(dir, 'portable')
+  for (const name of ['cna.mjs', 'index.mjs', 'node', 'data'])
+    cpSync(file('dist/' + name), join(root, name), { recursive: true })
+  const api: typeof import('../src/index.ts') = await import(pathToFileURL(join(root, 'index.mjs')).href)
+  const options = source.log().options
+  assert.deepEqual(api.createMatch(options).snapshot(), createMatch(options).snapshot())
   const output = join(dir, 'state.json')
   const cli = JSON.parse(execFileSync(process.execPath, [
-    file('dist/cna.mjs'), 'replay', path, '--state', output,
+    join(root, 'cna.mjs'), 'replay', path, '--state', output,
   ], { cwd: dir, encoding: 'utf8' }))
   assert.deepEqual(cli.result, source.result)
   assert.equal(cli.stateHash, source.hash)

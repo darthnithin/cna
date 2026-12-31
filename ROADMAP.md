@@ -1,6 +1,6 @@
 # Campaign engine roadmap
 
-All eight printed games have completed under two scripted commanders. The independent Brevity comparison found a combat sequencing bug. Both published replays and all 44 standalone checks now use the correction. The optimized engine has passed the same checks. The 3D viewer is being verified against the new logs before the bot tournament.
+All eight printed games have completed under two scripted commanders. The independent Brevity comparison found a combat sequencing bug. Both published replays and all 44 standalone checks now use the correction. The optimized engine has passed the same checks. Both 3D replays have been verified. Bot evaluation and repeated performance measurements are under way.
 
 ## 1. Standalone game engine — verified
 
@@ -28,14 +28,14 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 - [x] Compare 1,808 positions and 43,324 unit readings. Check errata and rulings before judging differences. All controls and scores matched. [B1–B8](docs/decisions/brevity.md#independent-engine-check) explain the remaining differences in state and procedure.
 - [x] [Correct the assault sequence](docs/decisions/combat.md#roll-order-for-close-assault), repeat the [independent comparison](docs/brevity-comparison.md) and preserve the [receipts](docs/brevity.json) and [offline regression tests](tests/brevity-comparison.test.ts).
 
-## 3. 3D campaign viewer — in progress in parallel
+## 3. 3D campaign viewer — verified
 
 - [x] Render the real board, terrain, key routes and positions from a recorded campaign. Deliver a portable viewer that works offline.
 - [x] Make time navigable by turn, stage and action. Support inspection of units, movement, combat and supply without changing the replay. Distinguish the two player perspectives from an omniscient postgame view.
 - [x] [Read both exported files back](tools/verify-viewer.ts) and match every order, die and final digest to its log. Check both perspectives and the map at 429 campaign positions and 47 Last Chance positions.
-- [ ] Verify navigation, legibility and rendering on the target machine. [Controls and examples](docs/viewer.md)
+- [x] Verify navigation, legibility and rendering in Chrome. Inspect desktop, narrow and phone-sized layouts. Physical touchscreen gestures remain untested. [Controls and examples](docs/viewer.md)
 
-## 4. Improve a playing bot — queued
+## 4. Improve a playing bot — in progress
 
 - [ ] After comparison and viewer verification, audit fog of war for paired positions that differ only in the opponent's private information.
 - [ ] Build a reproducible tournament harness with side swaps, independent replay checks and separate tuning and holdout seeds.
