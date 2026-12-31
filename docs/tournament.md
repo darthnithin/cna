@@ -1,0 +1,24 @@
+# Testing a commander
+
+This protocol was fixed before tuning the challenger. The reference is the [original scripted bot](../src/bots.ts). Keep the reference available even when the challenger improves. Each bot receives only its own [player port](playing.md), including public geography, its own ledger choices, validation and candidate moves. A match gets two fresh bot instances. Neither player receives the seed, log, host state or score calculation. Scenario goals and rules are public.
+
+## Paired games
+
+Within a pair use the same scenario, rules, opening and random seed. First give the challenger the Axis, then the Commonwealth. The engine consumes dice in order. Different actions can lead to different numbers of rolls, so a shared seed cannot guarantee identical rolls for particular events. A fair comparison requires playing both sides. For a repeatable dice-for-dice comparison of *identical* orders, see [Operation Brevity](brevity-comparison.md).
+
+Each printed start uses full mode and historical opening initiative. Score all eight separately and together. Run the additional Brevity exercise in land mode and keep it out of the printed scenario totals. It has a different victory test and only two stages.
+
+| Sample | Seeds | Use |
+| --- | --- | --- |
+| Development | 1979, 1942, 48 | Inspect games, tune, change the policy and compare successive versions. Shorter trials can use a subset. |
+| Held out | 31217, 59141, 81563 | Compare the frozen challenger against the original script on every start. |
+| Confirmation | 106261, 140279 | Repeat the frozen comparison on every start without further tuning. |
+
+Report wins, draws and losses by side, and the share of available match points, counting a win as one and a draw as half. Each scenario has equal weight in the printed total. Report the game's own points and victory grades separately because their scales and the importance of geographic conditions differ. Keep the two fresh samples separate. Repeated seeds share an opening position and the opponent follows a fixed policy. These results test that matchup only.
+
+## Validity and cost
+
+- Replay each serialized order log in a new engine with neither bot present. Require equal logs, complete private states and terminal hashes. Keep a receipt for every game.
+- A submitted illegal action, a failed replay or a game that stops short of a verdict fails the run. Count rejected candidate checks separately. The players can test proposed orders before submission.
+- Record elapsed play and replay time separately. Exclude writing the receipts from both measurements. The [engine benchmark](../tools/benchmark.ts) holds the order log fixed to measure implementation speed. In this tournament a more active player may issue many more orders.
+- Use [paired position tests](../tests/paired-positions.test.ts) to check that private changes leave matching opponent views and choices at selected decisions.

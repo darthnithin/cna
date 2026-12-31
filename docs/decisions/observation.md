@@ -28,5 +28,7 @@ The [observation tests](../../tests/observation.test.ts) compare positions with 
 Run the extended scan to check all scenarios and modes at setup, then verify both views after every decision of a full Last Chance match. The audit replays the log and compares complete positions and final observations. The ID scan permits disclosed contacts, including spotted raiders, and captured aircraft. It complements the focused tests for hidden amounts and orders.
 
 ```sh
-CNA_AUDIT_VIEWS=1 node --test tests/observation.test.ts
+CNA_AUDIT_VIEWS=1 node --test tests/observation.test.ts tests/paired-positions.test.ts tests/force-sealed-orders.test.ts
 ```
+
+The [paired histories](../../tests/paired-positions.test.ts) exercise §3.61 through the public API. Starting with the same recorded game, change one legal order while keeping the order count fixed. The owner's records and host digests must differ. Before disclosure, the opponent must get the same status, serialized board, ledger selections and answers for the tested orders. At movement checkpoints the test compares destinations for every friendly counter. It covers both sides' opening loads and fuel deliveries, a planned air reconnaissance target and a sealed barrage allocation. The [force order test](../../tests/force-sealed-orders.test.ts) changes a separate close assault commitment. These are selected pairs. They do not assert that public consequences such as control, contact or a resolved attack remain hidden.

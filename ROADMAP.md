@@ -37,7 +37,8 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 
 ## 4. Improve a playing bot — in progress
 
-- [ ] After comparison and viewer verification, audit fog of war for paired positions that differ only in the opponent's private information.
+- [x] Check [paired histories](tests/paired-positions.test.ts) that differ only in the opponent's private information. Test legal moves, validation and both player interfaces.
+- [x] Fix [evaluation seeds and scoring](docs/tournament.md) before tuning the challenger.
 - [ ] Build a reproducible tournament harness with side swaps, independent replay checks and separate tuning and holdout seeds.
 - [ ] Preserve the original script as the baseline. Give all contenders the same player-facing information and legal-order interface.
 - [ ] Measure where it loses ground or runs short of supply. Improve decisions iteratively, including movement, objectives, combat and logistics.
