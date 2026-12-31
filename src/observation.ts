@@ -12,6 +12,7 @@ import { dumpRoom } from './rules/supply.ts'
 import { firstLine } from './rules/transport.ts'
 import { airScheduleView } from './setup/air-arrivals.ts'
 import { openingAreas } from './setup/deployment.ts'
+import { openingFacilities } from './setup/skies.ts'
 import { counterBlocks } from './setup/oa.ts'
 import { flightCounter } from './play/air.ts'
 import { barrageTargets, fallbackWindow } from './play/combat.ts'
@@ -336,6 +337,7 @@ function airView(s: Game, actor: Side, owns: (id: string) => boolean) {
   return {
     schedule: airScheduleView(s, actor),
     earnedAces: !!s.world?.earnedAces,
+    ...(s.phase === 'setup' ? { facilities: openingFacilities(s, actor) } : {}),
     bases: project(select(a.bases, base), b => ({
       ...b, level: capacity(s, b), departures: b.departures.filter(ownSquad),
       landings: b.landings.filter(ownSquad), providers: b.providers.filter(ownSquad),

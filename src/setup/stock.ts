@@ -32,6 +32,9 @@ type Start = {
 // land allocations may contribute to one dump under §59.52.
 export type OpeningSupply = {
   id: string, row: number, kind: Depot['kind'], hex: string, stock: Stock, movable: boolean, pooled: boolean,
+  /** A fixed, per-facility allowance follows its own base, even at a
+   * combined land and flying-boat site with a single physical dump. */
+  base?: string,
 }
 declare module '../model.ts' {
   interface World { openingSupplies?: Record<Side, OpeningSupply[]> }
@@ -416,6 +419,7 @@ function checkSupplyPlan(s: Game, start: Start, side: Side) {
     if (p.not_within) check([...enemy].every(e => distance(h, e) > p.not_within!.hexes), '§60.34 Too near a Commonwealth unit')
     const base = fields.filter(b => b.hex === h)
     if (d.kind === 'dummy') check(!base.length, '§59.53 No dummy on an air facility')
+    if (d.base) check(base.some(b => b.id === d.base), '§59.52 Facility stock must follow its base')
     if (!d.movable) continue
     check(!board.controlled(h, other(side)) && !board.hostileZone(h, side), '§59.51 Enemy-controlled supply site')
     check((!p.sheets || p.sheets.includes(cell(h).sheet)) && (!p.region || country(h) === p.region) &&
@@ -564,6 +568,38 @@ export function changeOpeningSupplies(s: Game, side: Side,
   checkConvoySites(s, side)
 }
 
+/** Reconstitute dumps from the same printed allowances after an airfield
+ * changes site. A pool or air transport group serving two bases can stay
+ * if the other base is still there. Land allocations never follow a plane. */
+export function moveFacilityStores(s: Game, side: Side, moved: { base: string, from: string, to: string }[]) {
+  const start = scenarioData(s) as Start
+  const rows = suppliesFor(s, start, side)
+  const a = s.registers.air.bases
+  const remaining = new Set(Object.values(a).filter(b => b.side === side && b.region === 'map').map(b => b.hex))
+  const destinations = new Map<string, string>()
+  for (const { from, to } of moved) if (!remaining.has(from) && !destinations.has(from)) destinations.set(from, to)
+  for (const row of s.world!.openingSupplies![side]) {
+    if (row.base) row.hex = a[row.base].hex
+    else if (rows[row.row].placement.air_facility) row.hex = destinations.get(row.hex) ?? row.hex
+  }
+  // A general group can be placed at an air dump. In the western starts
+  // that dump can be the only §59.44 reason it could be there in the first
+  // place. Follow the dump only when nothing else supports the old site.
+  const orphaned = new Set([...destinations.keys()].filter(h => s.logistics &&
+    !['major-city', 'village', 'oasis'].includes(cell(h).settlement ?? '') &&
+    !s.world!.openingSupplies![side].some(d => d.hex === h && d.kind === 'dump') &&
+    !Object.values(s.units).some(u => u.side === side && u.hex === h && u.status === 'active' && isCombat(s, u))))
+  for (const [id, t] of Object.entries(s.registers.transport.trucks)) {
+    const u = s.units[id], to = destinations.get(u.hex)
+    if (!to || !(id.startsWith('truck:' + side + ':air:') ||
+        id.startsWith('truck:' + side + ':convoy:') && orphaned.has(u.hex))) continue
+    u.hex = to
+    if (t.duty === 'supply' && t.host) s.depots[t.host].hex = to
+  }
+  checkSupplyPlan(s, start, side)
+  issueOpeningSupplies(s, start, side)
+}
+
 function depots(s: Game, start: Start, side: Side) {
   const group = start.group === 5 ? 1 : start.group
   const rows = suppliesFor(s, start, side)
@@ -591,7 +627,8 @@ function depots(s: Game, start: Start, side: Side) {
     planned.push({ hex, id, row: rows.indexOf(source), kind, stock, movable, pooled: pool && kind === 'dump' })
   }
 
-  function distribute(row: SupplyRow, sites: string[], pool = false, required = false, rates: Partial<Stock> = row) {
+  function distribute(row: SupplyRow, sites: string[], pool = false, required = false,
+    rates: Partial<Stock> = row, attached?: { id: string }[]) {
     const kind = dummy(row) ? 'dummy' : s.logistics ? 'dump' : (row.fuel ?? 0) > 60 ? 'depot' : 'regular'
     check(sites.length, 'No sites for ' + s.scenario + '/' + side + '/' + kind)
     for (const [i, h] of sites.entries()) {
@@ -601,6 +638,7 @@ function depots(s: Game, start: Start, side: Side) {
         stock[r] = pool ? Math.floor(n / sites.length) + Number(i < n % sites.length) : n
       }
       put(row, h, kind, stock, required, pool)
+      if (attached) planned.at(-1)!.base = attached[i].id
     }
   }
 
@@ -686,10 +724,10 @@ function depots(s: Game, start: Start, side: Side) {
       // §§62.35, 62.45, 62.63, 63.45 give a per-facility rate, including
       // separate land and boating facilities sharing one physical dump.
       const fields = eligible.filter(b => (b.kind === 'airfield') === (i === 0))
-      distribute(row, fields.map(b => b.hex), false, true)
+      distribute(row, fields.map(b => b.hex), false, true, row, fields)
       if (group === 4) {
         const minor = eligible.filter(b => b.kind !== 'airfield')
-        distribute(row, minor.map(b => b.hex), false, true, { ammo: 20, fuel: 25, stores: 10, water: 10 })
+        distribute(row, minor.map(b => b.hex), false, true, { ammo: 20, fuel: 25, stores: 10, water: 10 }, minor)
       }
       return
     }

@@ -7,6 +7,7 @@ import { routePrice } from '../rules/movement.ts'
 import { attachedTrucks } from '../rules/transport.ts'
 import { refreshDeployment } from '../setup/deployment.ts'
 import { assertOpeningWorks, restoreOpeningControl } from '../setup/ground.ts'
+import { oaCounter } from '../setup/oa.ts'
 import { checkConvoySites } from '../setup/stock.ts'
 import { boardIndex, routeSteps, stackLimit, stackLoad, updateControl } from '../world/board.ts'
 import { cell, isLand, neighbors } from '../world/map.ts'
@@ -67,7 +68,7 @@ function placeCounter(s: Game, u: Unit, at: string) {
   u.hex = at
 }
 
-function checkSite(s: Game, actor: Side, at: string) {
+export function checkSite(s: Game, actor: Side, at: string) {
   const enemy = other(actor), site = s.registers.engineering.sites[at]
   // Use visible presence only. Neither hidden raiders nor the real/dummy
   // status of a dump or minefield can change the outcome of this test.
@@ -147,7 +148,46 @@ function deploy(s: Game, actor: Side, { placements, rommel }: z.output<typeof pr
   for (const side of sides) checkConvoySites(s, side)
 }
 
+/** §63.41. The German O/A gives the thirteen independent companies the
+ * same r profile. Exchange the IDs in their existing four slots without
+ * receiving fresh troops, vehicles or supply by changing a selection. */
+const oasis = play('setup.oasis', 'setup', 'axis', '63.41', z.strictObject({
+  companies: z.array(z.int().min(1).max(13)).length(4)
+    .describe('Four different company numbers of the 300th Oasis Battalion, in deployment order.'),
+}), (s, side, { companies }) => {
+  check(side === 'axis' && s.turn === 102 && new Set(companies).size === 4,
+    '§63.41 Choose four distinct Oasis companies')
+  const rows = s.world!.deployment!.axis
+  const old = rows.flatMap(r => r.unitIds).filter(id => id.endsWith('-oasis-koy'))
+  const ids = companies.map(n => 'unit:de:' + n + '-oasis-koy')
+  check(old.length === 4 && ids.every(k => oaCounter(k).code === 'r' && (!s.units[k] || old.includes(k))),
+    '§63.41 Invalid company roster')
+  // Save each entry before deleting its former key. A second order can
+  // exchange two of the four companies, including their attachments.
+  const keys = new Map(old.map((key, i) => [key, ids[i]]))
+  function move<T>(record: Record<string, T>) {
+    const entries = old.filter(k => Object.hasOwn(record, k)).map(k => [keys.get(k)!, record[k]] as const)
+    for (const k of old) delete record[k]
+    for (const [key, value] of entries) record[key] = value
+  }
+  const r = s.registers
+  move(s.units)
+  move(r.oa!)
+  move(r.movement.profiles)
+  move(r.combat.profiles)
+  move(r.forces.profiles)
+  move(r.forces.assigned)
+  move(r.forces.attached)
+  move(r.transport.byHost)
+  for (const id of ids) {
+    s.units[id].id = id
+    r.forces.profiles[id].unit = id
+    for (const truck of r.transport.byHost[id] ?? []) r.transport.trucks[truck].host = id
+  }
+  for (const row of rows) row.unitIds = row.unitIds.map(k => keys.get(k) ?? k)
+}, s => s.turn === 102 && !!s.world?.deployment)
+
 export const openingDeployment: PlayPack = {
-  plays: [play('setup.deploy', 'setup', 'both', '59.2, 60–63', proposal, deploy,
+  plays: [oasis, play('setup.deploy', 'setup', 'both', '59.2, 60–63', proposal, deploy,
     s => !!s.world?.deployment)],
 }

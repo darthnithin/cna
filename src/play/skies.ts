@@ -1,13 +1,17 @@
 /** §§59.31–35. The scenario is playable as dealt. During setup a commander
  * may redistribute that same inventory, including swaps between full fields. */
 import { z } from 'zod'
-import { other, type Game, type Side } from '../model.ts'
+import { other, sides, type Game, type Side } from '../model.ts'
 import { issue } from '../registry.ts'
-import { check, id, unit } from '../rules.ts'
+import { check, hex, id, unit } from '../rules.ts'
 import { acceptsPlane, capacity, fighter, planeList, squadronLimit, type AirBase, type Plane } from '../rules/air.ts'
-import { restoreOpeningControl } from '../setup/ground.ts'
-import { amiriya } from '../setup/skies.ts'
-import { controlled, occupied } from '../world/board.ts'
+import { setAirSite } from '../rules/engineering.ts'
+import { assertOpeningWorks, restoreOpeningControl } from '../setup/ground.ts'
+import { amiriya, openingFacilities } from '../setup/skies.ts'
+import { checkConvoySites, moveFacilityStores } from '../setup/stock.ts'
+import { controlled, occupied, updateControl } from '../world/board.ts'
+import { cell, isLand } from '../world/map.ts'
+import { checkSite } from './deployment.ts'
 import { play, type PlayPack } from './types.ts'
 
 type Squadron = Game['registers']['air']['squadrons'][string]
@@ -265,8 +269,48 @@ const malta = play('setup.air.malta', 'setup', 'cw', '44.12–18,60.46,61.34,62.
     }
   }, enabled)
 
+const facilities = play('setup.air.facilities', 'setup', 'both', '24.73, 24.79, 59.3, 61–63',
+  z.strictObject({ changes: z.array(z.strictObject({ base: id, hex })).min(1).max(64) }),
+  (s, side, d) => {
+    const areas = new Set(openingFacilities(s, side).map(a => a.base))
+    const ids = new Set(d.changes.map(c => c.base))
+    check(ids.size === d.changes.length, '§59.3 One site per facility')
+    const plan = d.changes.map(c => {
+      check(areas.has(c.base) && isLand(c.hex), '§59.3 Choose an owner-placed facility and a map hex')
+      const b = base(s, side, c.base)
+      checkSite(s, side, c.hex)
+      check(!controlled(s, c.hex, other(side)), '§24.73 Enemy holds the destination')
+      return { base: b.id, from: b.hex, to: c.hex }
+    })
+    // Vacate all slots first. This allows exchanges and preserves the other
+    // kind of facility, fort, rail or road at a combined site.
+    for (const move of plan) {
+      const b = base(s, side, move.base)
+      const slot = b.kind === 'basin' || b.kind === 'alighting' ? 'boat' : 'air'
+      s.registers.engineering.sites[b.hex][slot] = null
+    }
+    for (const move of plan) {
+      const b = base(s, side, move.base)
+      const x = cell(move.to)
+      setAirSite(s, move.to, b.kind, b.level)
+      b.hex = move.to
+      b.majorCity = x.terrain === 'city'
+      b.delta = x.terrain === 'delta'
+      for (const q of groups(s)) if (q.base === b.id) {
+        const u = unit(s, q.id, side)
+        check(u.kind === 'sgsu' && u.hex === move.from, '§35.11 Missing ground crew at the original facility')
+        u.hex = b.hex
+      }
+    }
+    moveFacilityStores(s, side, plan)
+    for (const at of new Set(plan.map(move => move.from))) restoreOpeningControl(s, at)
+    updateControl(s)
+    assertOpeningWorks(s)
+    for (const who of sides) checkConvoySites(s, who)
+  }, (s, side) => openingFacilities(s, side).length > 0)
+
 export const openingSkies: PlayPack = {
-  plays: [ready, play('setup.air.pilot', 'setup', 'both', '35.24,40.1,59.34', pilot, train, enabled),
+  plays: [ready, facilities, play('setup.air.pilot', 'setup', 'both', '35.24,40.1,59.34', pilot, train, enabled),
     play('setup.air.base', 'setup', 'both', '36,43.1,59.35', z.strictObject({ assignments: placements }),
       (s, side, d) => relocate(s, side, d.assignments), enabled), roster, malta],
 }

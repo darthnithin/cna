@@ -436,3 +436,33 @@ test('§§63.41, 63.77 Terrain, enemy sites and company stacking apply equally t
   assert.notEqual(games[0].hash, games[1].hash)
   assert.deepEqual(games[0].port('cw').view(), games[1].port('cw').view())
 })
+
+test('§63.41 allows exactly four of the thirteen independent Oasis companies and preserves slot state on exchange', () => {
+  for (const scenario of ['last-chance','long-retreat'] as const) {
+    const m = new Match({ scenario })
+    const choose = (companies: number[]) => ({ actor: 'axis' as const, name: 'setup.oasis', data: { companies } })
+    const before = m.hash
+    for (const wrong of [[1,2,3,3], [2,3,5], [1,3,5,16], [1,2,3,4,5]]) assert.throws(() => m.submit(choose(wrong)))
+    assert.equal(m.hash, before)
+    const previous = m.port('axis').view()
+    const id = (n: number) => 'unit:de:' + n + '-oasis-koy'
+    m.submit(choose([13,12,6,7]))
+    m.submit(choose([6,13,12,11]))
+    const v = m.port('axis').view()
+    for (let i = 0; i < 4; i++) {
+      const from = id(i + 1), to = id([6,13,12,11][i])
+      assert.equal(v.units[from], undefined)
+      assert.deepEqual(v.units[to], {...previous.units[from], id: to})
+      assert.equal(v.registers.forces.profiles[to].unit, to)
+      assert.deepEqual(v.registers.oa[to], previous.registers.oa[from])
+      assert.ok(v.deployment?.some(d => d.unitIds.includes(to)))
+    }
+    const after = m.snapshot()
+    assert.equal(Object.keys(after.units).filter(k => k.endsWith('-oasis-koy')).length,4)
+    for (const k of [1,2,3,4,7]) assert.ok(!JSON.stringify(after).includes('"' + id(k) + '"'))
+    m.submit({ actor: 'axis', name: 'pass' })
+    assert.throws(() => m.submit(choose([1,2,3,4])))
+    assert.deepEqual(Match.replay(JSON.parse(JSON.stringify(m.log()))).snapshot(), m.snapshot())
+  }
+  assert.ok(!new Match({ scenario: 'crusader' }).port('axis').status().orders.includes('setup.oasis'))
+})

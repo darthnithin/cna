@@ -7,7 +7,7 @@ import { issue } from '../registry.ts'
 import { check } from '../rules.ts'
 import { pair } from '../random.ts'
 import { cell, distance, isLand, neighbors, place } from '../world/map.ts'
-import { controlled } from '../world/board.ts'
+import { boardIndex, controlled } from '../world/board.ts'
 import { scenarioData, table } from './scenario.ts'
 
 declare module '../rules/air.ts' {
@@ -201,6 +201,61 @@ function placement(side: Side, f: Facility): readonly string[] {
   if (f.kind === 'airfield') return ['D3714', 'D3520', 'D3323', 'D3227', 'C4131', 'C4321', 'C4807', 'C4507', 'C4414']
   return f.count === 3 ? ['C4321', 'B4921', 'C4108'] :
     ['D3418', 'D3516', 'D3416', 'D3231', 'C4020', 'C4419', 'C4108', 'C4218']
+}
+
+// §63.33. The map names the depression on D and shows the north rim
+// continuing into E. It does not outline the southern edge. See the
+// explicit interpretation in docs/decisions/skies.md.
+const qattara = [
+  'E2201', 'E2101', 'E2102', 'E2103', 'E2001', 'E2002', 'E2003', 'E2004',
+  'E1901', 'E1902', 'E1903', 'E1801', 'E1802', 'E1701',
+]
+
+/** Map the printed discretionary rows to stable facility IDs. An ID keeps
+ * its original suffix when the commander chooses a different hex. */
+export function openingFacilities(s: Game, side: Side) {
+  if (s.phase !== 'setup' || !s.air || !s.world?.deployment) return []
+  const air = scenarioData(s).sides[side].air as { facilities: Facility[] }
+  return air.facilities.flatMap(f => {
+    const p = f.placement
+    if (!p || p.place === 'cairo' || f.fixed || f.hex) return []
+    const names = p.place === undefined ? undefined : Array.isArray(p.place) ? p.place : [p.place]
+    const kind = kinds[f.kind!]
+    return placement(side, f).map(initial => ({
+      base: kind + ':' + initial, kind, sheets: p.sheets,
+      sites: names?.flatMap(name => place(name)), within: p.within, westOf: p.west_of,
+      enemyDistance: p.not_within?.hexes ?? 0,
+      excluded: p.not_within && s.turn === 102 ? qattara : [],
+    }))
+  })
+}
+
+/** R-162 applies against the finished setup. A subsequent troop change
+ * can invalidate an earlier facility even if no runway moved. */
+export function assertOpeningFacilities(s: Game) {
+  if (s.phase !== 'setup' || !s.air || !s.world?.deployment) return
+  const board = boardIndex(s)
+  for (const side of ['cw', 'axis'] as const) {
+    const opponent = side === 'cw' ? 'axis' : 'cw'
+    const enemy = Object.values(s.units).filter(u => u.side === opponent && u.status === 'active' && isLand(u.hex))
+    for (const row of openingFacilities(s, side)) {
+      const b = s.registers.air.bases[row.base]
+      check(b?.side === side && b.kind === row.kind && isLand(b.hex), '§59.3 Missing opening facility')
+      const at = b.hex, x = cell(at)
+      check(x.sheet !== 'M' && (!row.sheets || row.sheets.includes(x.sheet)), '§59.3 Outside the allotted maps')
+      check(!row.sites || row.sites.includes(at), '§59.3 Choose a printed facility location')
+      check(!row.within || distance(at, row.within.of) <= row.within.hexes, '§63.33 Outside Amiriya')
+      if (row.westOf) {
+        const limit = cell(row.westOf)
+        check(2 * x.q + x.row < 2 * limit.q + limit.row, '§61.42 West of El Agheila required')
+      }
+      check(!row.excluded.includes(at), '§63.33 Inside the Qattara Depression')
+      check(boat(b.kind) ? x.coastal : ['city', 'clear', 'gravel', 'rough', 'desert'].includes(x.terrain),
+        '§24.73 Unsuitable air facility terrain')
+      check(!board.controlled(at, opponent) && !board.hostileZone(at, side) &&
+        !enemy.some(u => distance(u.hex, at) <= row.enemyDistance), '§§24.73, 59.3 Enemy controls or is too close to facility')
+    }
+  }
 }
 
 function facilities(s: Game, side: Side, list: Facility[]) {

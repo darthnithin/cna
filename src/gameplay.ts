@@ -21,7 +21,7 @@ import { airArrivals, airWithdrawals } from './setup/air-arrivals.ts'
 import { deploy } from './setup/deployment.ts'
 import { ground } from './setup/ground.ts'
 import { reconcileCounters } from './setup/oa.ts'
-import { skies } from './setup/skies.ts'
+import { assertOpeningFacilities, skies } from './setup/skies.ts'
 import { stock } from './setup/stock.ts'
 import { updateControl } from './world/board.ts'
 import { campaignFacts, finalFacts, noteCampaignOccupation } from './world/victory.ts'
@@ -77,6 +77,7 @@ export function startGame(config: ResolvedConfig): Game {
   skies(s)
   stock(s)
   arrive(s)
+  assertOpeningFacilities(s)
   return s
 }
 
@@ -202,6 +203,7 @@ export function runAction(s: Game, a: ParsedAction) {
     check(permitted(s, a.actor, play), a.name + ' unavailable to ' + a.actor + ' at ' + s.phase + ' (§' + play.rule + ')')
     play.run(s, a.actor, a.data)
     occupy(s)
+    if (s.phase === 'setup') assertOpeningFacilities(s)
   } else if (fallbackWindow(s)) {
     check(a.name === 'pass' && !Object.keys(a.data).length, 'Only a retreat order or pass is available')
     resolveFallback(s)

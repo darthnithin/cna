@@ -575,7 +575,12 @@ function registerFields(s: Game) {
       existing.maximum = site.kind === 'airfield' ? 6 : site.kind === 'basin' ? 3 : 1
     } else {
       const terrain = cell(hex).terrain
-      issue(s,'air.base',side,{id:kind + ':' + hex,hex,kind,level:site.level,delta:terrain === 'delta',majorCity:terrain === 'city'})
+      // An owner-placed runway can retain the ID of its original starting
+      // hex. Building on the vacated site must not overwrite that base.
+      const root = kind + ':' + hex
+      let key = root
+      for (let n = 2; state(s).bases[key]; n++) key = root + ':' + n
+      issue(s,'air.base',side,{id:key,hex,kind,level:site.level,delta:terrain === 'delta',majorCity:terrain === 'city'})
     }
   }
 }

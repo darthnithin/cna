@@ -451,3 +451,77 @@ test('§§61.33, 62.43, 63.33 and 63.46 Printed locations and Mediterranean ceil
   integrity(july.snapshot())
   assert.equal(Match.replay(july.log()).hash, july.hash)
 })
+
+test('§§24.73, 59.3, 61.42, 62.43, 63.33 and R-162 permit choosing facilities with crews, trucks and stock', () => {
+  for (const [scenario, axis, axisTo, cw, cwTo] of [
+    ['tobruk', 'airfield:A1715', 'A1716', 'strip:D3227', 'D3228'],
+    ['crusader', 'strip:C4321', 'C4420', 'basin:E3614', 'E3715'],
+    ['last-chance', 'airfield:D3714', 'D3715', 'airfield:E3613', 'E3714'],
+  ] as const) for (const mode of ['full', 'air'] as const) {
+    const m = new Match({ scenario, mode })
+    for (const [actor, base, hex] of [['axis', axis, axisTo], ['cw', cw, cwTo]] as const) {
+      const name = 'setup.air.facilities'
+      const port = m.port(actor)
+      const original = port.view()
+      assert.ok(original.registers.air.facilities?.some(f => f.base === base))
+      assert.ok(!original.registers.air.facilities?.some(f => f.base === 'airfield:E1730'))
+      const qty = (w: typeof original) => Object.values(w.depots).reduce((v,d) => v + d.stock.fuel, 0)
+      const b = original.registers.air.bases[base]
+      const originalHash = m.hash
+      const event = (to: string) => ({ actor, name, data: {changes: [{base,hex:to}]} })
+      for (const to of ['M0101', 'E1730', 'A9999']) assert.throws(() => m.submit(event(to)))
+      assert.equal(m.hash, originalHash)
+      m.submit(event(hex))
+      const v = port.view()
+      assert.equal(v.registers.air.bases[base].hex, hex)
+      assert.equal(qty(v), qty(original))
+      for (const q of Object.values(v.registers.air.squadrons)) if (q.base === base) assert.equal(v.units[q.id].hex, hex)
+      const works = m.snapshot().registers.engineering.sites
+      const slot = b.kind === 'basin' ? 'boat' : 'air'
+      assert.equal(works[hex][slot]?.kind, b.kind)
+      assert.ok(!works[b.hex]?.[slot])
+      for (const stock of v.openingSupplies ?? []) if (stock.base === base) assert.equal(stock.hex, hex)
+      if (base === 'airfield:A1715') {
+        for (const t of Object.values(original.units).filter(u => u.kind === 'truck' && u.hex === b.hex)) {
+          // In the Air Game the general motorization group can stay at
+          // the regular supply counter. The independent air pool follows.
+          assert.equal(v.units[t.id].hex, mode === 'full' || t.id.includes(':air:') ? hex : b.hex)
+        }
+      }
+      if (base === 'airfield:D3714') {
+        assert.equal(works[b.hex].boat?.kind, 'basin')
+        assert.equal(v.registers.air.bases['basin:D3714'].hex, b.hex)
+        if (mode === 'full') {
+          assert.equal(v.openingSupplies?.find(d => d.base === base)?.hex, hex)
+          assert.equal(v.openingSupplies?.find(d => d.base === 'basin:D3714')?.hex, b.hex)
+        }
+      }
+      m.submit({ actor, name: 'pass' })
+    }
+    assert.deepStrictEqual(Match.replay(JSON.parse(JSON.stringify(m.log()))).snapshot(), m.snapshot())
+  }
+})
+
+test('§63.33 and R-167 distinguish the escarpment boundary, enemy separation, permanent bases and incompatible slots', () => {
+  const m = new Match({ scenario: 'last-chance' })
+  const name = 'setup.air.facilities'
+  const move = (base: string, hex: string) => ({actor:m.actor!, name, data:{changes:[{base, hex}]}})
+  assert.throws(() => m.submit(move('basin:D3714', 'D2010')), /terrain|site|placement|support|pool|capacity|facility/)
+  assert.throws(() => m.submit(move('airfield:D3714', 'D3520')), /occupied/)
+  const swap = { actor: 'axis' as const, name, data: { changes: [
+    {base: 'airfield:D3714', hex: 'D3520'}, {base: 'airfield:D3520', hex: 'D3714'},
+  ] } }
+  m.submit(swap)
+  assert.equal(m.port('axis').view().registers.air.bases['airfield:D3520'].hex, 'D3714')
+  m.submit({actor:'axis', name:'pass'})
+  const a = m.port('cw').view().registers.air
+  const rule = a.facilities!.find(f => f.base === 'airfield:E3817')!
+  assert.ok(rule.excluded.includes('E2103') && !rule.excluded.includes('E2104'))
+  assert.equal(rule.enemyDistance, 5)
+  const old = m.hash
+  assert.throws(() => m.submit(move('airfield:E3817','E2103')), /Qattara/)
+  assert.throws(() => m.submit(move('airfield:E3817','E2302')), /too close|Enemy|site|location/)
+  assert.throws(() => m.submit(move('airfield:E1730','E2910')), /owner-placed/)
+  assert.throws(() => m.submit(move('airfield:E3613','E2910')), /printed facility/)
+  assert.equal(m.hash, old)
+})
