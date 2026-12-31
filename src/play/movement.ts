@@ -1,5 +1,6 @@
 // Agents choose a destination, route and companions. Everything observable on
 // the game board, including contact before an approach, comes from the draft.
+import { copyGame } from '../copy.ts'
 import { z } from 'zod'
 import { other, type Game, type Side, type Unit } from '../model.ts'
 import { roll } from '../random.ts'
@@ -297,7 +298,7 @@ function marchOrder(s: Game, actor: Side, d: March, declare: boolean | string = 
   if (rehearse) {
     const safe = Object.fromEntries(units.map(u => [u.id, 1]))
     const path = plan.map((leg, i) => field && i === plan.length - 1 ? { ...leg, mineRolls: safe } : leg)
-    apply(structuredClone(s), path, declare, true)
+    apply(copyGame(s), path, declare, true)
   }
   const legs = plan.slice(0, until)
   mineDice(s, units, legs)
@@ -542,7 +543,7 @@ function forcedExits(s: Game) {
       for (const { path, cp } of routes) {
         if (!party.every(v => canFuelMove(s, v, cp))) continue
         // A failed attempt cannot consume water, rolls, stock or prisoners.
-        const trial = structuredClone(s)
+        const trial = copyGame(s)
         try {
           flee(trial, actor, target, party.map(v => trial.units[v.id]), path)
         } catch (e) {

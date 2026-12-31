@@ -1,5 +1,6 @@
 /** Objective evidence is computed from a single board snapshot. No die rolls,
  * debits to the live game or input from either commander are involved. */
+import { copyGame } from '../copy.ts'
 import coastalShips from '../../data/tables/axis-coastal-ships.json' with { type: 'json' }
 import truckChart from '../../data/tables/truck-characteristics.json' with { type: 'json' }
 import { index, isCampaign } from '../calendar.ts'
@@ -164,7 +165,7 @@ function stocked(s: Game, group: Unit[]) {
       tasks.push({ unit: truck, need: { stores: 0, ammo: 0, water, fuel: fuelCost(s, truck, 20) } })
     }
   }
-  const ledger = tasks.length > 1 ? structuredClone(s) : s
+  const ledger = tasks.length > 1 ? copyGame(s) : s
   for (const { unit, need } of tasks) for (const resource of supplies) {
     const u = ledger.units[unit.id]
     if (need[resource] > availableStock(ledger, u, resource)) return false
@@ -238,7 +239,7 @@ function seaHeads(s: Game, board: Board) {
 // A trial uses exactly the same landing, ranges, weather, cargo and HQ
 // checks as the corresponding command. Never commit a shipment or dice.
 function possible(s: Game, attempt: (draft: Game) => void) {
-  const trial = structuredClone(s)
+  const trial = copyGame(s)
   trial.confirmed = []
   try {
     attempt(trial)

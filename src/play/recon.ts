@@ -1,5 +1,6 @@
 /** Command decisions for §§16 and 27. Routes, target eligibility, losses and
  * restricted disclosures are derived here from the active map and counters. */
+import { copyGame } from '../copy.ts'
 import { z } from 'zod'
 import { other, supplies, type Game, type Side, type Unit } from '../model.ts'
 import { index } from '../calendar.ts'
@@ -367,7 +368,7 @@ function sortie(s: Game, actor: Side, key: string, route: z.output<typeof path>,
   // successful passage before exposing the order to any random event.
   if (planned.some(step => step.enemyControl) || escape?.length) {
     const raid = target && attack(s, actor, destination, target, !!leave, true)
-    issue(structuredClone(s), order, actor, {
+    issue(copyGame(s), order, actor, {
       unit: key, path: encounters(s, planned, true), ...(raid ? { raid, outsideMajorCity: true } : {}),
       ...(escape ? { escape: encounters(s, escape, true) } : {}),
     })

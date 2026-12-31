@@ -3,6 +3,7 @@
  * cross the agent boundary. A Control is always compiled here, never supplied
  * by a player or loaded directly from a saved game.
  */
+import { copyGame } from './copy.ts'
 import { z } from 'zod'
 import { isCampaign, monthSlots, partialMonth } from './calendar.ts'
 import { completionRole, createGame, dispatchControl } from './engine.ts'
@@ -208,7 +209,7 @@ function authorize(s: Game, a: ParsedAction) {
 export function trialAction(s: Game, a: ParsedAction): Game {
   const play = authorize(s, a)
   play?.preflight?.(s, a.actor, a.data)
-  const draft = structuredClone(s)
+  const draft = copyGame(s)
   applyAction(draft, a, play)
   return draft
 }

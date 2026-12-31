@@ -1,5 +1,6 @@
 /** Land reinforcement track, §§4.42–44 and 20. Aircraft, production and
  * convoy cargo have separate clocks. No player supplies arrival facts. */
+import { copyGame } from '../copy.ts'
 import { catalog, index } from '../calendar.ts'
 import type { Game, Side, Stage, Unit } from '../model.ts'
 import { issue } from '../registry.ts'
@@ -423,7 +424,7 @@ export function arrivals(s: Game): void {
       ledger(s).pending.push(entry)
       continue
     }
-    const draft = structuredClone(s), chosen = used.slice()
+    const draft = copyGame(s), chosen = used.slice()
     const ok = !entry.counters.length ? tiger(draft) : land(draft, entry, chosen)
     if (ok) {
       Object.assign(s, draft)
@@ -462,7 +463,7 @@ export function divert(s: Game, id: string, trucks: number): void {
     return v.status === 'active' && v.hex === 'Tripoli' && t.host && parents.has(t.host) && !v.cp
   })
   check(eligible.reduce((n, key) => n + s.units[key].toe, 0) >= trucks, '§20.15 Insufficient accompanying vehicles')
-  const draft = structuredClone(s), force = draft.registers.forces, selected = draft.units[id]
+  const draft = copyGame(s), force = draft.registers.forces, selected = draft.units[id]
   delete force.attached[id]
   for (const [child, parent] of Object.entries(force.attached)) if (parent === id) delete force.attached[child]
   const own = eligible.filter(key => draft.registers.transport.trucks[key].host === id)

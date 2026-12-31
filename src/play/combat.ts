@@ -1,4 +1,5 @@
 /** Agent-facing land combat. All arithmetic, board facts and rolls are private. */
+import { copyGame } from '../copy.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Side, type Unit } from '../model.ts'
 import { pair, roll } from '../random.ts'
@@ -343,7 +344,7 @@ function select(s: Game, actor: Side, d: z.output<typeof plan>) {
 // legal approach. Validate the exact same orders as an agent on a copy.
 // A failed trial spends nothing and never advances the match's dice stream.
 function attempt(s: Game, run: (draft: Game) => void) {
-  const draft = structuredClone(s)
+  const draft = copyGame(s)
   try { run(draft) } catch (error) {
     if (error instanceof RuleError) return false
     throw error

@@ -1,3 +1,4 @@
+import { copyGame } from './copy.ts'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
@@ -119,7 +120,7 @@ export class Match {
       return
     }
     if (!this.#checkpoint || this.length - this.#checkpoint.revision >= 32)
-      this.#checkpoint = { revision: this.length, state: structuredClone(this.#state) }
+      this.#checkpoint = { revision: this.length, state: copyGame(this.#state) }
     // This transition is synchronous. Nothing observes the private board
     // until success, even if rejection follows a move, debit or roll.
     try {
