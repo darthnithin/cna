@@ -5,15 +5,18 @@ import { configSchema, nextPlayer, runAction, startGame } from '../src/gameplay.
 import { replay, stateHash, type GameLog } from '../src/match.ts'
 import { modes, scenarios } from '../src/model.ts'
 import { diceSince } from '../src/random.ts'
+import { expectedReceipt } from './check-receipts.ts'
 
 const { values } = parseArgs({ options: {
   scenario: { type: 'string', multiple: true }, mode: { type: 'string', multiple: true }, seed: { type: 'string' },
+  check: { type: 'boolean' },
 } })
 const starts = values.scenario ?? [...scenarios]
 const variants = values.mode ?? [...modes]
 let done = 0
 for (const mode of variants) for (const scenario of starts) {
   const options = configSchema.parse({ scenario, mode, seed: Number(values.seed ?? 1979) })
+  const expected = values.check && expectedReceipt('defaults', options)
   const s = startGame(options)
   const log: GameLog = { version: 2, options, setupDice: diceSince(s,0), actions: [], stateHash: '' }
   const seen = new Set<number>()
@@ -46,8 +49,10 @@ for (const mode of variants) for (const scenario of starts) {
     const again = replay(JSON.parse(JSON.stringify(log)))
     assert.deepStrictEqual(again.snapshot(), s)
     assert.deepStrictEqual(again.log(), log)
-    console.log(JSON.stringify({ scenario, mode, stages:seen.size, actions:log.actions.length, dice:s.world!.draws,
-      end:s.turn + '.' + s.stage, result:s.result, hash:log.stateHash, seconds: Math.round((performance.now()-start)/100)/10 }))
+    const receipt = { scenario, mode, stages: seen.size, actions: log.actions.length, dice: s.world!.draws,
+      end: s.turn + '.' + s.stage, result: s.result, hash: log.stateHash }
+    if (expected) assert.deepStrictEqual(receipt, expected)
+    console.log(JSON.stringify({ ...receipt, seconds: Math.round((performance.now()-start)/100)/10 }))
     done++
   } catch (error) {
     console.error('FAILED', scenario, mode, s.turn + '.' + s.stage, s.phase, log.actions.length, String(error).slice(0,600))

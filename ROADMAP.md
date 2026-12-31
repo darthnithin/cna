@@ -2,7 +2,7 @@
 
 The independent comparison starts after standalone verification. The 3D viewer can progress in parallel because it reads verified game logs. Validate it against the corrected engine before benchmarking stronger bots. Keep the evidence and any unresolved rulings alongside the code so someone else can repeat each result.
 
-## 1. Standalone game engine — in progress
+## 1. Standalone game engine — verified
 
 - [x] Run the eight printed scenarios in land, air, logistics and full modes. Own the entire board, turn sequence, both armies, hidden orders, random stream and scoring in the engine.
 - [x] Replace referee input with commander orders. Compute terrain, hexside, adjacency, stacking, control, zones of control, routes and supply eligibility from the current position.
@@ -10,7 +10,7 @@ The independent comparison starts after standalone verification. The 3D viewer c
 - [x] Drive a complete scenario from setup to scoring with two [scripted commanders](src/bots.ts). Replay the [saved orders and dice](examples/last-chance.json) to an identical full state, including both private ledgers, using the source and built CLI. Test rejections and altered receipts.
 - [x] Inspect both players' visible records at every setup and throughout the example. Keep host diagnostics and private snapshots out of the player protocol.
 - [x] Exercise discretionary setup and interacting procedures. Run all eight games with active commanders and replay them to identical private states. The [333-stage campaign](examples/campaign.json.gz) records 33,856 orders and 12,060 rolls.
-- [ ] Finish the 32 scenario and mode combinations and the packaged campaign replay. Record reproducible results and limitations.
+- [x] Complete all 32 scenario and mode combinations and compare both published examples with the packaged CLI byte for byte. [Verification results](docs/verification.md) include limitations, repeatable commands and the [reference digests](docs/verification.json).
 
 See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md). The default-policy matrix checks compulsory procedures. Active games exercise player strategy and optional orders.
 
@@ -19,7 +19,7 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 - [x] Reduce copying during long games with rollback checkpoints and reuse of exactly validated moves. Exercise rejections after multiple rolls and compare the next decisions with replay.
 - [ ] Profile active play and replay. Aim for 5× faster active play against the original implementation. Measure the checkpoint version separately. Require identical decisions, dice, scores and game state on the same data before integrating changes.
 
-## 2. Independent Operation Brevity comparison — queued
+## 2. Independent Operation Brevity comparison — in progress
 
 - [ ] After the standalone checks, pin the revision of [memoriesadrift/cna-engine](https://github.com/memoriesadrift/cna-engine). Use the same [training scenario](data/scenarios/operation-brevity.json) in both implementations.
 - [ ] Normalize the opening position, unit identities and units of measure. Drive both sides with the same orders and die faces. Log rejected orders and differences in roll consumption.

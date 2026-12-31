@@ -1,0 +1,882 @@
+{
+  "seed": 1979,
+  "mode": "full",
+  "script": "scriptedBot",
+  "active": [
+    {
+      "scenario": "graziani",
+      "stages": 18,
+      "actions": 1972,
+      "dice": 670,
+      "units": 466,
+      "counts": {
+        "axis": {
+          "setup.load": 1,
+          "pass": 829,
+          "declare": 3,
+          "select": 21,
+          "air.assign": 14,
+          "movement.move": 36,
+          "combat.barragePlan": 15,
+          "transport.move": 4,
+          "transport.unload": 4,
+          "combat.assault": 3
+        },
+        "cw": {
+          "setup.load": 1,
+          "pass": 830,
+          "railPlan": 2,
+          "air.assign": 11,
+          "combat.barragePlan": 2,
+          "movement.move": 36,
+          "transport.move": 18,
+          "transport.unload": 18,
+          "combat.assault": 4,
+          "declare": 15,
+          "select": 105
+        }
+      },
+      "result": {
+        "winner": "draw",
+        "level": "draw",
+        "rule": "60.81"
+      },
+      "hash": "059ddafd17709269b22612ac6ed8a659ef058dcc635368aa0687b613ca7f575f"
+    },
+    {
+      "scenario": "italian",
+      "stages": 60,
+      "actions": 6393,
+      "dice": 2675,
+      "units": 679,
+      "counts": {
+        "axis": {
+          "setup.load": 1,
+          "pass": 2749,
+          "declare": 6,
+          "select": 42,
+          "air.assign": 28,
+          "movement.move": 100,
+          "combat.barragePlan": 28,
+          "transport.move": 14,
+          "transport.unload": 14,
+          "combat.assault": 1
+        },
+        "cw": {
+          "setup.load": 1,
+          "pass": 2731,
+          "railPlan": 6,
+          "air.assign": 11,
+          "movement.move": 120,
+          "transport.move": 49,
+          "transport.unload": 49,
+          "combat.barragePlan": 2,
+          "combat.assault": 9,
+          "declare": 54,
+          "select": 378
+        }
+      },
+      "result": {
+        "winner": "axis",
+        "level": "tactical",
+        "rule": "60.82",
+        "points": {
+          "axis": 70,
+          "cw": 0
+        }
+      },
+      "hash": "fd270a101472f4da04b7f208ade93b9c38eb28dbe7db25f2f7cc2a9cf8cc0701"
+    },
+    {
+      "scenario": "tobruk",
+      "stages": 37,
+      "actions": 3842,
+      "dice": 484,
+      "units": 600,
+      "counts": {
+        "axis": {
+          "setup.load": 1,
+          "pass": 1670,
+          "declare": 34,
+          "select": 238,
+          "air.assign": 24,
+          "movement.move": 34
+        },
+        "cw": {
+          "setup.load": 1,
+          "pass": 1658,
+          "railPlan": 4,
+          "air.assign": 8,
+          "movement.move": 74,
+          "transport.move": 36,
+          "transport.unload": 36,
+          "declare": 3,
+          "select": 21
+        }
+      },
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "61.8"
+      },
+      "hash": "bb8283560134fc903b4fbba9e02078bfac8758073eef0bab1aa381bc5b27d715"
+    },
+    {
+      "scenario": "crusader",
+      "stages": 23,
+      "actions": 2494,
+      "dice": 686,
+      "units": 862,
+      "counts": {
+        "axis": {
+          "setup.load": 1,
+          "pass": 1063,
+          "air.assign": 13,
+          "movement.move": 46,
+          "combat.assault": 6,
+          "transport.move": 5,
+          "transport.unload": 5,
+          "declare": 19,
+          "select": 133,
+          "combat.barragePlan": 4
+        },
+        "cw": {
+          "setup.load": 1,
+          "pass": 1058,
+          "railPlan": 3,
+          "declare": 4,
+          "select": 28,
+          "movement.move": 46,
+          "transport.move": 23,
+          "transport.unload": 23,
+          "combat.assault": 9,
+          "combat.barragePlan": 4
+        }
+      },
+      "result": {
+        "winner": "draw",
+        "level": "draw",
+        "rule": "62.8",
+        "points": {
+          "axis": 0,
+          "cw": 0
+        }
+      },
+      "hash": "28272852b39f0282d7e8cf688715d421d596a66a2e31105597f084c5d6f29081"
+    },
+    {
+      "scenario": "last-chance",
+      "stages": 3,
+      "actions": 368,
+      "dice": 1671,
+      "units": 860,
+      "counts": {
+        "axis": {
+          "setup.load": 1,
+          "pass": 150,
+          "declare": 3,
+          "select": 21,
+          "air.assign": 2,
+          "movement.move": 6,
+          "combat.barragePlan": 3,
+          "combat.assault": 3,
+          "transport.move": 3,
+          "transport.unload": 3
+        },
+        "cw": {
+          "setup.load": 1,
+          "pass": 151,
+          "railPlan": 1,
+          "air.assign": 2,
+          "combat.barragePlan": 3,
+          "movement.move": 6,
+          "combat.assault": 3,
+          "transport.move": 3,
+          "transport.unload": 3
+        }
+      },
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "63.91",
+        "points": {
+          "axis": 0,
+          "cw": 278
+        }
+      },
+      "hash": "e20963a857aaf199f3ae13c064a7ca698bcb9823cf844c95741f58cb86ddac32"
+    },
+    {
+      "scenario": "long-retreat",
+      "stages": 28,
+      "actions": 3143,
+      "dice": 7432,
+      "units": 931,
+      "counts": {
+        "axis": {
+          "setup.load": 1,
+          "pass": 1325,
+          "declare": 9,
+          "select": 63,
+          "air.assign": 8,
+          "movement.move": 51,
+          "combat.barragePlan": 13,
+          "combat.assault": 13,
+          "transport.move": 18,
+          "transport.unload": 18
+        },
+        "cw": {
+          "setup.load": 1,
+          "pass": 1309,
+          "railPlan": 4,
+          "air.assign": 13,
+          "combat.barragePlan": 22,
+          "movement.move": 56,
+          "combat.assault": 11,
+          "transport.move": 28,
+          "transport.unload": 28,
+          "declare": 19,
+          "select": 133
+        }
+      },
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "63.92",
+        "points": {
+          "axis": 0,
+          "cw": 0
+        }
+      },
+      "hash": "c6e8de8aa1466aaa390d569f0b72d6b85783fb42d7359b226beeaf947b90cae8"
+    },
+    {
+      "scenario": "campaign",
+      "stages": 333,
+      "actions": 33856,
+      "dice": 12060,
+      "units": 2053,
+      "counts": {
+        "axis": {
+          "setup.load": 1,
+          "pass": 15102,
+          "declare": 36,
+          "select": 252,
+          "air.assign": 28,
+          "movement.move": 100,
+          "combat.barragePlan": 28,
+          "transport.move": 14,
+          "transport.unload": 14,
+          "combat.assault": 1
+        },
+        "cw": {
+          "setup.load": 1,
+          "pass": 15084,
+          "railPlan": 29,
+          "air.assign": 13,
+          "movement.move": 666,
+          "transport.move": 50,
+          "transport.unload": 50,
+          "combat.barragePlan": 2,
+          "combat.assault": 9,
+          "declare": 297,
+          "select": 2079
+        }
+      },
+      "result": {
+        "winner": "axis",
+        "level": "smashing",
+        "rule": "64.76",
+        "points": {
+          "axis": 2568,
+          "cw": 958
+        }
+      },
+      "hash": "fe581cfddc4e07cc824f5b7f55c1c90e5fb11fd5f05b5cf643394baa58de59ef"
+    },
+    {
+      "scenario": "fox",
+      "stages": 256,
+      "actions": 25840,
+      "dice": 2228,
+      "units": 1591,
+      "counts": {
+        "axis": {
+          "setup.load": 1,
+          "pass": 11579,
+          "declare": 202,
+          "select": 1414,
+          "air.assign": 24,
+          "movement.move": 34
+        },
+        "cw": {
+          "setup.load": 1,
+          "pass": 11494,
+          "railPlan": 23,
+          "air.assign": 8,
+          "movement.move": 512,
+          "transport.move": 58,
+          "transport.unload": 58,
+          "declare": 54,
+          "select": 378
+        }
+      },
+      "result": {
+        "winner": "axis",
+        "level": "smashing",
+        "rule": "64.76",
+        "points": {
+          "axis": 2401,
+          "cw": 878
+        }
+      },
+      "hash": "b99f0b4fcb16ea9b96c4df526dfa9555c5a6695fc3b08fd50523565736aee4bf"
+    }
+  ],
+  "defaults": [
+    {
+      "scenario": "graziani",
+      "mode": "land",
+      "stages": 18,
+      "actions": 982,
+      "dice": 65,
+      "end": "6.3",
+      "result": {
+        "winner": "draw",
+        "level": "draw",
+        "rule": "60.81"
+      },
+      "hash": "2fc193342171a247c868a8076d46fe41c65c5f1f820f2f2fb45f16f1d814ae5a"
+    },
+    {
+      "scenario": "italian",
+      "mode": "land",
+      "stages": 60,
+      "actions": 3272,
+      "dice": 289,
+      "end": "20.3",
+      "result": {
+        "winner": "axis",
+        "level": "tactical",
+        "rule": "60.82",
+        "points": {
+          "axis": 90,
+          "cw": 0
+        }
+      },
+      "hash": "c8f9fba77becceb38806ff3d105abd6f9e748c6c8801e6d18c0b987ec6e91d51"
+    },
+    {
+      "scenario": "tobruk",
+      "mode": "land",
+      "stages": 37,
+      "actions": 1584,
+      "dice": 203,
+      "end": "38.3",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "61.8"
+      },
+      "hash": "270aed4f6c29720cedc86e4db88f1bb5e629f7a1ac6d2af282807ad002924703"
+    },
+    {
+      "scenario": "crusader",
+      "mode": "land",
+      "stages": 23,
+      "actions": 1100,
+      "dice": 274,
+      "end": "65.1",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "62.8",
+        "points": {
+          "axis": 0,
+          "cw": 5
+        }
+      },
+      "hash": "8900bcc32477f5a5b33948590145bafdfe7e5f1eaf9fd15b94e6b3fb6f1ed5f7"
+    },
+    {
+      "scenario": "last-chance",
+      "mode": "land",
+      "stages": 3,
+      "actions": 210,
+      "dice": 1244,
+      "end": "102.3",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "63.91",
+        "points": {
+          "axis": 0,
+          "cw": 89
+        }
+      },
+      "hash": "fad4036e019f9cdd311101aac41f6c434ca4dc3bf22e968a7437b7c79d1c1816"
+    },
+    {
+      "scenario": "long-retreat",
+      "mode": "land",
+      "stages": 28,
+      "actions": 1652,
+      "dice": 4943,
+      "end": "111.1",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "63.92",
+        "points": {
+          "axis": 0,
+          "cw": 0
+        }
+      },
+      "hash": "12e1e0e2a0358be1cf182c141bdae1c9dac727cada37dde797b67b5a5eef3c6d"
+    },
+    {
+      "scenario": "campaign",
+      "mode": "land",
+      "stages": 333,
+      "actions": 18151,
+      "dice": 1769,
+      "end": "111.3",
+      "result": {
+        "winner": "axis",
+        "level": "smashing",
+        "rule": "64.76",
+        "points": {
+          "axis": 2868,
+          "cw": 888
+        }
+      },
+      "hash": "5f3cfb2ec9632e1e76ced329843f25777879ac01e91bee2ce7ad5556615f4e37"
+    },
+    {
+      "scenario": "fox",
+      "mode": "land",
+      "stages": 256,
+      "actions": 10960,
+      "dice": 1514,
+      "end": "111.3",
+      "result": {
+        "winner": "axis",
+        "level": "decisive",
+        "rule": "64.76",
+        "points": {
+          "axis": 2361,
+          "cw": 993
+        }
+      },
+      "hash": "36f87ba1137bd0763e73d8389488e7e5ba6c0d3c30eafcb665ebf9698055af95"
+    },
+    {
+      "scenario": "graziani",
+      "mode": "air",
+      "stages": 18,
+      "actions": 1458,
+      "dice": 63,
+      "end": "6.3",
+      "result": {
+        "winner": "draw",
+        "level": "draw",
+        "rule": "60.81"
+      },
+      "hash": "c6ccd6ee02e416313079b5c89ea2285a8181867c35ec83edbfe620e647770b2e"
+    },
+    {
+      "scenario": "italian",
+      "mode": "air",
+      "stages": 60,
+      "actions": 4860,
+      "dice": 305,
+      "end": "20.3",
+      "result": {
+        "winner": "axis",
+        "level": "tactical",
+        "rule": "60.82",
+        "points": {
+          "axis": 90,
+          "cw": 0
+        }
+      },
+      "hash": "d08441a05fc9ab9d3f7a9701a10811ca32e965fd161ae8b8c9634021bcc12bf8"
+    },
+    {
+      "scenario": "tobruk",
+      "mode": "air",
+      "stages": 37,
+      "actions": 2460,
+      "dice": 225,
+      "end": "38.3",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "61.8"
+      },
+      "hash": "809284e4a60549bad6680b92a7c926d0b32e4221ecc6c85df6d76ec89e11089f"
+    },
+    {
+      "scenario": "crusader",
+      "mode": "air",
+      "stages": 23,
+      "actions": 1817,
+      "dice": 390,
+      "end": "65.1",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "62.8",
+        "points": {
+          "axis": 0,
+          "cw": 5
+        }
+      },
+      "hash": "f7b1922c1a352a57edef3ae9c6cc397c0e507c5aaff30c0b962866ea872e0215"
+    },
+    {
+      "scenario": "last-chance",
+      "mode": "air",
+      "stages": 3,
+      "actions": 270,
+      "dice": 1076,
+      "end": "102.3",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "63.91",
+        "points": {
+          "axis": 0,
+          "cw": 115
+        }
+      },
+      "hash": "34b0d5ddc5a9e4b978d231cc3c3d4b4d0bc6800c2260a44ca490a9a8648e769e"
+    },
+    {
+      "scenario": "long-retreat",
+      "mode": "air",
+      "stages": 28,
+      "actions": 2364,
+      "dice": 4876,
+      "end": "111.1",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "63.92",
+        "points": {
+          "axis": 0,
+          "cw": 0
+        }
+      },
+      "hash": "2411421140d66aa9a2b9092031901cf052e5a223ef83727eacf7bd9810739352"
+    },
+    {
+      "scenario": "campaign",
+      "mode": "air",
+      "stages": 333,
+      "actions": 26973,
+      "dice": 1910,
+      "end": "111.3",
+      "result": {
+        "winner": "axis",
+        "level": "smashing",
+        "rule": "64.76",
+        "points": {
+          "axis": 2908,
+          "cw": 978
+        }
+      },
+      "hash": "406a4e18fe054ecb2629410597838c7fabb2a804054fab52a20461280f07410f"
+    },
+    {
+      "scenario": "fox",
+      "mode": "air",
+      "stages": 256,
+      "actions": 17270,
+      "dice": 1658,
+      "end": "111.3",
+      "result": {
+        "winner": "axis",
+        "level": "decisive",
+        "rule": "64.76",
+        "points": {
+          "axis": 2401,
+          "cw": 1078
+        }
+      },
+      "hash": "21cccd31238ec055fd8c58ecd4a77c3c36ee2bd122c01a9007c390c3afae5dc1"
+    },
+    {
+      "scenario": "graziani",
+      "mode": "logistics",
+      "stages": 18,
+      "actions": 1324,
+      "dice": 208,
+      "end": "6.3",
+      "result": {
+        "winner": "draw",
+        "level": "draw",
+        "rule": "60.81"
+      },
+      "hash": "d1c5a5feea15c0c0738b869791208df50452716a6eae0e950cdbc665c4157271"
+    },
+    {
+      "scenario": "italian",
+      "mode": "logistics",
+      "stages": 60,
+      "actions": 4188,
+      "dice": 948,
+      "end": "20.3",
+      "result": {
+        "winner": "axis",
+        "level": "tactical",
+        "rule": "60.82",
+        "points": {
+          "axis": 90,
+          "cw": 0
+        }
+      },
+      "hash": "e139c9e81a336087ec60db4857b2c422c86f291ec8fc657f3ff75a78f37f0fd9"
+    },
+    {
+      "scenario": "tobruk",
+      "mode": "logistics",
+      "stages": 37,
+      "actions": 2489,
+      "dice": 297,
+      "end": "38.3",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "61.8"
+      },
+      "hash": "5eb6a46667dec5c01c44a51d6b2ec34a69eaf3b0fc7550ff912afb81a5687a93"
+    },
+    {
+      "scenario": "crusader",
+      "mode": "logistics",
+      "stages": 23,
+      "actions": 1645,
+      "dice": 267,
+      "end": "65.1",
+      "result": {
+        "winner": "draw",
+        "level": "draw",
+        "rule": "62.8",
+        "points": {
+          "axis": 0,
+          "cw": 0
+        }
+      },
+      "hash": "a573b876a552d696292892a12ff64e12a1f092ddcbe68ba11389b986fdb19067"
+    },
+    {
+      "scenario": "last-chance",
+      "mode": "logistics",
+      "stages": 3,
+      "actions": 250,
+      "dice": 1204,
+      "end": "102.3",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "63.91",
+        "points": {
+          "axis": 0,
+          "cw": 41
+        }
+      },
+      "hash": "3cec74215ccd87939ea1b476f66664d077aea2181b835b67e5d4f63dbf7330cb"
+    },
+    {
+      "scenario": "long-retreat",
+      "mode": "logistics",
+      "stages": 28,
+      "actions": 2088,
+      "dice": 5124,
+      "end": "111.1",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "63.92",
+        "points": {
+          "axis": 0,
+          "cw": 0
+        }
+      },
+      "hash": "3c9639fcc91e01713b33c127ce3e4a0b867da29ab763467bddf63d7b7111fa9c"
+    },
+    {
+      "scenario": "campaign",
+      "mode": "logistics",
+      "stages": 333,
+      "actions": 22348,
+      "dice": 3817,
+      "end": "111.3",
+      "result": {
+        "winner": "axis",
+        "level": "smashing",
+        "rule": "64.76",
+        "points": {
+          "axis": 2728,
+          "cw": 868
+        }
+      },
+      "hash": "253808456dd49efcd620dc2ac08721fd29e522777c0956046669f9a1834a7009"
+    },
+    {
+      "scenario": "fox",
+      "mode": "logistics",
+      "stages": 256,
+      "actions": 17213,
+      "dice": 1788,
+      "end": "111.3",
+      "result": {
+        "winner": "axis",
+        "level": "smashing",
+        "rule": "64.76",
+        "points": {
+          "axis": 2361,
+          "cw": 793
+        }
+      },
+      "hash": "68d9781faf7cf81221938213072cb864654896a223975ec5661a7acf0f1f5bc7"
+    },
+    {
+      "scenario": "graziani",
+      "mode": "full",
+      "stages": 18,
+      "actions": 1774,
+      "dice": 222,
+      "end": "6.3",
+      "result": {
+        "winner": "draw",
+        "level": "draw",
+        "rule": "60.81"
+      },
+      "hash": "b495d832734b71e8053bdd008bd9068f529b491d612bf6439c5c6e42684c5f3b"
+    },
+    {
+      "scenario": "italian",
+      "mode": "full",
+      "stages": 60,
+      "actions": 5913,
+      "dice": 909,
+      "end": "20.3",
+      "result": {
+        "winner": "axis",
+        "level": "tactical",
+        "rule": "60.82",
+        "points": {
+          "axis": 90,
+          "cw": 0
+        }
+      },
+      "hash": "df1a9d6e4e4d46a24c8f7cd34315c924db6a6074b3fefce3bed37d8c6eb0e9b7"
+    },
+    {
+      "scenario": "tobruk",
+      "mode": "full",
+      "stages": 37,
+      "actions": 3630,
+      "dice": 381,
+      "end": "38.3",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "61.8"
+      },
+      "hash": "fe87216975441ec43f60e7c0cf491e5d277e43ab4bd4a654eae1d737e4c4d5e6"
+    },
+    {
+      "scenario": "crusader",
+      "mode": "full",
+      "stages": 23,
+      "actions": 2270,
+      "dice": 392,
+      "end": "65.1",
+      "result": {
+        "winner": "draw",
+        "level": "draw",
+        "rule": "62.8",
+        "points": {
+          "axis": 0,
+          "cw": 0
+        }
+      },
+      "hash": "99e83aa01cb96156f860cd5ca36bf8c9c42f0faf83c73e944b1bb250c690f46c"
+    },
+    {
+      "scenario": "last-chance",
+      "mode": "full",
+      "stages": 3,
+      "actions": 319,
+      "dice": 1165,
+      "end": "102.3",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "63.91",
+        "points": {
+          "axis": 0,
+          "cw": 115
+        }
+      },
+      "hash": "c37d1360970b901871db5f18ba648a429c1f4ef1f45ec0c482619f0f11c0b46e"
+    },
+    {
+      "scenario": "long-retreat",
+      "mode": "full",
+      "stages": 28,
+      "actions": 2799,
+      "dice": 6549,
+      "end": "111.1",
+      "result": {
+        "winner": "cw",
+        "level": "tactical",
+        "rule": "63.92",
+        "points": {
+          "axis": 0,
+          "cw": 0
+        }
+      },
+      "hash": "6dd845a092e7e42a2b5f522d01fa6dc4626caa5dc57332f1358643ba5053e031"
+    },
+    {
+      "scenario": "campaign",
+      "mode": "full",
+      "stages": 333,
+      "actions": 32735,
+      "dice": 4531,
+      "end": "111.3",
+      "result": {
+        "winner": "axis",
+        "level": "smashing",
+        "rule": "64.76",
+        "points": {
+          "axis": 2568,
+          "cw": 958
+        }
+      },
+      "hash": "32da6b90fb1a279d9899e7af3c198d393ed9e323b8e2f81b4737d4363147cb1f"
+    },
+    {
+      "scenario": "fox",
+      "mode": "full",
+      "stages": 256,
+      "actions": 25148,
+      "dice": 2331,
+      "end": "111.3",
+      "result": {
+        "winner": "axis",
+        "level": "smashing",
+        "rule": "64.76",
+        "points": {
+          "axis": 2401,
+          "cw": 878
+        }
+      },
+      "hash": "eb69c8e9d2712970ca807d5c932ca8b3a9b85e0d4e74d99454ddc37498dc606c"
+    }
+  ]
+}

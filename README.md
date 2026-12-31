@@ -1,6 +1,6 @@
 # The Campaign for North Africa
 
-CNA is a game engine for *The Campaign for North Africa*, SPI’s 1979 board game about the war in North Africa from 1940 to 1943. The goal is for two agents to play an entire campaign, one commanding the Axis and the other the Commonwealth, without a physical board or a human referee.
+CNA is a game engine for *The Campaign for North Africa*, SPI’s 1979 board game about the war in North Africa from 1940 to 1943. Two agents command the Axis and Commonwealth through a campaign without a physical board or a human referee.
 
 Suppose a commander wants to send fuel to a tank battalion near Tobruk. The commander chooses how much fuel to send, which trucks to use, and which route to take. The engine has to know whether the trucks can get through, how much fuel they burn on the way, and what’s left to unload when they arrive.
 
@@ -24,10 +24,16 @@ node src/cli.ts replay game.json --state replayed.json
 cmp played.json replayed.json
 ```
 
-The two scripted commanders make their own setup, movement, air, combat and transport decisions. The engine runs the remaining mandatory procedures, rolls the dice and scores the scenario. You can also run `node src/cli.ts replay examples/last-chance.json` to check the [recorded game](examples/last-chance.json). Use `--scenario campaign` for all 333 operations stages, subject to automatic victory.
+The two scripted commanders make their own setup, movement, air, combat and transport decisions. The engine runs the remaining mandatory procedures, rolls the dice and scores the scenario. Replay [The Last Chance](examples/last-chance.json) in three operations stages or the [full campaign](examples/campaign.json.gz) in 333.
+
+```sh
+node src/cli.ts replay examples/last-chance.json
+node src/cli.ts replay examples/campaign.json.gz
+```
 
 - [Player protocol and bot example](docs/playing.md) explains the TypeScript API, JSON Lines interface, private views and replay format.
 - [Scenario guide](docs/scenarios.md) lists all eight starts, dates, modes and victory conditions.
+- [Verification results](docs/verification.md) cover eight scripted games and 32 combinations of scenario and mode with the default decisions.
 - [Decisions and independent checks](DECISIONS.md) links the September 1979 errata, indexed rulings, data comparisons and unresolved readings.
 - [Data license](data/LICENSE-DATA) and [manifest](data/checksums.json) identify the imported CC0 files. The book and map scans are not needed to run the engine.
 

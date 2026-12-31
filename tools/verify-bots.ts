@@ -7,15 +7,17 @@ import { parseArgs } from 'node:util'
 import { countStages, playBots, replay, sides } from '../src/index.ts'
 import { configSchema } from '../src/gameplay.ts'
 import { catalog, index } from '../src/calendar.ts'
+import { expectedReceipt } from './check-receipts.ts'
 
 const { values } = parseArgs({ options: {
   scenario: { type: 'string' }, mode: { type: 'string' }, seed: { type: 'string' },
-  log: { type: 'string' }, 'earned-aces': { type: 'boolean' },
+  log: { type: 'string' }, 'earned-aces': { type: 'boolean' }, check: { type: 'boolean' },
 } })
 const options = configSchema.parse({
   scenario: values.scenario ?? 'campaign', mode: values.mode ?? 'full',
   seed: Number(values.seed ?? 1979), ...(values['earned-aces'] ? { earnedAces: true } : {}),
 })
+const expected = values.check && expectedReceipt('active', options)
 const start = performance.now()
 const elapsed = () => Math.round((performance.now() - start) / 100) / 10
 const match = playBots(options, undefined, game => {
@@ -49,11 +51,13 @@ const again = replay(JSON.parse(json))
 assert.deepStrictEqual(again.snapshot(), state)
 assert.deepStrictEqual(again.log(), record)
 assert.equal(again.hash, match.hash)
+const receipt = {
+  stages, actions: match.length, dice, counts, units: Object.keys(state.units).length,
+  result: state.result, hash: match.hash,
+}
+if (expected) assert.deepStrictEqual({ scenario: options.scenario, ...receipt }, expected)
 if (values.log) {
   writeJson(values.log, record)
   assert.deepStrictEqual(readJson(values.log), record)
 }
-console.log(JSON.stringify({
-  options, stages, actions: match.length, dice, counts, units: Object.keys(state.units).length,
-  result: state.result, hash: match.hash, secondsToPlay, secondsWithReplay: elapsed(),
-}))
+console.log(JSON.stringify({ options, ...receipt, secondsToPlay, secondsWithReplay: elapsed() }))
