@@ -250,6 +250,11 @@ export class Overlay {
       c.translate(p.x, p.y)
       c.rotate(angle)
       c.fillStyle = ink
+      if (ink==='#ddffff91') {
+        c.shadowBlur=4
+        c.shadowColor='#0d3a42'
+        c.fillStyle='#eaffffc7'
+      }
       c.textAlign = 'center'
       c.font = 'italic ' + size + 'px "Source Serif 4",serif'
       c.letterSpacing = spacing + 'px'

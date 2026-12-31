@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three'
 import { bound } from './archive.ts'
-import { type Point } from './board.ts'
+import { type Piece, type Point, yawOffset } from './board.ts'
 import { atPoint, center } from './geo.ts'
 import { elevation } from './terrain.ts'
 
@@ -149,6 +149,39 @@ export class Camera {
   focus(hex: string, detail = true) {
     const span = Math.max((detail ? 1.94 : 7.5) / this.usable, (detail ? 2.6 : 7.5) / this.ratio)
     return { ...center(hex), y: elevation(hex) + (detail ? .38 : .25), span, pitch: detail ? 25 : 47 }
+  }
+  /** Keep the selected piece in three-quarter view. Lift the camera only
+   * when a tall neighboring figure would obscure its base. The other
+   * counters stay at their real positions throughout the move. */
+  portrait(subject: Piece, pieces: Piece[]) {
+    const { hex, x, z } = subject
+    const heading = (subject.side==='axis'?38:-38) + yawOffset(hex)/rad
+    const height = { infantry:1.1, camel:1.1, tank:.72, truck:.63, scout:.67, artillery:.67,
+      hq:.91, fighter:.67, ship:.47, depot:.61 }
+    const pose = this.focus(hex)
+    const floor = elevation(hex)
+    let best = Infinity, bearing = heading
+    const neighbors = pieces.filter(q=>q!==subject && q.hex!==hex && Math.hypot(q.x-x,q.z-z)<2.3)
+    for(const angle of [0,-12,12,-22,22]) {
+      const b=(heading+angle)*rad
+      let pitch=25
+      for(const q of neighbors) {
+        const dx=q.x-x, dz=q.z-z
+        const across=Math.abs(Math.cos(b)*dx-Math.sin(b)*dz)
+        const depth=Math.sin(b)*dx+Math.cos(b)*dz
+        if (across>.96 || depth<=0) continue
+        const h=height[q.kind]*(q.split?.59:1)+elevation(q.hex)-floor
+        const clearance=Math.atan2(h,depth-.32)/rad
+        pitch=Math.max(pitch,Math.min(42,clearance)-Math.max(0,across-.59)*20)
+      }
+      const cost=pitch+Math.abs(angle)*.215
+      if (cost<best) {
+        best=cost
+        pose.pitch=pitch
+        bearing=heading+angle
+      }
+    }
+    return { ...pose, x, z, bearing, y:floor+.133+height[subject.kind]*(subject.split?.21:.383) }
   }
   frame(path: string[]) {
     const points = path.map(center)

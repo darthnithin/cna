@@ -60,8 +60,78 @@ function seaChart() {
   return texture
 }
 
+// Periodic wave slopes in two independent wind directions. Bake once and
+// let the GPU select an appropriate mip level, even at theatre scale.
+function rippleTexture() {
+  const n = 256, data = new Uint8Array(n * n * 4)
+  const k = Math.PI * 2 / n
+  for (let i = 0; i < n * n; i++) {
+    const x = i % n * k, y = Math.floor(i / n) * k
+    const a = Math.sin(3*x + 11*y) + .7*Math.sin(9*x - 4*y)
+    const b = Math.sin(4*x - 7*y) - .6*Math.sin(13*x + 7*y)
+    const u = 7*x + 33*y + a*1.63
+    const v = -9*x + 21*y + b*2.29
+    data[i*4] = 127 + 55*Math.cos(u) - 38*Math.sin(v) + 18*a
+    data[i*4+1] = 127 + 52*Math.sin(u+b) + 43*Math.cos(v+a) - 17*b
+    data[i*4+2] = 127 + 39*Math.sin(v+u) + 37*Math.cos(v-u) + 26*a
+    data[i*4+3] = 255
+  }
+  const texture = new THREE.DataTexture(data, n, n)
+  texture.name = 'Mediterranean • wind ripples'
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+  texture.magFilter = THREE.LinearFilter
+  texture.minFilter = THREE.LinearMipmapLinearFilter
+  texture.generateMipmaps = true
+  texture.anisotropy = 4
+  texture.needsUpdate = true
+  return texture
+}
+
 export function water() {
-  const material = new THREE.MeshBasicMaterial({ map: seaChart(), toneMapped: false })
+  // A viewing-angle-dependent glint follows the eye as the board turns.
+  // There is no idle animation loop or clock interrupting a paused order.
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      chart: {value:seaChart()},
+      wind: {value:rippleTexture()},
+    },
+    vertexShader: `
+      varying vec2 chartUV;
+      varying vec3 world;
+      void main(){
+        chartUV = uv;
+        world = (modelMatrix * vec4(position, 1.)).xyz;
+        gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 chartUV;
+      varying vec3 world;
+      uniform sampler2D chart;
+      uniform sampler2D wind;
+      void main(){
+        vec3 color = texture2D(chart,chartUV).rgb;
+        vec2 uv = world.xz * mat2(.91,.415,-.415,.91);
+        vec3 a = texture2D(wind, uv*.133).rgb - .5;
+        vec3 b = texture2D(wind, uv*.262 + a.xy*.009).rgb - .5;
+        vec3 c = texture2D(wind, uv*.531 + b.xy*.003).rgb - .5;
+        vec3 eye = normalize(cameraPosition-world);
+        vec3 sun = normalize(vec3(.50,.51,-.72));
+        vec3 h = normalize(eye+sun);
+        vec2 wave = a.xy*.31 + b.xy*.39 + c.xy*.28;
+        vec3 n = normalize(vec3(wave.x,1.,wave.y));
+        float facing = max(0.,dot(n,h));
+        float shelf = smoothstep(.067,.164,color.g);
+        float detail = 1.-smoothstep(28.,82.,distance(cameraPosition,world));
+        float weight = shelf*detail;
+        float sparkle = pow(facing,1270.) * .172 + pow(facing,126.) * .032;
+        color *= 1. + weight * (.104*a.z + .124*b.z + .073*c.z);
+        color += weight * (vec3(.009,.012,.012)*pow(facing,27.) + vec3(.98,.917,.758)*sparkle);
+        gl_FragColor = vec4(color,1.);
+        #include <colorspace_fragment>
+      }
+    `,
+  })
   const geo = new THREE.PlaneGeometry(span, depth)
   geo.rotateX(-Math.PI / 2)
   const uv = geo.getAttribute('uv')

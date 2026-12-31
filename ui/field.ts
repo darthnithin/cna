@@ -1,5 +1,5 @@
 import { bound, sideName } from './archive.ts'
-import { type BoardOrder, type Focus, type Layer, locationName, onBoard, type Piece, yawOffset } from './board.ts'
+import { type BoardOrder, type Focus, type Layer, locationName, onBoard, type Piece } from './board.ts'
 import { Camera, ease, type Pixel, type Pose } from './camera.ts'
 import { movingPieces } from './motion.ts'
 import { Diorama } from './diorama.ts'
@@ -70,7 +70,7 @@ export class Field {
     this.#abort.abort()
     this.#resize.disconnect()
     cancelAnimationFrame(this.#busy)
-    this.world?.renderer.dispose()
+    this.world?.dispose()
   }
   resize() {
     const width = this.#root.clientWidth, height = this.#root.clientHeight
@@ -86,7 +86,7 @@ export class Field {
     if (this.#home) cam.set(cam.home(this.#scenario))
     else if (this.#wide) cam.set(cam.theater())
     else if (this.#view.focus.unit && this.#view.focus.hex && cam.pose.span < 13 && !cam.flight)
-      cam.set(cam.focus(this.#view.focus.hex))
+      cam.set(this.#portrait(this.#view.focus.hex))
     else if (!cam.flight) cam.set(cam.pose)
     const dpi = Math.min(devicePixelRatio, 2.5)
     this.overlay.resize(dpi)
@@ -144,13 +144,14 @@ export class Field {
     this.fly(this.camera.theater(), 920)
     this.#wide = true
   }
+  #portrait(hex: string) {
+    const {focus,pieces}=this.#view
+    const subject=pieces.find(p=>p.hex===hex && (!focus.unit || p.unit?.id===focus.unit))
+    return subject?this.camera.portrait(subject,pieces):this.camera.focus(hex)
+  }
   inspect(hex: string, macro: boolean) {
     if (!onBoard(hex)) return
-    const next = this.camera.focus(hex, macro)
-    if (macro) {
-      const side = this.#view.pieces.find(p=>p.hex===hex && (!this.#view.focus.unit || p.unit?.id===this.#view.focus.unit))?.side
-      Object.assign(next, { bearing: (side==='axis'?38:-38)+yawOffset(hex)*180/Math.PI })
-    }
+    const next = macro ? this.#portrait(hex) : this.camera.focus(hex, false)
     this.fly(next, macro ? 850 : 660)
   }
   locate(hex: string) {

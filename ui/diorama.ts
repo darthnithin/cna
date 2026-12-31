@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { bound } from './archive.ts'
 import { type BoardOrder, type Layer, type Piece, yawOffset } from './board.ts'
 import { Camera } from './camera.ts'
+import { Portrait } from './portrait.ts'
 import { Traces } from './traces.ts'
 import type { Placement } from './motion.ts'
 import { center } from './geo.ts'
@@ -158,6 +159,7 @@ export class Diorama {
   readonly #land = terrain()
   readonly #figures = new Figures()
   readonly #traces = new Traces()
+  readonly #portrait = new Portrait()
   #last?: Piece[]
   readonly #sun = new THREE.DirectionalLight(0xffe9c9, 2.36)
   readonly #selection = new THREE.Mesh(
@@ -203,6 +205,10 @@ export class Diorama {
     this.renderer.setPixelRatio(dpi)
     this.renderer.setSize(camera.width, camera.height, false)
   }
+  dispose() {
+    this.#portrait.dispose()
+    this.renderer.dispose()
+  }
   draw(camera: Camera, pieces: Placement[], layers: Record<Layer, boolean>, order: BoardOrder, progress: number, selection?:string) {
     if (pieces !== this.#last) {
       this.#land.clearBases(pieces.map(p=>p.hex))
@@ -227,6 +233,7 @@ export class Diorama {
       const p=center(selection)
       this.#selection.position.set(p.x,elevation(selection)+.036,p.z)
     }
-    this.renderer.render(this.scene, camera.eye)
+    if (camera.pixels>92) this.#portrait.draw(this.renderer, this.scene, camera)
+    else this.renderer.render(this.scene, camera.eye)
   }
 }
