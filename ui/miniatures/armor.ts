@@ -31,7 +31,7 @@ const records: Record<string, Spec> = {
   'churchill-ii': ['infantry', 7.45, 3.25, 1.67, 11, 1.51],
   'matilda-mk-ii': ['infantry', 5.61, 2.59, 1.61, 10, 1.48],
   'valentine-mk-ii': ['infantry', 5.41, 2.63, 1.43, 6, 1.48],
-  scorpion: ['infantry', 5.41, 2.63, 1.43, 6, 1.48],
+  scorpion: ['infantry', 5.61, 2.59, 1.61, 10, 1.48],
   'grant-m3': ['american', 5.64, 2.72, 1.67, 6, 1.4],
   'stuart-m3': ['american', 4.53, 2.31, 1.58, 4, 1.15],
   sherman: ['american', 5.84, 2.62, 1.79, 6, 2.34],
@@ -62,7 +62,7 @@ function rivets(m: Sculpt, p: Paint, x: number, y: number, z: number, n: number,
 function chassis(m: Sculpt, p: Paint, spec: Spec, id: string) {
   const [family, l, w, h, count] = spec
   const tiny = family === 'tankette', large = family === 'cruiser' && count <= 5 && l > 5
-  const us = family === 'american', matilda = id === 'matilda-mk-ii'
+  const us = family === 'american', matilda = id === 'matilda-mk-ii' || id === 'scorpion'
   const track = w * (tiny ? .165 : .154), rim = w / 2 - .024
   const end = l / 2, top = h * (large ? .83 : tiny ? .61 : .68)
   const radius = Math.min(top * .39, l * .345 / count)
@@ -218,6 +218,12 @@ function turret(m: Sculpt, p: Paint, spec: Spec, id: string) {
     }
   }
   if (id === 'scorpion') {
+    // Matilda Scorpion I. Auxiliary engine and outboard operator's box.
+    m.box(p.shadow,.19,1.042,1.557,1.925,1.15,.646,.124)
+    m.box(p.body,.13,1.229,1.557,1.987,1.06,.688,.112)
+    m.box(p.iron,.592,1.769,1.554,.779,.066,.513)
+    for(let i=0;i<7;i++) m.box(p.iron,-.712+.086*i,1.335,1.91,.038,.409,.035)
+    m.beam(p.iron,[.31,1.093,1.716],[3.94,.64,1.383],.102,.103)
     for (const s of sides) m.beam(p.body, [1.65, .824, s * 1.22], [3.94, .589, s * 1.345], .16, .203)
     m.rod(p.shadow, [3.98, .652, -1.41], [3.98, .652, 1.41], .194)
     for (let i = 0; i < 16; i++) {
@@ -229,7 +235,7 @@ function turret(m: Sculpt, p: Paint, spec: Spec, id: string) {
   const cut = sherman || grant ? .4 : panzer || crusader ? .245 : .153
   const taper = crusader ? .754 : panzer ? .889 : .924
   const section = (rise: number, k: number, dx = 0) => horizontal(y + rise, plan(x + dx, z, length * k, width * k, width * cut * k))
-  if (sherman || grant || id === 'matilda-mk-ii') {
+  if (sherman || grant || id === 'matilda-mk-ii' || id === 'scorpion') {
     // Cast rather than faceted turret. A shallow rear bustle holds the wireless.
     m.drum(p.shadow, x, y + .192, z, width * .513, .204, width * .517, 20)
     m.drum(p.body, x, y + (.262 + height) / 2, z, width * .517, height - .25, width * .411, 20)
@@ -292,3 +298,56 @@ export function armor(m: Sculpt, p: Paint, id: string) {
   else turret(m, p, spec, id)
 }
 export const tankModels = Object.keys(records)
+
+/** Families of tracked gun mounts. The engine sometimes specifies only
+ * a caliber and “SP”, so no inferred chassis goes in the equipment record. */
+export function gunCarrier(m:Sculpt,p:Paint,id:string) {
+  const bishop=id==='sp-25-pounder-gun', priest=id==='105mm-sp-howitzer'
+  const marder=id==='marder-iii-sp', small=id==='pzjg-1-sp'
+  const base=bishop||id==='sp-6-pounder'?'valentine-mk-ii':priest?'grant-m3':small?'pz-i':marder?'pz-ii':'pz-iii-h'
+  const spec:Spec=marder?['panzer',4.61,2.14,1.42,4,2.738]:records[base]
+  const [,l,w,h]=spec
+  chassis(m,p,spec,base)
+  const x=(priest?.061:marder || small?-.152:-.017)*l
+  const length=small||marder?.401*l:l*.551
+  const width=w*.791,half=width/2
+  const y=h+.587
+  m.box(p.iron,x,h+.027,0,length,.107,width,.098)
+  if(bishop) {
+    m.loft(p.body,[horizontal(h,plan(x,0,length,width,.162)),
+      horizontal(h+1.341,plan(x-.047,0,length-.111,width-.113,.131))])
+    m.box(p.light,x-.047,h+1.364,0,length-.134,.059,width-.139,.093)
+    m.box(p.shadow,x-.38,h+1.416,.099,.839,.08,.667,.049)
+    for(const s of sides) {
+      m.box(p.shadow,x-.416,h+.648,s*(half-.003),.723,.919,.046,.06)
+      m.box(p.body,x-.416,h+.65,s*(half+.022),.668,.842,.037,.055)
+      rivets(m,p,x-1.13,h+1.123,s*(half-.023),8,.275)
+    }
+  } else {
+    // Open fighting compartment and flared gun shield.
+    const low=priest?.64:.161
+    for(const s of sides) {
+      const z=s*half
+      const plate:Profile=[[-length*.5+x,h],[x+length*.483,h],[x+length*.403,h+1.168],
+        [x-.126*length,h+1.163],[x-length*.49,h+low]]
+      m.loft(p.body,[broadside(z*.863,plate),broadside(z*.927,plate)])
+      m.box(p.shadow,x-.116,h+.306,z*.683,.409,.277,.283)
+      for(let j=0;j<4;j++)m.drum(p.brass,x-.823+j*.134,h+.267,z*.654,.049,.391)
+      m.box(p.body,x+length*.436,h+.622,s*half*.59,.152,1.157,half*.784,.029)
+    }
+    m.box(p.shadow,x+.112,y,0,1.068,.46,.511,.061)
+    m.box(p.body,x-length*.488,h+.163,0,.123,.322,width*.86)
+    if(priest) {
+      // Raised circular AA position gives the Priest its distinctive profile.
+      const bx=x+.732,bz=half*.664
+      m.drum(p.body,bx,h+1.074,bz,.441,.579,.435,14)
+      m.drum(p.soot,bx,h+1.364,bz,.363,.018,.358,14)
+      m.rod(p.shadow,[bx,h+1.198,bz],[bx,h+1.685,bz],.04)
+      m.box(p.iron,bx,h+1.733,bz,.396,.139,.142)
+      m.rod(p.rubber,[bx,h+1.729,bz],[bx+.936,h+1.793,bz],.039)
+    }
+  }
+  const front=x+length*.435
+  m.box(p.shadow,front,y,0,.483,.583,.731,.056)
+  cannon(m,p,front+.206,y+.054,0,marder?2.781:small?1.618:bishop?1.912:2.302,small?.063:.104,marder||priest)
+}

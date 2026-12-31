@@ -1,12 +1,14 @@
 import { Group, Mesh, MeshStandardMaterial, type BufferGeometry } from 'three'
 import { armor, tankModels } from './miniatures/armor.ts'
-import { fighter, ship } from './miniatures/craft.ts'
+import { ship, shipType } from './miniatures/craft.ts'
+import { fighter } from './miniatures/aircraft.ts'
 import { infantry } from './miniatures/infantry.ts'
 import { paint, Sculpt, type Nation } from './miniatures/parts.ts'
+import { camel, scout } from './miniatures/scouts.ts'
 import { depot, hq } from './miniatures/sites.ts'
 import { artillery, truck } from './miniatures/vehicles.ts'
 
-const sculptors = { tank: armor, truck, artillery, infantry, fighter, ship, depot, hq }
+const sculptors = { tank: armor, truck, artillery, infantry, fighter, ship, depot, hq, scout, camel }
 export type MiniatureKind = keyof typeof sculptors
 export type { Nation }
 const geometry = new Map<string, BufferGeometry>()
@@ -30,6 +32,10 @@ export function miniature(kind: MiniatureKind, side: 'cw' | 'axis', variant = ''
     const colors = paint(side, nation)
     sculptors[kind](model, colors, variant)
     shape = model.geometry()
+    if (kind==='ship') {
+      const type=shipType(variant)
+      shape.scale(1, type==='BB'?.789:.724, type==='BB'?.831:type==='DD'?.547:type==='coast'?1:.624)
+    }
     shape.name = key
     geometry.set(key, shape)
   }

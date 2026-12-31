@@ -1,101 +1,26 @@
-import { broadside, horizontal, plan, section, sides, tau, type Paint, type Point, type Profile, type Sculpt } from './parts.ts'
+import { horizontal, plan, sides, type Paint, type Point, type Profile, type Sculpt } from './parts.ts'
+import fleet from '../../data/tables/cw-fleet-schedule.json' with { type: 'json' }
 
-export function fighter(m: Sculpt, p: Paint) {
-  // Monocoque spine. Each ordinate is [station, height, half beam, half depth].
-  function frame([x, y, w, h]: number[]): Point[] {
-    return Array.from({ length: 12 }, (_, i) => [
-      x, y + Math.sin(tau * i / 12) * h, Math.cos(tau * i / 12) * w,
-    ])
-  }
-  m.loft(p.body, [
-    [-3.56, .096, .056, .076], [-3.12, .125, .119, .18], [-2.48, .124, .206, .286],
-    [-2.36, .125, .223, .30], [-2.04, .123, .268, .354], [-.832, .07, .416, .528],
-    [.401, .026, .49, .565], [1.824, 0, .45, .512], [2.27, 0, .418, .454],
-    [2.4, 0, .406, .437], [2.598, 0, .334, .36],
-  ].map(frame), [p.shadow, p.body, p.cream, p.accent, p.body, p.body, p.body, p.body, p.cream, p.accent])
-
-  for (const s of sides) {
-    // Thin cambered wing profiles are joined across the span. One army
-    // has rounded wingtips, the other a squared planform.
-    function foil([span, rear, front, y, thickness]: number[]) {
-      const chord = front - rear
-      return broadside(s * span, [
-        [rear, y], [rear + .22 * chord, y + .694 * thickness],
-        [front - .285 * chord, y + thickness], [front - .057 * chord, y + thickness * .615],
-        [front, y], [front - .16 * chord, y - .54 * thickness],
-        [rear + .25 * chord, y - .33 * thickness],
-      ])
-    }
-    const stations = [
-      [.254, -1.07, 1.216, -.232, .244], [.741, -.926, 1.202, -.188, .221],
-      [2.32, -.704, 1.033, -.009, .155], [2.464, -.679, 1.01, .007, .146],
-      [2.839, -.603, .959, .047, .127], [2.94, -.576, .943, .059, .12],
-      ...(p.cw ? [[3.471, -.291, .794, .122, .104], [3.775, -.022, .571, .155, .078],
-        [3.891, .142, .368, .167, .05]] : [[3.525, -.425, .845, .13, .096],
-        [3.8, -.34, .792, .161, .079], [3.884, -.269, .648, .17, .065]]),
-    ]
-    m.loft(p.accent, stations.map(foil), [p.body, p.body, p.cream, p.accent, p.cream, p.body, p.body, p.accent])
-    for (let i = 1; i <= 4; i++) {
-      const a = foil(stations[i])[1], b = foil(stations[i + 1])[1]
-      m.beam(p.shadow, a, b, .022, .018)
-    }
-    m.loft(p.body, [[.07, -3.49, -2.016, .14, .103], [1.036, -3.417, -2.392, .169, .075],
-      [1.258, -3.307, -2.635, .184, .057], [1.319, -3.221, -2.829, .192, .045]].map(foil),
-    [p.body, p.accent, p.accent])
-    for (const z of [1.405, 1.764])
-      m.rod(p.iron, [1.016, -.098, z * s], [1.302, -.098, z * s], .035, 6)
-    // A bank of short exhaust stubs above each wing root.
-    m.box(p.iron, 1.451, .146, s * .419, .849, .116, .094)
-    for (let i = 0; i < 5; i++) {
-      const x = 1.168 + i * .153
-      m.rod(p.steel, [x, .148, s * .433], [x - .075, .132, s * .514], .057, 6)
-    }
-    m.oval(s === 1 ? 0x9c351e : 0x44765e, .416, .17, s * 3.827, .126, .052, .069, 6)
-  }
-  m.box(p.shadow, .037, -.519, 0, 1.08, .307, .607, .096, .06)
-  m.box(p.soot, .581, -.535, 0, .045, .166, .474)
-
-  const tail: Profile = [
-    [-3.477, .157], [-3.42, .984], [-3.256, 1.184], [-3.021, 1.211],
-    [-2.728, .99], [-2.155, .274],
-  ]
-  m.loft(p.body, [-.058, .058].map(z => broadside(z, tail)))
-  for (const s of sides) {
-    m.loft(p.accent, [.058, .071].map(z => broadside(s * z,
-      [[-3.387, .439], [-3.36, .923], [-3.196, 1.126], [-3.144, .444]])))
-  }
-  // Raised canopy with stepped windscreen, segmented glazing and metal hoops.
-  function canopy([x, w, h]: number[]) {
-    const y = .409
-    return section(x, [[-w, y], [-w, y + h * .41], [-w * .613, y + h * .878], [0, y + h],
-      [w * .613, y + h * .878], [w, y + h * .41], [w, y]])
-  }
-  m.loft(p.glass, [
-    [-1.271, .123, .175], [-.768, .31, .437], [-.703, .322, .45],
-    [-.204, .36, .508], [-.145, .368, .509], [.389, .344, .463],
-    [.45, .331, .432], [.741, .298, .138],
-  ].map(canopy), [p.body, p.light, p.blue, p.light, p.glass, p.light, p.glass])
-  m.beam(p.light, [-.726, .861, 0], [.414, .882, 0], .048, .053)
-  m.beam(p.glint, [.469, .811, -.172], [.70, .604, -.161], .055, .039)
-  m.rod(p.iron, [-1.023, .629, 0], [-1.135, 1.105, 0], .036, 5, .016)
-
-  // Three pitched blades with picked-out tips. The plane is in flight.
-  m.rod(p.iron, [2.55, 0, 0], [2.833, 0, 0], .10)
-  for (let i = 0; i < 3; i++) {
-    const t = tau * i / 3 + .319
-    const blade = (r: number, w: number): Point[] => {
-      const chord = (x: number, v: number): Point =>
-        [x + v * .31, Math.sin(t) * r - v * Math.cos(t), Math.cos(t) * r + v * Math.sin(t)]
-      return [chord(2.656, -w), chord(2.656, w), chord(2.723, w), chord(2.723, -w)]
-    }
-    m.loft(p.brass, [blade(.135, .049), blade(.672, .136), blade(1.248, .088), blade(1.398, .065)],
-      [p.rubber, p.rubber, p.brass])
-  }
-  m.rod(p.accent, [2.677, 0, 0], [2.884, 0, 0], .286, 12, .221)
-  m.rod(p.cream, [2.884, 0, 0], [3.046, 0, 0], .221, 12, .063)
+const types=new Map(fleet.rows.map(v=>[v.ship,v.type]))
+export function shipType(name:string) {
+  return types.get(name.toLowerCase().replaceAll(' ','-')) ?? (name.startsWith('Coastal') ? 'coast':'BB')
 }
-
-export function ship(m: Sculpt, p: Paint) {
+export function shipClass(name:string) {
+  const type=shipType(name)
+  if(type==='BB')return 'Battleship'
+  if(type==='DD')return 'Destroyer'
+  if(type==='CLAA')return 'Anti-aircraft cruiser'
+  return type==='coast'?'Coastal vessel':'Cruiser'
+}
+export function ship(m: Sculpt, p: Paint, name='') {
+  const type=shipType(name), destroyer=type==='DD', aa=type==='CLAA', capital=type==='BB'
+  const coastal=type==='coast'
+  const two=['Bedouin','Mohawk','Nubian'].includes(name)
+  const hunt=['Ledbury','Airedale'].includes(name)
+  const third=aa && name!=='Dido'
+  const paired=capital || aa || ['Ajax','Fiji'].includes(name)
+  const triple=name==='Fiji'
+  p={...p,body:0x75858c,light:0xc4c6b9,shadow:0x52636b,boards:0xad956e,accent:0x334e60,blue:0x1b3742}
   // The ship is a waterline sculpt. Dark boot topping, flared hull,
   // raised forecastle and separate teak deck.
   const hull = (y: number, k: number) => horizontal(y, ([
@@ -113,6 +38,19 @@ export function ship(m: Sculpt, p: Paint) {
     [4.509, .367], [3.668, .674], [2.334, .908], [1.087, .908],
   ]
   m.loft(p.light, [.741, .899].map(y => horizontal(y, forecastle)))
+  if (coastal) {
+    m.box(p.body,-2.118,1.034,0,1.947,.622,1.641,.184)
+    m.box(p.blue,-1.899,1.635,0,1.242,.733,1.267,.166)
+    m.box(p.light,-1.887,2.022,0,1.373,.155,1.484,.153)
+    m.drum(p.iron,-2.913,1.824,0,.223,1.334)
+    m.rod(p.iron,[1.016,.821,0],[1.016,2.69,0],.073)
+    m.rod(p.steel,[1.016,2.21,0],[3.173,1.113,0],.028)
+    for (const x of [-.51,2.204]) {
+      m.box(p.shadow,x,.972,0,1.412,.186,1.447,.069)
+      m.box(p.boards,x,1.081,0,1.24,.128,1.39,.069)
+    }
+    return
+  }
   for (const s of sides) {
     for (let i = -4; i < 5; i++) {
       const x = i * .515
@@ -122,28 +60,37 @@ export function ship(m: Sculpt, p: Paint) {
     m.drum(p.steel, 4.069, .959, .275 * s, .101, .115)
   }
 
-  // Two forward twin mounts in a superfiring pair, two aft.
+  // Group the major mounts along the recognition manual's silhouettes.
   function turret(x: number, y: number, dir: number) {
-    m.drum(p.shadow, x, y + .145, 0, .422, .29, .417, 12)
+    const k=capital?1:aa?.679:destroyer?.656:.813
+    m.drum(p.shadow, x, y + .145, 0, .422*k, .29, .417*k, 12)
     m.loft(p.body, [
-      horizontal(y + .209, plan(x, 0, .881, .886, .14)),
-      horizontal(y + .542, plan(x - .054 * dir, 0, .75, .788, .136)),
-      horizontal(y + .629, plan(x - .054 * dir, 0, .641, .66, .097)),
+      horizontal(y + .209, plan(x, 0, .881*k, .886*k, .14)),
+      horizontal(y + .542, plan(x - .054 * dir, 0, .75*k, .788*k, .136)),
+      horizontal(y + .629, plan(x - .054 * dir, 0, .641*k, .66*k, .097)),
     ], [p.body, p.light])
     m.box(p.accent, x - .136 * dir, y + .643, 0, .189, .03, .57)
-    for (const s of sides) {
-      const bore = (d: number): Point => [x + d * dir, y + .409 + .104 * d, .156 * s]
-      m.rod(p.shadow, bore(.261), bore(.675), .112, 8, .086)
-      m.rod(p.iron, bore(.651), bore(1.413), .066, 8, .057)
-      m.rod(p.light, bore(.732), bore(.855), .076, 6)
+    for (const s of triple?[-1,0,1]:sides) {
+      const bore = (d: number): Point => [x + d * dir*k, y + .409 + (aa?.36:.104) * d, .156 * s*k]
+      m.rod(p.shadow, bore(.261), bore(.675), .112*k, 8, .086*k)
+      m.rod(p.iron, bore(.651), bore(1.413), .066*k, 8, .057*k)
+      m.rod(p.light, bore(.732), bore(.855), .076*k, 6)
     }
   }
-  turret(3.11, .883, 1)
+  turret(third?3.538:3.11, .883, 1)
   turret(-3.824, .745, -1)
   m.box(p.shadow, 1.823, 1.132, 0, 1.164, .497, 1.047, .134, .046)
   m.box(p.shadow, -2.596, .994, 0, 1.285, .482, 1.091, .119, .036)
-  turret(1.989, 1.355, 1)
-  turret(-2.721, 1.225, -1)
+  if(!hunt) turret(third?2.596:1.989, 1.355, 1)
+  if(paired||hunt) turret(-2.721, 1.225, -1)
+  if(third) {
+    m.box(p.shadow,1.766,1.373,0,.626,.777,.951,.087)
+    turret(1.815,1.722,1)
+  }
+  if(destroyer&&!hunt) {
+    m.drum(p.shadow,-2.634,1.346,0,.426,.224)
+    for (let j=-2;j<=2;j++) m.rod(p.iron,[-2.674+j*.173,1.482,-.621],[-2.674+j*.173,1.482,.621],.072)
+  }
 
   // Stepped bridge, dark glazed wheelhouse and a short rangefinder.
   m.box(p.body, -.441, .984, 0, 3.864, .49, 1.298, .197, .058)
@@ -154,7 +101,7 @@ export function ship(m: Sculpt, p: Paint) {
   for (const z of [-.276, 0, .276]) m.box(p.body, 1.359, 2.115, z, .048, .254, .041)
   m.drum(p.body, 1.057, 2.436, 0, .251, .211)
   m.rod(p.iron, [1.106, 2.551, -.352], [1.106, 2.551, .352], .077)
-  for (const x of [-.469, -1.606]) {
+  for (const x of capital || destroyer&&!two ? [-.842] : [-.469, -1.606]) {
     const top = x > -1 ? 2.35 : 2.166
     const pipe = (y: number): Point => [x - .109 * (y - 1.2), y, 0]
     m.rod(p.body, pipe(1.211), pipe(top - .348), .355, 12, .324)
