@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { interrupt, nextPlayer, runAction } from '../src/gameplay.ts'
+import { interrupt, nextPlayer, runAction, prepareAction } from '../src/gameplay.ts'
 import { plays } from '../src/play/registry.ts'
 import { observe } from '../src/observation.ts'
 import { act, advance, fixture } from '../src/testing.ts'
@@ -8,6 +8,7 @@ import { combat as worldCombat, barrageTargets, checkDeclaredAssault } from '../
 import { addCounter, counterBlocks } from '../src/setup/oa.ts'
 import { edge } from '../src/world/map.ts'
 import { makeUnit } from '../src/units.ts'
+import { checkForce, reserveDefenders } from '../src/rules/combat.ts'
 import { addTrucks, assignTrucks } from '../src/rules/transport.ts'
 import type { Game, Side, Unit, UnitKind } from '../src/model.ts'
 
@@ -327,6 +328,64 @@ test('World §§10.3, 15.82 compulsory engagements and legal retreats resolve an
   assert.equal(s.world!.draws, 0)
 })
 
+test('World §12 simultaneous guns number anonymous classes once for both sides in map order', () => {
+  const s = resolveTo(mapped([
+    counter('aGun', 'axis', 'gun', 4, 'C3308'), counter('bGun', 'cw', 'gun', 4, 'C3309'),
+    foot('a2', 'axis', 2, 'C3308'), foot('a1', 'axis', 2, 'C3308'),
+    foot('b2', 'cw', 2, 'C3309'), foot('b1', 'cw', 2, 'C3309'),
+  ]), 'barragePlan')
+  const before = structuredClone(s)
+  for (const side of ['cw','axis'] as const) {
+    const hex = side === 'cw' ? 'C3308' : 'C3309'
+    assert.deepEqual(barrageTargets(s, side), [{ hex, kind:'infantry', count:2 }, { hex, kind:'gun', count:1 }])
+  }
+  assert.deepEqual(s, before)
+  assert.equal(s.world!.draws, 2)
+  const ranks = s.world!.combatOrders!.order
+  for (const side of ['a','b'])
+    assert.deepEqual([1,2].map(i => ranks[JSON.stringify([side + i,''])]).sort(), [0,1])
+})
+
+test('World §12 a barrage trial isolates the stack, common dump and gun ledger through a late rejection', () => {
+  const s = resolveTo(mapped([
+    counter('one', 'axis', 'gun', 4, 'C3308'), counter('two', 'axis', 'gun', 4, 'C3308'),
+    foot('crew', 'axis', 3, 'C3308'), foot('enemy', 'cw', 2, 'C3309'),
+  ]), 'barragePlan')
+  s.units.one.stock.ammo = s.units.two.stock.ammo = 0
+  s.depots.dump = { id:'dump', side:'axis', kind:'dump', hex:'C3308',
+    stock:{ ammo:4, fuel:0, water:0, stores:0 } }
+  const order = { actor:'axis' as const, name:'combat.barragePlan', data:{
+    target:{ hex:'C3309', kind:'infantry', number:1 }, guns:[{ unit:'one', toe:1 },{ unit:'two', toe:1 }],
+  } }
+  // The first battery can fail without allocating a ledger. Preserve the
+  // public host diagnostic and the ordering of pin and ammunition checks.
+  for (const pinned of [true, false]) {
+    const dry = structuredClone(s)
+    dry.units.one.pinned = pinned
+    dry.depots.dump.stock.ammo = 3
+    const unchanged = structuredClone(dry)
+    const reason = pinned ? /Battery may not fire/ : /insufficient accessible ammo \(need 4\)/
+    assert.throws(() => prepareAction(dry, order), reason)
+    assert.deepEqual(dry, unchanged)
+    assert.throws(() => runAction(unchanged, order), reason)
+  }
+  const before = structuredClone(s)
+  assert.throws(() => prepareAction(s, order), /insufficient accessible ammo/)
+  assert.deepEqual(s, before)
+  order.data.guns.pop()
+  const trial = structuredClone(s)
+  const apply = prepareAction(trial, order)
+  assert.deepEqual(trial, before)
+  apply()
+  assert.deepEqual(s, before)
+  const submitted = structuredClone(s)
+  runAction(submitted, order)
+  assert.deepEqual(trial, submitted)
+  assert.equal(trial.depots.dump.stock.ammo, 0)
+  assert.equal(trial.units.crew.cp, 5)
+  assert.deepEqual(trial.registers.combat.barraged, ['one','two','crew'])
+})
+
 test('World §§12.22–24, 16.46 anonymous target counts include a dummy. Queries never draw or reveal an ID', () => {
   let s = mapped([counter('gun', 'axis', 'gun', 5, 'C3308'), counter('tank', 'cw', 'armor', 6, 'C3309')])
   s.registers.recon.dummies.C3309 = { side: 'cw' }
@@ -531,6 +590,59 @@ test('World §§32.21–22 short-range and fast defenders share two traces in se
   assert.equal(opening.depots.E2805.stock.ammo, 0)
   assert.deepEqual(opening.registers.combat.debited, ['attacker', 'slow', 'fast'])
   assert.equal(resolveTo(opening, 'release').fought.cw, true)
+})
+
+test('World §§14–15 automatic defense retries guns, unsupported ratings and partial shares in strength order', () => {
+  const target = 'C3309'
+  let s = mapped([foot('a', 'axis', 6, 'C3308'), foot('weak', 'cw', 3, target),
+    foot('strong', 'cw', 4, target), foot('restricted', 'cw', 2, target)])
+  s = resolveTo(s, 'forcePlan')
+  for (const u of Object.values(s.units)) if (u.side === 'cw') u.stock.ammo = 0
+  s.depots.shared = { id: 'shared', hex: target, kind: 'dump', side: 'cw', stock: { fuel: 0, ammo: 6, water: 0, stores: 0 } }
+  const p = s.registers.combat.profiles
+  p.restricted.parenthesized = true
+  p.weak.defense = 5
+  p.strong.augmented = { antiArmor: 13, vulnerability: 2, protection: 1 }
+  s.registers.forces.guns.strong = { model: 'weapon:cw:17-pounder', baseCpa: 10, quantity: 1 }
+  s = play(s, 'force', 'axis', { assignments: [{ unit: 'a', target, close: 6 }] })
+  worldCombat.auto!(s)
+  const defense = s.registers.combat.forces.filter(f => f.side === 'cw')
+  assert.deepEqual(defense.map(f => [f.unit, f.close, f.guns]), [['strong', 4, 0], ['weak', 2, 0]])
+  assert.equal(s.depots.shared.stock.ammo, 6)
+  assert.equal(resolveTo(s, 'release').depots.shared.stock.ammo, 0)
+})
+
+test('§§14, 32 successive defensive reservations agree with full validation of each prefix in both supply modes', () => {
+  const target = 'C3309'
+  const ids = ['ordered', 'first', 'second', 'third', 'fourth']
+  for (const logistics of [false, true]) {
+    const s = resolveTo(mapped(ids.map(id => foot(id, 'cw', 4, target))), 'forcePlan')
+    s.mode = logistics ? 'full' : 'air'
+    s.logistics = logistics
+    for (const u of Object.values(s.units)) {
+      u.stock.ammo = 0
+      u.stacking = 0.5
+    }
+    s.depots.shared = { id: 'shared', hex: target, kind: logistics ? 'dump' : 'regular', side: 'cw',
+      stock: { fuel: 0, ammo: logistics ? 7 : 2, water: 0, stores: 0 } }
+    const before = structuredClone(s)
+    const prefix = [{ unit: ids[0], target, close: 2 }]
+    const reserve = reserveDefenders(s, 'cw', prefix, ids.map(unit => ({ unit })))
+    for (const unit of ids.slice(1)) for (const close of [4, 2, 1]) {
+      const f = { unit, target, close }
+      const full = () => checkForce(s, 'cw', { assignments: [...prefix, f] })
+      try { full() } catch {
+        assert.throws(full, /insufficient accessible ammo/)
+        assert.throws(() => reserve(f), /insufficient accessible ammo/)
+        continue
+      }
+      reserve(f)
+      prefix.push(f)
+      break
+    }
+    assert.ok(prefix.length > 1 && prefix.length < ids.length)
+    assert.deepEqual(s, before)
+  }
 })
 
 test('World E-050 and R-177 dry German j and Italian t cannot initiate either mounted assault', () => {

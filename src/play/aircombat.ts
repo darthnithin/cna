@@ -1,5 +1,6 @@
 // §§39–46. Commanders choose targets and patrol doctrine. A phase closes
 // with the same deterministic resolver whether one, both, or neither gave orders.
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Phase, type Side, type Unit } from '../model.ts'
 import { roll, pair } from '../random.ts'
@@ -64,7 +65,7 @@ function mission(s: Game, actor: Side, key: string) {
 
 function assigned(s: Game, actor: Side) {
   const theater = s.phase === 'airAssignment' ? 'support' : 'malta'
-  return Object.values(s.registers.air.planes).filter(p => p.side === actor &&
+  return rosterValues(s.registers.air.planes).filter(p => p.side === actor &&
     p.flight?.theater === theater && p.flight.status === 'assigned')
 }
 
@@ -248,7 +249,7 @@ function suppliedPoints(s: Game, u: Unit, requested: number) {
 // on the diverted crews. Keep them out of later volleys on other groups.
 function divertLightFire(s: Game, who: Side, at: string, amount: number) {
   if (!amount) return
-  const defenders = Object.values(s.units).filter(u => u.side === who && u.hex === at && u.status === 'active')
+  const defenders = rosterValues(s.units).filter(u => u.side === who && u.hex === at && u.status === 'active')
   for (const u of defenders.sort((a, b) => Number(restricted(a)) - Number(restricted(b)))) {
     let total = 0
     const light = aaBlocks(s, u).filter(b => !heavyAA(b.model))
@@ -298,7 +299,7 @@ function groundFire(s: Game, who: Side, at: string, low: boolean, night: boolean
   for (const base of Object.values(s.registers.air.bases)) {
     if (low && base.side === who && base.hex === at && base.region === 'map' && capacity(s, base) > 0) light++
   }
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.side !== who || u.status !== 'active' || u.hex !== at || (restricted(u) && !low)) continue
     const blocks = aaBlocks(s, u).map(b => {
       // The underlying flak chart deducts the total suppression itself.
@@ -519,7 +520,7 @@ function hit(s: Game, group: Plane[], choice: Aim, goal: Objective) {
   }
   let losses = choice.priority ?? []
   if (goal === 'grounded' || goal === 'airfield') {
-    losses = shuffle(s, Object.values(s.registers.air.planes).filter(x => x.base === choice.id && grounded(x)))
+    losses = shuffle(s, rosterValues(s.registers.air.planes).filter(x => x.base === choice.id && grounded(x)))
   }
   const named = ['port', 'mines', 'ship', 'airfield', 'grounded', 'attachedTruck', 'dump', 'tank', 'personnel'].includes(goal)
   const defenderSees = observedRaid(s, p)

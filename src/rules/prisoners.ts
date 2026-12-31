@@ -1,3 +1,4 @@
+import { editUnits, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { gunLots } from '../auxiliary.ts'
 import { emptyStock, other, phases, sides, supplies, type Game, type Side, type Stock, type Unit } from '../model.ts'
@@ -43,7 +44,7 @@ export { live as prisonerPhases, voluntary as surrenderPhases }
 const state = (s: Game) => s.registers.prisoners
 const parties = (s: Game) => Object.values(state(s).parties)
 const here = (s: Game, side: Side, at: string) =>
-  Object.values(s.units).filter(u => u.status === 'active' && u.side === side && u.hex === at &&
+  rosterValues(s.units).filter(u => u.status === 'active' && u.side === side && u.hex === at &&
     !(s.world ? u.kind === 'raider' : s.registers.recon.raiders[u.id]?.hidden) && u.id !== s.registers.recon.escort?.sas)
 const guardCount = (s: Game, side: Side, at: string) => here(s, side, at).filter(u => state(s).guards[u.id]).length
 const held = (s: Game, captor: Side, at: string) =>
@@ -200,7 +201,7 @@ function captorHex(s: Game, victim: Unit, at: string) {
   const captor = other(victim.side)
   if (here(s, captor, at).length) return at
   const participants = new Set(s.registers.combat.forces.filter(f => f.side === captor && f.target === at).map(f => f.unit))
-  const adjacent = Object.values(s.units).filter(u => u.side === captor && isCombat(s, u) && distance(u.hex, at) === 1)
+  const adjacent = rosterValues(s.units).filter(u => u.side === captor && isCombat(s, u) && distance(u.hex, at) === 1)
   return (adjacent.find(u => participants.has(u.id)) ?? adjacent[0])?.hex ?? at
 }
 
@@ -323,7 +324,7 @@ const isolated = order('prisoners.isolated', combatWindow, 'both', '3.36, 10.11�
     '§10.1 Requires an adjacent ZOC from a combat unit')
   surrenderUnit(s, victim)
   if (!here(s, victim.side, victim.hex).length) satisfy(s, victim.hex, 'vacated')
-}, s => Object.values(s.units).some(u => u.status === 'active' && (u.kind === 'hq' || !fighters(u) || u.kind === 'other')))
+}, s => rosterValues(s.units).some(u => u.status === 'active' && (u.kind === 'hq' || !fighters(u) || u.kind === 'other')))
 
 // §§17.55–56. One roll per class, with the selection order deciding which losses to take first.
 const destruction = z.strictObject({
@@ -391,7 +392,7 @@ const surrender = order('prisoners.surrender', voluntary, 'both', '17.51–56', 
   } else capturedStock(s, receiver.side, receiver.hex, goods)
   watch(s, actor, d.hex)
   if (combatWindow.includes(s.phase)) satisfy(s, d.hex, 'vacated')
-}, (s, actor) => !s.registers.recon.patrol && (Object.values(s.units).some(u => u.side === actor && u.status === 'active') ||
+}, (s, actor) => !s.registers.recon.patrol && (rosterValues(s.units).some(u => u.side === actor && u.status === 'active') ||
   hasReplacements(s, actor)))
 
 // §51.12. Assess once per hex on the first supply opportunity of each stage.
@@ -465,7 +466,7 @@ function newGuard(s: Game, side: Side, key: string, at: string, origin?: Unit) {
     lose(origin, 1)
   }
   state(s).guards[key] = { origin: origin?.id ?? null }
-  s.units[key] = g
+  editUnits(s)[key] = g
   // A new counter for infantry already here has not entered the hex.
   if (origin) for (const p of parties(s)) if (p.state === 'escaped' && p.hex === at &&
     p.present.includes(origin.id)) p.present.push(key)
@@ -507,7 +508,7 @@ const guardOrders = [
       !s.registers.movement.transit[u.id] && !u.work && !u.reserve && !u.pinned && !u.engaged && u.cohesion > -26,
       '§28.22 Detail a guard from available infantry')
     newGuard(s, actor, d.guard, u.hex, u)
-  }, (s, actor) => Object.values(s.units).some(u => u.side === actor && u.status === 'active' && u.kind === 'infantry')),
+  }, (s, actor) => rosterValues(s.units).some(u => u.side === actor && u.status === 'active' && u.kind === 'infantry')),
   order('prisoners.return', voluntary, 'both', '28.22', z.strictObject({ guard: id }), (s, actor, d) => {
     const g = unit(s, d.guard, actor)
     const u = guardHome(s, g)
@@ -525,7 +526,7 @@ const guardOrders = [
     delete s.registers.movement.progress[g.id]
     delete s.registers.combat.profiles[g.id]
     delete state(s).guards[d.guard]
-    delete s.units[d.guard]
+    delete editUnits(s)[d.guard]
   }, (s, actor) => Object.keys(state(s).guards).some(key => s.units[key]?.side === actor)),
 ]
 

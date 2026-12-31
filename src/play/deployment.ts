@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Side, type Unit } from '../model.ts'
 import { issue } from '../registry.ts'
@@ -39,7 +40,7 @@ function training(s: Game) {
   for (const [id, course] of Object.entries(f.training)) {
     const at = s.units[id].hex
     if (!course.trainer || s.units[course.trainer].hex !== at) {
-      const replacement = Object.values(s.units).find(u => u.side === 'cw' && u.hex === at && u.status === 'active' &&
+      const replacement = rosterValues(s.units).find(u => u.side === 'cw' && u.hex === at && u.status === 'active' &&
         !f.training[u.id] && (!u.work || u.work === 'training') && effectiveLevel(s, u) === 'battalion' &&
         ['armor', 'infantry', 'gun', 'recce'].includes(u.kind) && u.toe * 3 >= u.maxToe &&
         u.cohesion > -26 && u.morale >= (f.profiles[u.id]?.basic ?? u.morale))

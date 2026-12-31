@@ -33,6 +33,24 @@ function finishStage(s: Game) {
   s.phase = 'training'
 }
 
+test('§19.63 Reconciliation records each lost HQ’s whole roster before unlinking casualties', () => {
+  const s = fixture('assault')
+  for (const key of ['A','B','C']) add(s, key, 'hq')
+  for (const key of ['a1','b1','a2','b2','c1']) add(s, key, 'infantry', { toe: 2, maxToe: 2 })
+  f(s).assigned = { a1:'A', b1:'B', a2:'A', b2:'B', c1:'C' }
+  f(s).attached = { ...f(s).assigned }
+  f(s).substitutes = ['a2','b2']
+  f(s).displaced = ['a1','a2','b1']
+  for (const key of ['A','B','a1','b2']) lose(s.units[key], s.units[key].toe)
+  forces.leave!(s)
+  assert.deepEqual(f(s).cadre, { A:['a1','a2'], B:['b1','b2'] })
+  assert.deepEqual(f(s).former, { a1:'A', b2:'B' })
+  assert.deepEqual(f(s).assigned, { c1:'C' })
+  assert.deepEqual(f(s).attached, { c1:'C' })
+  assert.deepEqual(f(s).substitutes, [])
+  assert.deepEqual(f(s).displaced, [])
+})
+
 test('§§9, 19 detached assignments still occupy a slot, extra attachments spend CP on both counters', () => {
   let s = brigade(brigade(fixture('setup'),'A'),'B')
   add(s,'rifles')
@@ -943,13 +961,16 @@ test('§9.4 a home arrival may share the final stacking point with a partial rep
   const hex='E1829'
   add(s,'division','infantry',{hex,stacking:5})
   add(s,'brigade','infantry',{hex,stacking:2})
-  s=cw(s,'receive',{id:'single',schedule:'start',kind:'infantry',model:'infantry',quantity:1,hex})
+  s=cw(s,'receive',{id:'partial',schedule:'start',kind:'infantry',model:'infantry',quantity:2,hex})
   assert.equal(stackLoad(s,hex,occupied(s,hex,'cw')).points,8)
   s.phase='convoySchedule'
   s.turn=11
-  s=cw(s,'plan',{pool:'cw:25-pounder',id:'guns',quantity:4,turn:15,stage:1,hex})
+  s=cw(s,'plan',{pool:'cw:25-pounder',id:'guns',quantity:3,turn:15,stage:1,hex})
+  s=cw(s,'plan',{pool:'cw:25-pounder',id:'more',quantity:1,turn:15,stage:1,hex})
   landDue(s,15)
   assert.equal(f(s).lots.guns.state,'landed')
   assert.equal(f(s).lots.guns.hex,hex)
+  assert.equal(f(s).lots.more.state,'landed')
+  assert.notEqual(f(s).lots.more.hex,hex)
   assert.equal(stackLoad(s,hex,occupied(s,hex,'cw')).points,8)
 })

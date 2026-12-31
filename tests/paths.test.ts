@@ -7,7 +7,7 @@ import { routePrice } from '../src/rules/movement.ts'
 import { makeUnit } from '../src/units.ts'
 import { routeSteps } from '../src/world/board.ts'
 import { adjacent, cells, isLand, neighbors, place } from '../src/world/map.ts'
-import { distances, pathfinder, retreatPaths, trace, traversable } from '../src/world/paths.ts'
+import { canTraverse, distances, pathfinder, retreatPaths, trace, traversable } from '../src/world/paths.ts'
 
 function game() {
   const s = createGame({ mode: 'land' })
@@ -203,6 +203,20 @@ test('patrol and §53.31 terrain access depends on every participant and counts 
   enemy.hex = 'A0128'
   s.registers.movement.profiles.scout = { mobility: 'motorcycle', flak: false }
   assert.equal(trace(s, 'axis', scout.hex, enemy.hex, 1, 'patrol', [scout]), null)
+})
+
+test('§53.31 single-destination searches agree with the whole traversable area at seams and marshes', () => {
+  const s = game()
+  for (const from of ['A1233', 'A0119', 'D0215', 'D0216', 'E1830']) {
+    const destinations = new Set([from])
+    for (let i = 0; i < 3; i++) for (const at of [...destinations])
+      for (const next of neighbors(at)) destinations.add(next)
+    for (const kind of ['armor', 'infantry', 'recce'] as const) {
+      const u = counter(s, kind, 'axis', from, { kind, motorized: kind !== 'infantry' })
+      const area = traversable(s, u, 3)
+      for (const to of destinations) assert.equal(canTraverse(s, u, to, 3), area.has(to), kind + ' ' + from + ' ' + to)
+    }
+  }
 })
 
 test('§9.35 forbids overstacking and hostile ZOC even on a retreat transit hex', () => {

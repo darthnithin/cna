@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { type Game, type Phase, type Side } from '../model.ts'
 import { actors, check, id } from '../rules.ts'
@@ -31,7 +32,7 @@ const reserve: PlayPack = {
       (s, actor, d) => issue(s, 'reserve.designate', actor, d)),
     play('reserve.release', 'release', 'active', '18.2', selection,
       (s, actor, d) => issue(s, 'reserve.release', actor, d),
-      (s, actor) => Object.values(s.units).some(u => u.side === actor && u.status === 'active' && u.reserve === (s.repeat ? 2 : 1))),
+      (s, actor) => rosterValues(s.units).some(u => u.side === actor && u.status === 'active' && u.reserve === (s.repeat ? 2 : 1))),
   ]
 }
 
@@ -69,6 +70,11 @@ export function permitted(s: Game, actor: Side, a: Play): boolean {
 }
 export function plays(s: Game, actor: Side) {
   return (byPhase.get(s.phase) ?? []).filter(a => permitted(s, actor, a))
+}
+/** Resolving compulsory phases needs only the first available decision.
+ * A player's status still enumerates the full set of orders. */
+export function hasPlay(s: Game, actor: Side) {
+  return byPhase.get(s.phase)?.some(a => permitted(s, actor, a)) ?? false
 }
 export function enterPlay(s: Game) {
   for (const pack of s.scenario === 'brevity' ? stepG : packs) pack.enter?.(s)

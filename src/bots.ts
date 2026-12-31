@@ -16,7 +16,7 @@ const via = (side: Side, scenario: string) => {
 }
 
 function advance(port: PlayerPort): Decision {
-  const view = port.view()
+  const view = port.view(['movement', 'forces'])
   const goal = via(port.side, view.scenario)
   const enemies = [...new Set(view.enemy.units.filter(u => u.kind !== 'sgsu').map(u => u.hex))]
   const nearby = (u: Unit) => Math.min(100, ...enemies.map(h => distance(u.hex, h)))
@@ -45,7 +45,7 @@ function advance(port: PlayerPort): Decision {
 }
 
 function barrage(port: PlayerPort): Decision {
-  const view = port.view(), c = view.registers.combat
+  const view = port.view(['combat']), c = view.registers.combat
   for (const { hex, kind } of c.barrageTargets) {
     const guns = Object.values(view.units).filter(u => u.status === 'active' && u.toe > 0 &&
       !u.reserve && !u.pinned && !u.airPinned && adjacent(u.hex, hex) && c.profiles[u.id]?.barrage)
@@ -58,7 +58,7 @@ function barrage(port: PlayerPort): Decision {
 }
 
 function recon(port: PlayerPort): Decision {
-  const v = port.view(), a = v.registers.air
+  const v = port.view(['air']), a = v.registers.air
   const targets = [...new Set(v.enemy.units.map(u => u.hex).filter(isLand))]
   if (!targets.length) return pass()
   const bases = new Set<string>()
@@ -80,7 +80,7 @@ function recon(port: PlayerPort): Decision {
 
 /** Make use of free opening cargo room in one of the independent convoys. */
 function load(port: PlayerPort): Decision {
-  const v = port.view()
+  const v = port.view(['transport'])
   if (!v.logistics) return pass()
   const options = Object.entries(v.registers.transport.trucks)
     .filter(([id,t]) => t.duty === 'convoy' && isLand(v.units[id].hex))
@@ -96,7 +96,7 @@ function load(port: PlayerPort): Decision {
 /** Choose a forward dump reachable by a single convoy step. The second
  * order is conditional on what survived movement, wear and interception. */
 function deliver(port: PlayerPort) {
-  const v = port.view()
+  const v = port.view(['transport', 'supply'])
   if (!v.logistics) return
   const t = v.registers.transport.trucks
   const depots = Object.values(v.depots).filter(d => d.kind === 'dump' && isLand(d.hex) &&
@@ -133,7 +133,7 @@ export function scriptedBot(): Bot {
         if (delivery) return delivery.move
       } else if (attempts === 1 && delivery) {
         const { truck, depot } = delivery
-        const remaining = port.view().registers.transport.trucks[truck]?.cargo.fuel ?? 0
+        const remaining = port.view(['transport']).registers.transport.trucks[truck]?.cargo.fuel ?? 0
         const action = { name: 'transport.unload', data: { truck, depot, resource: 'fuel', amount: Math.min(12, remaining) } }
         if (remaining && port.validate(action).ok) return action
       }
@@ -152,7 +152,7 @@ export function scriptedBot(): Bot {
     if (s.phase === 'airAssignment' && !attempts && s.orders.includes('air.assign')) return recon(port)
     if (s.phase === 'barragePlan' && !attempts && s.orders.includes('combat.barragePlan')) return barrage(port)
     if (s.phase === 'assault' && !attempts && s.orders.includes('combat.assault')) {
-      const targets = port.view().registers.combat.assaultTargets
+      const targets = port.view(['combat']).registers.combat.assaultTargets
       if (targets.length) return { name: 'combat.assault', data: { target: targets.at(-1)! } }
     }
     return pass()

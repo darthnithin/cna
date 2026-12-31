@@ -1,3 +1,4 @@
+import { editUnits, rosterValues } from './rosters.ts'
 import { z } from 'zod'
 import { emptyStock, unitKinds, type Game, type Side, type Unit } from './model.ts'
 import { check, count, hex, id, order, positive, unit, type RulePack } from './rules.ts'
@@ -72,7 +73,7 @@ export const units: RulePack = {
     order('unit.add', 'setup', 'both', '3, 4, 8.86, 59', unitSchema, (s, actor, spec) => {
       check(spec.kind !== 'raider', '§27 Use recon.form to create a raiding party')
       check(!Object.hasOwn(s.units, spec.id), 'Unit already registered')
-      s.units[spec.id] = makeUnit(actor, spec)
+      editUnits(s)[spec.id] = makeUnit(actor, spec)
     }),
     order('reserve.designate', 'reserve', 'active', '18.1', selection, (s, actor, data) => {
       for (const key of data.units) {
@@ -93,16 +94,16 @@ export const units: RulePack = {
   ],
   leave(s) {
     if (s.phase === 'release' && !s.repeat) {
-      for (const u of Object.values(s.units)) if (u.side === s.phasing && u.reserve === 1) u.reserve = 2
+      for (const u of rosterValues(s.units)) if (u.side === s.phasing && u.reserve === 1) u.reserve = 2
     }
     if (s.phase === 'movement') {
-      for (const u of Object.values(s.units)) if (u.side === s.phasing) u.freshRelease = false
+      for (const u of rosterValues(s.units)) if (u.side === s.phasing) u.freshRelease = false
     }
   },
 }
 
 export function endStage(s: Game) {
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.status === 'active' && u.cp === 0 && !u.noRest && u.work !== 'training' && u.cohesion < 0)
       changeCohesion(u, Math.min(5, -u.cohesion))
     u.cp = u.reserve = u.released = u.offensiveAssaults = 0

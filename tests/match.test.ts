@@ -166,6 +166,19 @@ test('validation caches only the exact order, detaches nested choices and expire
   assert.equal(m.hash,after)
 })
 
+test('a prepared order must match the in-process numeric values as well as the wire representation', () => {
+  const m = createMatch({ scenario:'last-chance', mode:'full' })
+  const truck = 'truck:axis:convoy:0:medium:0'
+  const cargo = { fuel:-0, ammo:20, water:200, stores:45 }
+  const order = { actor:'axis' as const, name:'setup.load', data:{ truck, cargo } }
+  assert.deepEqual(m.validate(order), {ok:true})
+  cargo.fuel = 0
+  m.submit(order)
+  const state = m.snapshot()
+  assert.equal(state.registers.transport.trucks[truck].cargo.fuel, 0)
+  assert.deepStrictEqual(state, replay(m.log()).snapshot())
+})
+
 test('an invalid order after many rolls restores the complete board, receipts and future random stream', () => {
   const log = JSON.parse(readFileSync(new URL('../examples/last-chance.json',import.meta.url),'utf8'))
   const m = createMatch(log.options)
@@ -177,6 +190,16 @@ test('an invalid order after many rolls restores the complete board, receipts an
       assert.deepStrictEqual(m.snapshot(),before)
       assert.deepStrictEqual(m.log(),receipts)
     }
+    if (m.length === 67) {
+      // Syntactically valid and in phase, but the second leg is illegal.
+      // Exercise rule rollback separately from rejecting malformed input.
+      const bad = { actor, name, data:{ ...data, path:[...data.path, 'E9999'] } }
+      const before = m.snapshot(), receipts = m.log()
+      assert.equal(m.validate(bad).ok, false)
+      assert.throws(() => m.submit(bad))
+      assert.deepStrictEqual(m.snapshot(), before)
+      assert.deepStrictEqual(m.log(), receipts)
+    }
     m.submit({actor,name,data})
   }
   assert.deepEqual(m.log().actions,log.actions.slice(0,100))
@@ -187,6 +210,69 @@ test('an invalid order after many rolls restores the complete board, receipts an
   }
   assert.deepStrictEqual(m.snapshot(),resumed.snapshot())
   assert.deepEqual(m.log().actions,log.actions.slice(0,105))
+})
+
+test('long uninterrupted play, alternative orders and preview reads conserve every receipt', () => {
+  const log = JSON.parse(readFileSync(new URL('../examples/last-chance.json',import.meta.url),'utf8'))
+  const m = createMatch(log.options)
+  const ports = { axis:m.port('axis'), cw:m.port('cw') }
+  for (const { actor, name, data } of log.actions.slice(0, 260)) {
+    const order = { actor, name, data }
+    if ([223, 231, 247].includes(m.length)) {
+      const before = m.snapshot(), receipts = m.log()
+      const view = ports.axis.view(), status = ports.cw.status()
+      assert.deepEqual(m.validate(order), { ok: true })
+      assert.deepEqual(m.snapshot(), before)
+      assert.deepEqual(m.log(), receipts)
+      assert.deepEqual(ports.axis.view(), view)
+      assert.deepEqual(ports.cw.status(), status)
+      assert.equal(m.validate({ actor, name:'pass', data:{ extra:true } }).ok, false)
+      assert.deepEqual(m.validate(order), { ok: true })
+    }
+    m.submit(order)
+  }
+  assert.deepEqual(m.log().actions, log.actions.slice(0, 260))
+  assert.deepEqual(m.snapshot(), replay(m.log()).snapshot())
+})
+
+test('reads during a prepared transition expose only the committed revision, including moves and dice', () => {
+  const log = JSON.parse(readFileSync(new URL('../examples/last-chance.json',import.meta.url),'utf8'))
+  const m = createMatch(log.options)
+  const axis = m.port('axis'), cw = m.port('cw')
+  for (const { actor, name, data, dice } of log.actions.slice(0, 110)) {
+    const order = { actor, name, data }
+    if (m.length === 67) {
+      const moves = axis.moves(data.unit)
+      assert.ok(moves.includes(data.path[0]))
+      const view = axis.view()
+      assert.ok(axis.validate(order).ok)
+      assert.deepEqual(axis.moves(data.unit), moves)
+      assert.deepEqual(axis.view(), view)
+      assert.ok(axis.validate({ name: 'pass' }).ok)
+      // A different submission must displace the prepared pass, including
+      // the candidate board seen by any old movement probe.
+    } else if (m.length === 73) {
+      assert.equal(dice.length, 165)
+      const before = m.snapshot(), receipts = m.log(), own = cw.status(), enemy = axis.view()
+      assert.ok(cw.validate(order).ok)
+      assert.equal(m.actor, actor)
+      assert.equal(m.phase, before.phase)
+      assert.deepEqual(cw.status(), own)
+      assert.deepEqual(axis.view(), enemy)
+      assert.deepEqual(m.snapshot(), before)
+      assert.deepEqual(m.log(), receipts)
+      assert.equal(m.validate({ ...order, data: { illegal: true } }).ok, false)
+      assert.deepEqual(m.log(), receipts)
+    } else if (m.length === 108) {
+      assert.ok(dice.length > 100)
+      assert.ok(m.validate(order).ok)
+      assert.ok(m.validate(order).ok)
+    }
+    m.submit(order)
+    if (m.length === 68) assert.deepEqual(axis.moves(data.unit), replay(m.log()).port('axis').moves(data.unit))
+  }
+  assert.deepEqual(m.log().actions, log.actions.slice(0, 110))
+  assert.deepEqual(m.snapshot(), replay(m.log()).snapshot())
 })
 
 test('JSON host only accepts requests at the current revision and never accepts a referee snapshot', () => {

@@ -1,5 +1,7 @@
 /** Command decisions for §§16 and 27. Routes, target eligibility, losses and
  * restricted disclosures are derived here from the active map and counters. */
+import { rosterValues } from '../rosters.ts'
+import { copyGame } from '../copy.ts'
 import { z } from 'zod'
 import { other, supplies, type Game, type Side, type Unit } from '../model.ts'
 import { index } from '../calendar.ts'
@@ -159,7 +161,7 @@ const form = choice('recon.form', z.strictObject({ from: id, slot: positive.max(
     check(u.morale >= basic, '§27.12 Finish training before detaching a raider')
     issue(s, 'recon.form', actor, { ...d, slot: d.slot ?? freeSlot(s, actor), veteran: true, ...(armored ? { armored: true } : {}) })
   }, (s, actor) => s.phase === 'reorganization' && !!freeSlot(s, actor) &&
-    Object.values(s.units).some(u => u.side === actor && !u.italian && u.kind === 'recce' && u.status === 'active'))
+    rosterValues(s.units).some(u => u.side === actor && !u.italian && u.kind === 'recce' && u.status === 'active'))
 
 function ownRaiders(s: Game, actor: Side) {
   return Object.keys(s.registers.recon.raiders).map(key => s.units[key])
@@ -265,7 +267,7 @@ const objective = z.discriminatedUnion('kind', [
 
 function casualties(s: Game, side: Side, h: string, percent: number, sas = false, priority: string[] = []) {
   const air = s.registers.air
-  const planes = Object.values(air.planes).filter(p => p.side !== side && grounded(p) &&
+  const planes = rosterValues(air.planes).filter(p => p.side !== side && grounded(p) &&
     air.bases[p.base]?.hex === h && (sas || p.kind !== 'boat'))
   check(planes.length, '§27.54 No eligible aircraft on the ground')
   const rank = new Map(priority.map((key, i) => [key, i]))
@@ -367,7 +369,7 @@ function sortie(s: Game, actor: Side, key: string, route: z.output<typeof path>,
   // successful passage before exposing the order to any random event.
   if (planned.some(step => step.enemyControl) || escape?.length) {
     const raid = target && attack(s, actor, destination, target, !!leave, true)
-    issue(structuredClone(s), order, actor, {
+    issue(copyGame(s), order, actor, {
       unit: key, path: encounters(s, planned, true), ...(raid ? { raid, outsideMajorCity: true } : {}),
       ...(escape ? { escape: encounters(s, escape, true) } : {}),
     })
@@ -387,7 +389,7 @@ function sortie(s: Game, actor: Side, key: string, route: z.output<typeof path>,
   const dummy = raid && 'depot' in raid && s.depots[raid.depot]?.kind === 'dummy'
   const counterfire = raid && 'replacements' in raid && (raid.replacements === 'all' ||
     ('counterfire' in raid && (raid.counterfire ?? 0) >= 5))
-  const near = !leave && Object.values(s.units).some(v =>
+  const near = !leave && rosterValues(s.units).some(v =>
     v.side !== actor && isCombat(s, v) && distance(h, v.hex) <= 2)
   issue(s, order, actor, {
     unit: key, path: steps, ...(near ? { near } : {}), ...(raid ? { raid, outsideMajorCity: true } : {}),
@@ -485,7 +487,7 @@ const sas = choice('recon.sas', z.strictObject({ unit: id }), (s, actor, d) => {
   const victims = casualties(s, actor, u.hex, [0, 10, 25, 25, 33, 50][die - 1], true)
   issue(s, 'recon.sas', actor, { unit: d.unit, roll: die, victims })
   record(s, u, u.hex, 'sas', victims.length + ' aircraft destroyed')
-}, (s, actor) => Object.values(s.units).some(u => u.side === actor && u.status === 'active' && isCommando(s, u) === 'sas'))
+}, (s, actor) => rosterValues(s.units).some(u => u.side === actor && u.status === 'active' && isCommando(s, u) === 'sas'))
 
 const escort = choice('recon.escort', z.strictObject({ sas: id, raider: id }),
   (s, actor, d) => issue(s, 'recon.escort', actor, d),

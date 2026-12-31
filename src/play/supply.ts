@@ -1,4 +1,5 @@
 // Commander choices only. Stock, map facts, charges, and rolls come from the match.
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, supplies, type Game, type Side } from '../model.ts'
 import { roll } from '../random.ts'
@@ -89,7 +90,7 @@ const demolish = choice('supply.demolish', z.strictObject({
 }), (s, actor, d) => {
   const u = unit(s, d.unit, actor)
   check((actor !== (s.phasing ?? s.first)) === !!d.retreat, '§54.14 — defender must specify a retreat')
-  const foes = Object.values(s.units).filter(x => x.status === 'active' && x.side !== actor)
+  const foes = rosterValues(s.units).filter(x => x.status === 'active' && x.side !== actor)
   const nearest = pathfinder(s, actor, { ignoreUnits: true }).nearest(u.hex, foes.map(x => x.hex), 20, 'truck')
   issue(s, 'supply.demolish', actor, {
     unit: d.unit, depot: d.depot, thirds: d.thirds, die: roll(s), distantEnemy: !nearest || nearest.cost >= 20,

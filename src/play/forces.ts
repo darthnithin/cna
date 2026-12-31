@@ -1,5 +1,6 @@
 // Counter identity, printed production and formation slots come from the
 // scenario, never from an order. The only random inputs here are §20.78 A/B.
+import { editUnits, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { calendar, catalog, index, isCampaign } from '../calendar.ts'
 import { other, type Game, type Side, type Unit } from '../model.ts'
@@ -11,7 +12,7 @@ import {
   forces as rules, forcesProfile, isCommando, isReplacement, landHomeLot, ramcke,
   settleAssignments, tripoliQuota, validatePlans,
 } from '../rules/forces.ts'
-import { replacementStack } from '../rules/breakdown.ts'
+import { replacementLoad, replacementStack } from '../rules/breakdown.ts'
 import { checkStack, cost, enterMap, offMapDistance } from '../rules/movement.ts'
 import { mineAt, revealMine } from '../rules/engineering.ts'
 import { attachedTrucks, truckLoss } from '../rules/transport.ts'
@@ -269,7 +270,7 @@ function designate(s: Game, l: Lot, key: string) {
   issue(s,'forces.designate',l.side,{ lot: l.id, unit: u.id })
 }
 function defaultRecipients(s: Game) {
-  const roster = Object.values(s.units)
+  const roster = rosterValues(s.units)
   for (const l of Object.values(book(s).lots)) {
     if (l.state !== 'landed' || l.locked || l.kind === 'truck') continue
     if (l.target && s.units[l.target] && validTarget(s,l,s.units[l.target])) continue
@@ -467,7 +468,7 @@ const group = play('forces.group',['setup','reorganization'],'axis','19.71–73,
     const hq=makeUnit('axis',{id:key,kind:'hq',hex:leader.hex,italian:leader.italian,
       toe:1,cpa:30,stacking:2,motorized:true,fuelRate:0,morale:leader.morale})
     hq.toe=hq.maxToe=0
-    s.units[key]=hq
+    editUnits(s)[key]=hq
     f.profiles[key]=forcesProfile.parse({unit:key,level:'group',atLimit:6})
     s.registers.movement.profiles[key]={mobility:'standard',flak:false}
   }
@@ -661,7 +662,7 @@ const replacements: Play[] = [
     check(w?.class === 'anti-tank', '§§19.8–9 Anti-tank gun required')
     check(actor === 'cw' || !l.captured, '§19.86 Native anti-tank gun required for an Axis battery')
     const p = ancestors(s,u)
-    for (const v of Object.values(s.units)) {
+    for (const v of rosterValues(s.units)) {
       if (v.side !== actor || v.status !== 'active' || strength(s,v.id)?.specialty !== 'antiTank') continue
       if (actor === 'axis') check(v.toe * 100 >= v.maxToe * 67, '§19.82 Existing anti-tank unit below 67%')
       else if (p.has(book(s).assigned[v.id])) check(v.toe >= v.maxToe, '§19.96 Parent AT regiment under strength')
@@ -678,21 +679,29 @@ const replacements: Play[] = [
 // whole city is blocked. Trucks use road space only while moving.
 function homeDeliveries(s: Game) {
   const board = boardIndex(s)
+  // A long queue can repeatedly encounter the same full city. Only a
+  // successful non-truck delivery changes its destination's stacking.
+  const room = new Map<string, (lot: Lot) => boolean>()
+  function fits(h: string, l: Lot) {
+    if (board.controlled(h,'axis')) return false
+    if (l.kind === 'truck') return true
+    let accepts = room.get(h)
+    if (!accepts) {
+      const free = stackLimit(h) - stackLoad(s,h,board.occupied(h,'cw'),null).points
+      const load = replacementLoad(s,'cw',h)
+      accepts = lot => load(lot) <= free
+      room.set(h,accepts)
+    }
+    return accepts(l)
+  }
   for (const l of Object.values(book(s).lots)) {
     if (l.side !== 'cw' || !l.pool || l.state !== 'planned' || index(l.due) > index(s)) continue
     const city = place('cairo').includes(l.hex) ? place('cairo') : place('alexandria')
-    // Count the prospective load with the same grouping and recovery-crew
-    // allowance as the rest of the board. A partial last SP can be shared.
-    const f=book(s)
-    const projected:Game = l.kind === 'truck' ? s : { ...s, registers:{ ...s.registers,
-      forces:{ ...f,lots:{ ...f.lots,[l.id]:{ ...l,state:'landed' as const } } } } }
-    const destination = [l.hex,...city.filter(h => h !== l.hex)].find(h => {
-      if (board.controlled(h,'axis')) return false
-      if (l.kind === 'truck') return true
-      const base = stackLoad(s,h,board.occupied(h,'cw'),null).points
-      return base + replacementStack(projected,'cw',h,l.id) <= stackLimit(h)
-    })
-    if (destination) landHomeLot(s,l.id,destination)
+    const destination = [l.hex,...city.filter(h => h !== l.hex)].find(h => fits(h,l))
+    if (destination) {
+      landHomeLot(s,l.id,destination)
+      if (l.kind !== 'truck') room.delete(destination)
+    }
   }
 }
 
@@ -734,7 +743,7 @@ function deployDefenders(s: Game) {
       cpa:dest ? effectiveCPA(dest) : 0, stacking:1, motorized, morale:-3, cohesion:l.cohesion,
       italian:l.side === 'axis' && l.italian, fuelRate:w?.fuel_rate ?? Number(motorized)})
     v.cp=Math.min(l.cp,effectiveCPA(v))
-    s.units[key]=v
+    editUnits(s)[key]=v
     const stats = dest && s.registers.combat.profiles[dest.id]
     const defense = w ? rating(w.close_assault_defence) : stats && dest && dest.kind === v.kind ? stats.defense : 2
     s.registers.combat.profiles[key]={
@@ -755,7 +764,7 @@ function deployDefenders(s: Game) {
 
 function retireDefenders(s: Game) {
   const f = book(s), b = s.registers.breakdown
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (!isReplacement(s,u)) continue
     const key=u.id, l=f.lots[key.slice('rp-defense:'.length)]
     if (l) {
@@ -777,7 +786,7 @@ function retireDefenders(s: Game) {
     delete s.registers.rations.units[key]
     delete b.profiles[key]
     delete b.wear[key]
-    delete s.units[key]
+    delete editUnits(s)[key]
   }
   const exists = (key:string) => !!s.units[key]
   for (const list of ['eligible','transited'] as const) {
@@ -813,7 +822,7 @@ export const forces: PlayPack = {
     if (s.phase === 'movement' || s.phase === 'forcePlan') deployDefenders(s)
     if (s.phase === 'release') retireDefenders(s)
     if (s.phase === 'trainingComplete') {
-      for (const u of Object.values(s.units)) {
+      for (const u of rosterValues(s.units)) {
         if (u.side === 'cw' && u.status === 'active' && strength(s,u.id)?.veteran === false) completeCounterTraining(s,u)
       }
     }

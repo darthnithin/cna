@@ -1,5 +1,7 @@
 // Agents choose a destination, route and companions. Everything observable on
 // the game board, including contact before an approach, comes from the draft.
+import { rosterValues } from '../rosters.ts'
+import { copyGame } from '../copy.ts'
 import { z } from 'zod'
 import { other, type Game, type Side, type Unit } from '../model.ts'
 import { roll } from '../random.ts'
@@ -14,7 +16,7 @@ import {
   assertMayMove, checkStack, crossesZoc, departure, progress, routePrice, type Step, type Zone,
 } from '../rules/movement.ts'
 import { canWaterMove, requireWater } from '../rules/rations.ts'
-import { canFuelMove, fuelCost, fuelMove, supplyProbe } from '../rules/supply.ts'
+import { canFuelMove, fuelCost, fuelMove, supplyIndex, supplyProbe, type SupplyIndex } from '../rules/supply.ts'
 import { attachedTrucks, chargeConvoy } from '../rules/transport.ts'
 import { boardIndex, isCombat, recordOccupation, routeSteps, stackLimit } from '../world/board.ts'
 import { distance, isLand, neighbors } from '../world/map.ts'
@@ -89,7 +91,7 @@ function allowances(s: Game, b: Board) {
   const world = s.world!
   if (!world.stackAllowance) {
     const raised: Record<string, number> = {}
-    const spots = new Set(Object.values(s.units).filter(u => u.status === 'active' && isLand(u.hex)).map(u => u.hex))
+    const spots = new Set(rosterValues(s.units).filter(u => u.status === 'active' && isLand(u.hex)).map(u => u.hex))
     for (const at of spots) {
       const n = Math.max(b.stackValue(at, 'cw'), b.stackValue(at, 'axis'))
       if (n > stackLimit(at)) raised[at] = n
@@ -203,7 +205,7 @@ export function needsReaction(s: Game): boolean {
 // hold-off check. A reaction interrupt must not erase spending or stops.
 function observe(s: Game, b: Board, start: boolean) {
   const near = new Map<string, boolean>()
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.status !== 'active' || !isLand(u.hex) || !start && u.side !== s.phasing) continue
     const p = progress(s, u)
     if (start && (p.cp || p.stopped)) continue
@@ -297,7 +299,7 @@ function marchOrder(s: Game, actor: Side, d: March, declare: boolean | string = 
   if (rehearse) {
     const safe = Object.fromEntries(units.map(u => [u.id, 1]))
     const path = plan.map((leg, i) => field && i === plan.length - 1 ? { ...leg, mineRolls: safe } : leg)
-    apply(structuredClone(s), path, declare, true)
+    apply(copyGame(s), path, declare, true)
   }
   const legs = plan.slice(0, until)
   mineDice(s, units, legs)
@@ -318,7 +320,7 @@ function marchOrder(s: Game, actor: Side, d: March, declare: boolean | string = 
 
 // Unlike issuing an order, a legal-destination query cannot draw dice, spend
 // supply or set a progress marker. It examines at most the six adjoining cells.
-type FuelProbe = { canFuelMove(u: Unit, cp: number, previousCp?: number): boolean }
+type FuelProbe = { canFuelMove(u: Unit, cp: number, previousCp?: number): boolean, stock?: SupplyIndex }
 export function moveOptions(s: Game, actor: Side, unitId: string, probe?: FuelProbe): string[] {
   return options(s, actor, unitId, probe)
 }
@@ -341,25 +343,46 @@ export function movementProbe(s: Game, actor: Side) {
   }
 }
 
-// For a formation, each counter can individually see the same last can of
-// water or fuel. Preview the combined debits on a copy of just those ledgers.
-function provisioned(s: Game, units: Unit[], convoy: Unit[], cp: number, together: boolean) {
+// Only the logistics game uses this shared-stock trial. The complete
+// formation and its trucks can draw from personal stocks, cargo and dumps
+// at their current or split-route origins. No other ledgers can pay.
+function provisioned(s: Game, units: Unit[], convoy: Unit[], cp: number, together: boolean,
+  index: NonNullable<SupplyIndex>) {
   const r = s.registers
   const t: Game = {
-    ...s, units: { ...s.units }, depots: structuredClone(s.depots),
+    ...s, units: {}, depots: {},
     registers: {
       ...r,
-      supply: { ...r.supply, origins: { ...r.supply.origins }, fuelPaid: { ...r.supply.fuelPaid } },
-      rations: { ...r.rations, units: { ...r.rations.units } },
-      transport: { ...r.transport, trucks: { ...r.transport.trucks } },
+      supply: { ...r.supply, origins: {} },
+      rations: { ...r.rations, units: {} },
+      transport: { ...r.transport, trucks: {} },
     },
   }
-  for (const u of [...units, ...convoy]) {
+  const origins = new Set<string>()
+  const trucks = t.registers.transport.trucks
+  function copyTruck(key: string) {
+    const truck = r.transport.trucks[key]
+    trucks[key] = { ...truck, cargo: { ...truck.cargo }, remaining: { ...truck.remaining } }
+  }
+  const party = [...units, ...convoy]
+  for (const u of party) {
     const k = u.id
     t.units[k] = { ...u, stock: { ...u.stock } }
+    origins.add(u.hex)
+    const from = r.supply.origins[k]
+    if (from) {
+      origins.add(from)
+      t.registers.supply.origins[k] = from
+    }
     if (r.rations.units[k]) t.registers.rations.units[k] = { ...r.rations.units[k] }
-    if (r.transport.trucks[k]) t.registers.transport.trucks[k] = structuredClone(r.transport.trucks[k])
     if (u.commandBonus && !together) separate(t.units[k])
+  }
+  // Draw shared cargo in ledger order, even when the lead unit changes.
+  for (const key of index.trucks.get(units[0].hex) ?? []) if (t.units[key]) copyTruck(key)
+  for (const { id } of party) if (r.transport.trucks[id] && !trucks[id]) copyTruck(id)
+  for (const at of origins) for (const id of index.depots.get(at) ?? []) {
+    const d = s.depots[id]
+    t.depots[id] = { ...d, stock: { ...d.stock } }
   }
   for (const u of units) requireWater(t, t.units[u.id], 'move')
   for (const u of units) {
@@ -393,7 +416,7 @@ function options(s: Game, actor: Side, unitId: string, probe?: FuelProbe, board?
     units = group(s, actor, u.id)
     for (const v of units) {
       assertMayMove(s, v, { path: [null] })
-      if (!canWaterMove(s, v)) return []
+      if (!canWaterMove(s, v, probe?.stock)) return []
     }
   } catch (e) {
     if (e instanceof RuleError) return []
@@ -406,6 +429,7 @@ function options(s: Game, actor: Side, unitId: string, probe?: FuelProbe, board?
   const together = following && [...units, ...convoy].some(v => v.id === following)
   const fuel = new Map<string, Map<number, boolean>>()
   const combined = new Map<number, boolean>()
+  let stock = probe?.stock
   function fueled(v: Unit, cp: number, prior: number) {
     const need = fuelCost(s, v, cp, prior)
     if (!need || v.stock.fuel >= need) return true
@@ -425,7 +449,8 @@ function options(s: Game, actor: Side, unitId: string, probe?: FuelProbe, board?
       if (s.logistics && units.length + convoy.length > 1) {
         if (!combined.has(cp)) {
           try {
-            combined.set(cp, provisioned(s, units, convoy, cp, !!together))
+            stock ??= supplyIndex(s)
+            combined.set(cp, provisioned(s, units, convoy, cp, !!together, stock!))
           } catch (e) {
             if (!(e instanceof RuleError)) throw e
             combined.set(cp, false)
@@ -499,7 +524,7 @@ function exits(s: Game, party: Unit[], target: string) {
   }
   visit(start, [], 0, 0)
   routes.sort((a, b) => a.cp - b.cp || a.bp - b.bp)
-  return { routes, blockedByZoc }
+  return { routes, blockedByZoc, convoy }
 }
 
 function clearStand(s: Game, party: Unit[]) {
@@ -526,16 +551,23 @@ function forcedExits(s: Game) {
       const u = s.units[key]
       if (!s.registers.movement.hold[target]?.units.includes(key) || u.status !== 'active' || u.pinned) continue
       const party = group(s, actor, key)
-      const { routes, blockedByZoc } = exits(s, party, target)
+      const { routes, blockedByZoc, convoy } = exits(s, party, target)
       if (!routes.length && blockedByZoc) {
         issue(s, 'movement.withdraw', actor, { unit: u.id, target, blockedByZoc: true })
+        continue
+      }
+      // Every three-hex route draws water at the same origin, including
+      // first-line drivers. Check after adjudicating ZOC surrender. Passing
+      // these individual checks still requires a trial for competing draws.
+      if (s.logistics && (party.some(v => !canWaterMove(s, v)) || convoy.some(v => !canWaterMove(s, v)))) {
+        clearStand(s, party)
         continue
       }
       let moved = false
       for (const { path, cp } of routes) {
         if (!party.every(v => canFuelMove(s, v, cp))) continue
         // A failed attempt cannot consume water, rolls, stock or prisoners.
-        const trial = structuredClone(s)
+        const trial = copyGame(s)
         try {
           flee(trial, actor, target, party.map(v => trial.units[v.id]), path)
         } catch (e) {

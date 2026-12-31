@@ -1,17 +1,21 @@
 /** Agent-facing land combat. All arithmetic, board facts and rolls are private. */
+import { rosterValues } from '../rosters.ts'
+import { copyGame } from '../copy.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Side, type Unit } from '../model.ts'
 import { pair, roll } from '../random.ts'
 import { issue } from '../registry.ts'
 import { RuleError, check, count, hex, id, positive, unit } from '../rules.ts'
-import { armorProtection, armorTargets, barrageGuns, checkForce, components, type ArmorLoss } from '../rules/combat.ts'
+import {
+  armorProtection, armorTargets, barrageGuns, checkBarrage, checkForce, components, heavyAssault, reserveDefenders, type ArmorLoss,
+} from '../rules/combat.ts'
 import { retreatTogether } from '../rules/command.ts'
 import { fortLevel, generalEngineer } from '../rules/engineering.ts'
 import { canBombard, layforcePassage } from '../rules/fleet.ts'
 import { formation } from '../rules/forces.ts'
 import { knownUnit } from '../rules/recon.ts'
 import { cost, type Step } from '../rules/movement.ts'
-import { ammoCost, availableStock, canFuelMove } from '../rules/supply.ts'
+import { ammoCost, availableStock, canFuelMove, supplyIndex, type SupplyIndex } from '../rules/supply.ts'
 import { attachedTrucks, firstLine, truckLoss } from '../rules/transport.ts'
 import { counterBlocks, counterProfile } from '../setup/oa.ts'
 import { lose } from '../units.ts'
@@ -75,7 +79,7 @@ const present = (s: Game, at: string, side: Side) => occupied(s, at, side)
 /** Refresh OA ratings after battle or a change of motorisation. Positions
  * return to forward at the next segment, independently of these ratings. */
 function refresh(s: Game, position = false) {
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (!live(s, u)) continue
     const p = counterProfile(s, u)
     if (!p) continue
@@ -118,10 +122,10 @@ type Target = { unit: string, group?: 'armor' | 'gun' } | { dummy: string }
 function targetKey(t: Target) {
   return 'unit' in t ? JSON.stringify([t.unit, t.group ?? '']) : '#' + t.dummy
 }
-function targets(s: Game, actor: Side, at: string) {
+function targets(s: Game, actor: Side, at: string, board?: ReturnType<typeof boardIndex>) {
   const enemy = other(actor)
   const lists: Record<Kind, Target[]> = { infantry: [], gun: [], armor: [] }
-  const troops = occupied(s, at, enemy).filter(u => (live(s, u) && book(s).profiles[u.id]) ||
+  const troops = (board ? board.occupied(at, enemy) : occupied(s, at, enemy)).filter(u => (live(s, u) && book(s).profiles[u.id]) ||
     (u.kind === 'recovery' && u.toe)).sort((a, b) => a.id < b.id ? -1 : Number(a.id > b.id))
   for (const u of troops) {
     if (u.kind === 'recovery') {
@@ -154,9 +158,10 @@ function targets(s: Game, actor: Side, at: string) {
 // Rejection sampling avoids bias for classes of arbitrary size.
 function numberTargets(s: Game) {
   const order = policy(s).order = {} as Record<string, number>
-  for (const side of sides) for (const { hex, kind, count } of barrageTargets(s, side)) {
-    if (count < 2) continue
-    const keys = targets(s, side, hex)[kind].map(targetKey)
+  const board = boardIndex(s)
+  for (const side of sides) for (const { entries } of barrageGroups(s, side, board)) {
+    if (entries.length < 2) continue
+    const keys = entries.map(targetKey)
     for (let i = keys.length; i > 1; i--) {
       let range = 1
       while (range < i) range *= 6
@@ -174,8 +179,14 @@ function numberTargets(s: Game) {
 
 export function barrageTargets(s: Game, actor: Side): { hex: string, kind: Kind, count: number }[] {
   if (s.phase !== 'barragePlan') return []
+  return barrageGroups(s, actor, boardIndex(s)).map(({ hex, kind, entries }) => ({ hex, kind, count: entries.length }))
+}
+
+// Use one index for every potential gun and naval target. The public list
+// contains counts only, in the same hex and class order as the private rolls.
+function barrageGroups(s: Game, actor: Side, board: ReturnType<typeof boardIndex>) {
   const reachable = new Set<string>()
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.side !== actor || !live(s, u) || !book(s).profiles[u.id]?.barrage || u.reserve || u.airPinned || u.pinned) continue
     for (const at of neighbors(u.hex)) if (isLand(at)) reachable.add(at)
   }
@@ -185,12 +196,12 @@ export function barrageTargets(s: Game, actor: Side): { hex: string, kind: Kind,
     for (const at of [from, ...neighbors(from)]) if (isLand(at) && canBombard(s, key, at)) reachable.add(at)
   }
   return [...reachable].sort().flatMap(at => {
-    const list = targets(s, actor, at)
-    return kinds.filter(k => list[k].length).map(kind => ({ hex: at, kind, count: list[kind].length }))
+    const list = targets(s, actor, at, board)
+    return kinds.filter(k => list[k].length).map(kind => ({ hex: at, kind, entries: list[kind] }))
   })
 }
 
-function plot(s: Game, actor: Side, d: z.output<typeof fire>) {
+function barrageOrder(s: Game, actor: Side, d: z.output<typeof fire>) {
   const at = d.target.hex
   check(isLand(at), '§12.31 Invalid land target')
   for (const g of d.guns) {
@@ -218,10 +229,12 @@ function plot(s: Game, actor: Side, d: z.output<typeof fire>) {
     check(depot, '§12.54 No enemy supply target')
     target = { ...t, depot: depot.id }
   } else target = t
-  issue(s, 'combat.barragePlan', actor, {
-    id: 'fire-' + (book(s).barrages.length + 1), guns: d.guns, ships, target,
-  })
+  return { id: 'fire-' + (book(s).barrages.length + 1), guns: d.guns, ships, target }
 }
+
+const barrage = play('combat.barragePlan', 'barragePlan', 'both', '12.1–3, 30.2', fire,
+  (s, actor, d) => issue(s, 'combat.barragePlan', actor, barrageOrder(s, actor, d)), undefined,
+  (s, actor, d) => checkBarrage(s, actor, barrageOrder(s, actor, d)))
 
 function resolveBarrage(s: Game) {
   for (const p of book(s).barrages) {
@@ -282,10 +295,10 @@ export const retreat = play('combat.retreat', 'retreat', 'opponent', '13', z.str
   resolveWear(s)
 })
 
-function assign(s: Game, actor: Side, entries: Choice[], dryRun = false) {
+function assignmentFor(s: Game, actor: Side) {
   const board = boardIndex(s)
   const hostile = (at: string) => board.occupied(at, other(actor)).some(u => live(s, u) && book(s).profiles[u.id])
-  const assignments = entries.map(f => {
+  return (f: Choice) => {
     const u = unit(s, f.unit, actor)
     check(live(s, u) && book(s).profiles[u.id], '§11 No available combat unit')
     if (actor !== s.phasing) {
@@ -296,7 +309,11 @@ function assign(s: Game, actor: Side, entries: Choice[], dryRun = false) {
     check(hostile(f.target), '§11 No combat target in this hex')
     const { upEscarpment, saltMarsh, noAntiFire } = approach(s, u.hex, f.target)
     return { ...f, upEscarpment, saltMarsh, noAntiFire }
-  })
+  }
+}
+
+function assign(s: Game, actor: Side, entries: Choice[], dryRun = false) {
+  const assignments = entries.map(assignmentFor(s, actor))
   if (dryRun) checkForce(s, actor, { assignments })
   else issue(s, 'combat.force', actor, { assignments })
 }
@@ -328,7 +345,7 @@ function select(s: Game, actor: Side, d: z.output<typeof plan>) {
 // legal approach. Validate the exact same orders as an agent on a copy.
 // A failed trial spends nothing and never advances the match's dice stream.
 function attempt(s: Game, run: (draft: Game) => void) {
-  const draft = structuredClone(s)
+  const draft = copyGame(s)
   try { run(draft) } catch (error) {
     if (error instanceof RuleError) return false
     throw error
@@ -346,7 +363,7 @@ function alreadyAssigned(list: Choice[], u: Unit) {
   return list.reduce((n, f) => n + (f.unit === u.id ? f.anti + f.close : 0), 0)
 }
 
-function defaultChoice(s: Game, u: Unit, target: string, prior: Choice[]): Choice | undefined {
+function defaultChoice(s: Game, u: Unit, target: string, prior: Choice[], stock: SupplyIndex): Choice | undefined {
   if (!live(s, u) || u.pinned || u.cohesion <= -26 || book(s).retreated.includes(u.id) ||
       book(s).positions[u.id] === 'back' || prior.some(f => f.unit === u.id && f.target === target)) return
   const p = book(s).profiles[u.id], attack = u.side === s.phasing
@@ -355,8 +372,8 @@ function defaultChoice(s: Game, u: Unit, target: string, prior: Choice[]): Choic
   const uncommitted = u.toe - alreadyAssigned(prior, u)
   let n = uncommitted
   if (s.logistics) {
-    const price = ammoCost(s, u, close ? 'assault' : 'antiArmor', 1, p.heavyInfantry || p.protection > 0 && !p.halftrack)
-    if (price) n = Math.min(n, Math.floor(availableStock(s, u, 'ammo') / price))
+    const price = ammoCost(s, u, close ? 'assault' : 'antiArmor', 1, heavyAssault(p))
+    if (price) n = Math.min(n, Math.floor(availableStock(s, u, 'ammo', undefined, stock) / price))
   }
   const guns = p.augmented && !u.airPinned ? s.registers.forces.guns[u.id]?.quantity ?? 0 : 0
   if (n <= 0 && !guns) return
@@ -370,7 +387,7 @@ function fits(s: Game, actor: Side, entries: Choice[]) {
   }
 }
 
-function tryCommit(s: Game, actor: Side, current: Choice[], extra: Choice) {
+function alternatives(extra: Choice) {
   // Try an intact unit before an ammunition-limited contribution. Never
   // shrink an agent's explicit allocation to make an automatic one fit.
   const versions = [extra]
@@ -380,7 +397,11 @@ function tryCommit(s: Game, actor: Side, current: Choice[], extra: Choice) {
     if (half > 1) versions.push({ ...extra, close: half, guns: 0 })
     versions.push({ ...extra, close: 1, guns: 0 })
   } else if (extra.anti > 1) versions.push({ ...extra, anti: 1, guns: 0 })
-  for (const f of versions) {
+  return versions
+}
+
+function tryCommit(s: Game, actor: Side, current: Choice[], extra: Choice) {
+  for (const f of alternatives(extra)) {
     if (!fits(s, actor, [...current, f])) continue
     current.push(f)
     return true
@@ -391,7 +412,9 @@ function tryCommit(s: Game, actor: Side, current: Choice[], extra: Choice) {
 function assignCompulsory(s: Game) {
   const actor = s.phasing!, enemy = other(actor)
   const list = choices(s, actor), prior = list.length
-  for (const [at, h] of Object.entries(s.registers.movement.hold)) {
+  const holds = Object.entries(s.registers.movement.hold)
+  const stock = prior || holds.length ? supplyIndex(s) : undefined
+  for (const [at, h] of holds) {
     if (!isLand(at) || !present(s, at, enemy).length) continue
     const needed = h.units.filter(k => s.units[k]?.status === 'active' && !s.units[k].pinned)
     if (!needed.length) continue
@@ -399,12 +422,12 @@ function assignCompulsory(s: Game) {
     // A fast approach that prevented a reaction binds that counter.
     for (const key of promised) {
       if (list.some(f => f.target === at && f.unit === key && f.close)) continue
-      const f = defaultChoice(s, s.units[key], at, list)
+      const f = defaultChoice(s, s.units[key], at, list, stock)
       if (f) tryCommit(s, actor, list, f)
     }
     if (list.some(f => f.target === at && f.close)) continue
     const candidates = neighbors(at).flatMap(h => present(s, h, actor))
-      .map(u => defaultChoice(s, u, at, list)).filter(f => !!f)
+      .map(u => defaultChoice(s, u, at, list, stock)).filter(f => !!f)
     const power = (f: Choice) => f.close * book(s).profiles[f.unit].attack
     candidates.sort((a, b) => Number(needed.includes(b.unit)) - Number(needed.includes(a.unit)) || power(b) - power(a))
     for (const f of candidates) if (tryCommit(s, actor, list, f)) break
@@ -417,27 +440,27 @@ function assignCompulsory(s: Game) {
   for (const at of unique(list.map(f => f.target))) {
     for (const u of present(s, at, enemy)) {
       if (submitted && !book(s).profiles[u.id].halftrack) continue
-      const f = defaultChoice(s, u, at, defense)
+      const f = defaultChoice(s, u, at, defense, stock)
       if (f && (f.close || f.anti || f.guns)) defending.push(f)
     }
   }
   if (!defending.length) return
   if (fits(s, enemy, [...defense, ...defending])) return assign(s, enemy, [...defense, ...defending])
-  // Supply the strongest defenders first. A group that fits can be committed
-  // together. Bisect failed groups, validating only individual shortfalls.
+  // Supply the strongest defenders first. Preserve the exact prefix of
+  // successful choices while trying smaller contributions on shortfalls.
   defending.sort((a, b) => book(s).profiles[b.unit].defense - book(s).profiles[a.unit].defense)
-  const allocate = (entries: Choice[]) => {
-    if (entries.length === 1) {
-      tryCommit(s, enemy, defense, entries[0])
-    } else if (fits(s, enemy, [...defense, ...entries])) {
-      defense.push(...entries)
-    } else {
-      const mid = Math.floor(entries.length / 2)
-      allocate(entries.slice(0, mid))
-      allocate(entries.slice(mid))
+  const prepare = assignmentFor(s, enemy)
+  const reserve = reserveDefenders(s, enemy, defense.map(prepare), defending)
+  for (const extra of defending) {
+    for (const f of alternatives(extra)) {
+      try { reserve(prepare(f)) } catch (error) {
+        if (error instanceof RuleError) continue
+        throw error
+      }
+      defense.push(f)
+      break
     }
   }
-  allocate(defending)
   assign(s, enemy, defense)
 }
 
@@ -596,7 +619,7 @@ export const combat: PlayPack = {
         check(live(s, u), '§12 Invalid gun position')
         issue(s, 'combat.position', actor, d)
       }),
-    play('combat.barragePlan', 'barragePlan', 'both', '12.1–3, 30.2', fire, plot),
+    barrage,
     retreat,
     play('combat.force', 'forcePlan', 'both', '14.1–2, 15.1–2', plan, select),
     play('combat.armorLoss', 'antiArmor', 'both', '14.4', armorChoice,

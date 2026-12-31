@@ -2,6 +2,8 @@
  * The agent boundary, §§3.6, 4.25. Build from explicit grants. Never send the
  * Game, the random stream, or an unfiltered world or register to a commander.
  */
+import { rosterValues } from './rosters.ts'
+import { copyView } from './copy.ts'
 import { other, type Game, type Side, type Unit } from './model.ts'
 import { check } from './rules.ts'
 import { capacity } from './rules/air.ts'
@@ -22,10 +24,16 @@ import { shippingView } from './play/shipping.ts'
 import { boardIndex } from './world/board.ts'
 import { cells } from './world/map.ts'
 
-const select = <T>(record: Record<string, T>, include: (id: string, row: T) => boolean): Record<string, T> =>
-  Object.fromEntries(Object.entries(record).filter(([id, row]) => include(id, row)))
-const project = <T, U>(record: Record<string, T>, show: (row: T, id: string) => U): Record<string, U> =>
-  Object.fromEntries(Object.entries(record).map(([id, row]) => [id, show(row, id)]))
+function select<T>(record: Record<string, T>, include: (id: string, row: T) => boolean) {
+  const result: Record<string, T> = Object.create(null)
+  for (const id of Object.keys(record)) if (include(id, record[id])) result[id] = record[id]
+  return result
+}
+function project<T, U>(record: Record<string, T>, show: (row: T, id: string) => U) {
+  const result: Record<string, U> = Object.create(null)
+  for (const id of Object.keys(record)) result[id] = show(record[id], id)
+  return result
+}
 const unique = (values: string[]) => [...new Set(values)].sort()
 const atSea = (s: Game) => new Set(Object.values(s.registers.fleet.ships).map(v => v.passenger).filter(Boolean))
 const onMap = (at: string) => cells.has(at)
@@ -41,7 +49,7 @@ function opposingMap(s: Game, actor: Side) {
   const convoys: string[] = []
   const guards: string[] = []
   const abandoned: string[] = []
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     const { id, hex, kind, side, stacking } = u
     if (side === actor || !onMap(hex) || isReplacement(s, u)) continue
     if (transport.abandoned[id]) {
@@ -105,7 +113,7 @@ function movementView(s: Game, actor: Side, owns: (id: string) => boolean) {
   if (active && s.phase === 'movement') {
     const index = boardIndex(s)
     const embarked = atSea(s)
-    for (const u of Object.values(s.units)) {
+    for (const u of rosterValues(s.units)) {
       if (u.side !== actor || u.status !== 'active' || u.kind === 'raider' || !onMap(u.hex) || u.hex in contact) continue
       if (m.transit[u.id] || embarked.has(u.id) || s.registers.recon.escort?.sas === u.id) continue
       contact[u.hex] = index.zocs(u.hex, other(actor)).map(z => z.hex)
@@ -278,10 +286,10 @@ function visibleFlights(s: Game, actor: Side) {
   type Contact = { target: string, night: boolean, classes: string[], raids: string[] }
   const contacts = new Map<string, Contact>()
   if (!s.air || !['airDeployment', 'airCombat', 'suppression', 'flak', 'airMission', 'airReturn'].includes(s.phase)) return []
-  const defended = new Set(Object.values(s.units).filter(u => u.side === actor && u.status === 'active' &&
+  const defended = new Set(rosterValues(s.units).filter(u => u.side === actor && u.status === 'active' &&
     (u.kind === 'sgsu' || counterBlocks(s, u).some(b => b.antiAir > 0 && b.points > 0))).map(u => u.hex))
   const patrols = new Set<string>()
-  const planes = Object.values(air.planes)
+  const planes = rosterValues(air.planes)
   for (const p of planes) {
     const f = p.flight
     if (p.side === actor && f?.status === 'flying' && f.theater === 'support' && cap(p)) {
@@ -318,7 +326,7 @@ function visibleFlights(s: Game, actor: Side) {
 function airCombatView(s: Game, actor: Side, owns: (id: string) => boolean) {
   const { air, aircombat } = s.registers
   const orders = s.world?.aircombat
-  const flights = new Set(Object.values(air.planes).filter(p => p.side === actor).map(p => p.flight?.id))
+  const flights = new Set(rosterValues(air.planes).filter(p => p.side === actor).map(p => p.flight?.id))
   const ownFlight = (id: string) => flights.has(id)
   return {
     patrol: select(orders?.patrol ?? {}, ownFlight), intercept: select(orders?.intercept ?? {}, ownFlight),
@@ -360,13 +368,59 @@ function airView(s: Game, actor: Side, owns: (id: string) => boolean) {
   }
 }
 
-/** Public clock and board, plus one side's ledgers. The JSON round-trip both
- * detaches the response from the engine and matches the view sent over stdin. */
-export function observe(s: Game, actor: Side) {
+function registerGrants(s: Game, actor: Side, owns: (id: string) => boolean) {
+  const { command } = s.registers
+  return {
+    oa: () => project(select(s.registers.oa ?? {}, owns), (entry, id) => ({
+      code: entry.code, holdings: counterBlocks(s, s.units[id]),
+    })),
+    forces: () => forcesView(s, actor, owns),
+    movement: () => movementView(s, actor, owns),
+    combat: () => combatView(s, actor, owns),
+    engineering: () => worksView(s, actor, owns),
+    supply: () => supplyView(s, actor, owns),
+    rations: () => rationsView(s, actor, owns),
+    transport: () => transportView(s, actor, owns),
+    breakdown: () => breakdownView(s, actor, owns),
+    prisoners: () => prisonerView(s, actor, owns),
+    fleet: () => fleetView(s, actor, owns),
+    command: () => actor === 'axis' ? command : {
+      hex: s.rommel === 'present' && command.hex && onMap(command.hex) ? command.hex : null,
+    },
+    air: () => airView(s, actor, owns),
+    aircombat: () => airCombatView(s, actor, owns),
+    recon: () => reconView(s, actor),
+    shipping: () => shippingView(s, actor),
+  }
+}
+
+type Grants = ReturnType<typeof registerGrants>
+export type ViewRegister = keyof Grants
+type Ledgers = { [P in ViewRegister]: ReturnType<Grants[P]> }
+// A literal tuple guarantees its named ledgers. A dynamic list (even a
+// one-element tuple containing a union) may omit any individual ledger.
+type NamesKey<List, Key> = List extends readonly [infer Head, ...infer Tail]
+  ? [Head] extends [Key] ? true : NamesKey<Tail, Key> : false
+type Selection<List extends readonly ViewRegister[] | undefined> = List extends readonly ViewRegister[]
+  ? Partial<Pick<Ledgers, List[number]>> & {
+      [P in List[number] as NamesKey<List, P> extends true ? P : never]: Ledgers[P]
+    }
+  : Ledgers
+
+/** Public clock and board, plus one side's ledgers. Return detached
+ * data with the same value semantics as the view sent over stdin. */
+export function observe<const List extends readonly ViewRegister[] | undefined = undefined>(
+  s: Game, actor: Side, include?: List,
+) {
   check(actor === 'axis' || actor === 'cw', 'A player view requires a side')
   check(s.world, 'A player view requires a deployed game')
-  const { command } = s.registers
   const owns = (id: string) => s.units[id]?.side === actor
+  const grants = registerGrants(s, actor, owns)
+  // Enumerate only the existing grants, in protocol order. Caller-supplied
+  // names cannot select a private register or arbitrary game property.
+  const names = Object.keys(grants) as ViewRegister[]
+  const registers = Object.fromEntries(names.filter(k => !include || include.includes(k))
+    .map(k => [k, grants[k]()])) as Selection<List>
   const view = {
     actor, scenario: s.scenario, mode: s.mode, air: s.air, logistics: s.logistics,
     turn: s.turn, stage: s.stage, phase: s.phase, initiative: s.initiative, first: s.first,
@@ -379,24 +433,21 @@ export function observe(s: Game, actor: Side) {
     } : {}),
     units: select(s.units, owns), depots: select(s.depots, (_, d) => d.side === actor),
     enemy: opposingMap(s, actor),
-    registers: {
-      oa: project(select(s.registers.oa ?? {}, owns), (entry, id) => ({
-        code: entry.code, holdings: counterBlocks(s, s.units[id]),
-      })),
-      forces: forcesView(s, actor, owns), movement: movementView(s, actor, owns),
-      combat: combatView(s, actor, owns), engineering: worksView(s, actor, owns),
-      supply: supplyView(s, actor, owns), rations: rationsView(s, actor, owns),
-      transport: transportView(s, actor, owns), breakdown: breakdownView(s, actor, owns),
-      prisoners: prisonerView(s, actor, owns), fleet: fleetView(s, actor, owns),
-      command: actor === 'axis' ? command : {
-        hex: s.rommel === 'present' && command.hex && onMap(command.hex) ? command.hex : null,
-      },
-      air: airView(s, actor, owns),
-      aircombat: airCombatView(s, actor, owns),
-      recon: reconView(s, actor), shipping: shippingView(s, actor),
-    },
+    registers,
   }
-  return JSON.parse(JSON.stringify(view)) as typeof view
+  return copyView(view)
 }
 
-export type Observation = ReturnType<typeof observe>
+export type Observation = ReturnType<typeof observe<undefined>>
+
+/** Read the caller's selection before taking a committed position. Keep
+ * the no-argument overload last for existing ReturnType<Port['view']> users. */
+export function playerView(current: () => Game, actor: Side) {
+  function view<const List extends readonly ViewRegister[] | undefined>(include: List): ReturnType<typeof observe<List>>
+  function view(): Observation
+  function view(include?: readonly ViewRegister[]) {
+    const names = include && [...include]
+    return observe(current(), actor, names)
+  }
+  return view
+}

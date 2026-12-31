@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { other, type Game, type Side, type Unit } from '../model.ts'
 import { RuleError, weatherAt } from '../rules.ts'
 import { checkStack, routePrice } from '../rules/movement.ts'
@@ -209,7 +210,7 @@ export function pathfinder(s: Game, side: Side, options: RouteOptions = {}) {
     // Every patrol destination has its own ZOC exception. Only occupied
     // endpoints within five hexes merit a search.
     const goals = new Set<string>()
-    for (const u of Object.values(s.units)) {
+    for (const u of rosterValues(s.units)) {
       if (u.side === enemy && u.status === 'active' && distance(from, u.hex) <= 5) goals.add(u.hex)
     }
     const result = new Map<string, number>()
@@ -242,6 +243,14 @@ export function distances(s: Game, side: Side, from: string, budget: number,
  * the marsh is no obstacle to this proximity test. */
 export function traversable(s: Game, u: Unit, maxHexes: number) {
   return search([u.hex], maxHexes, mainland, (a, b) => passable(s, [u], a, b) ? 1 : Infinity).costs
+}
+
+/** Same §53.31 test for one destination. Any path within the allowance
+ * must fit the unobstructed distances to and from each intermediate hex. */
+export function canTraverse(s: Game, u: Unit, to: string, maxHexes: number) {
+  const allowed = (at: string) => mainland(at) && distance(u.hex, at) + distance(at, to) <= maxHexes
+  const moving = [u]
+  return !!search([u.hex], maxHexes, allowed, (a, b) => passable(s, moving, a, b) ? 1 : Infinity, new Set([to])).hit
 }
 
 /** All simple retreat routes up to the CRT distance. The combat resolver

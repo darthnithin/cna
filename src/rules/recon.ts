@@ -1,3 +1,4 @@
+import { editUnits, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, supplies, type Game, type Side, type Unit } from '../model.ts'
 import { index as stageNo, isCampaign } from '../calendar.ts'
@@ -53,7 +54,7 @@ function initial(): { recon: Recon } {
   } }
 }
 
-const at = (s: Game, side: Side, h: string) => Object.values(s.units).filter(u =>
+const at = (s: Game, side: Side, h: string) => rosterValues(s.units).filter(u =>
   u.status === 'active' && u.hex === h && u.side === side &&
   u.kind !== 'raider' && u.id !== s.registers.recon.escort?.sas)
 const fighter = (u: Unit) => u.toe > 0 && ['armor', 'gun', 'infantry', 'recce'].includes(u.kind)
@@ -383,7 +384,7 @@ const formationOrders = [
       addCounter(s, key, location, { returning: true })
       return
     }
-    s.units[key] = makeUnit(actor, { id: key, kind: 'raider', hex: location, toe: 1, cpa: 50, stacking: 0 })
+    editUnits(s)[key] = makeUnit(actor, { id: key, kind: 'raider', hex: location, toe: 1, cpa: 50, stacking: 0 })
     s.registers.recon.raiders[key] = {
       hidden: false, water: s.phase === 'setup', supplied: s.phase === 'setup',
       raids: [], reaction: false, replaceAt: 0,

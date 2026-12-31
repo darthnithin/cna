@@ -8,7 +8,7 @@ import { isCampaign, monthSlots, partialMonth } from './calendar.ts'
 import { completionRole, createGame, dispatchControl } from './engine.ts'
 import { optionsSchema, type Control } from './events.ts'
 import { other, sides, type Game, type Side } from './model.ts'
-import { commands, enterPlay, permitted, plays, resolvePlay } from './play/registry.ts'
+import { commands, enterPlay, hasPlay, permitted, resolvePlay } from './play/registry.ts'
 import { closeAssault, fallbackWindow, resolveFallback } from './play/combat.ts'
 import { needsReaction } from './play/movement.ts'
 import { intakeWindow, passIntake } from './play/prisoners.ts'
@@ -198,45 +198,59 @@ function forced(s: Game): Control | null {
   }
   if (needsReaction(s)) return { type: 'react', actor: s.phasing! }
   const actor = nextPlayer(s)
-  if (actor && plays(s, actor).length) return null
+  if (actor && hasPlay(s, actor)) return null
   return { type: 'done', actor: actor ?? 'referee', phase: s.phase }
+}
+
+/** Authorization, wire syntax and control choices are read-only. Resolve
+ * these before the rollback boundary, including for a direct submission.
+ * A preview may also rule out a command with a cheaper local trial. */
+export function prepareAction(s: Game, a: ParsedAction, preview = true): () => void {
+  check(s.phase !== 'finished', 'The game is over')
+  const actor = nextPlayer(s)
+  check(a.actor === actor, 'Waiting for ' + actor + ' at ' + s.phase)
+  const play = commands.get(a.name)
+  let run: () => void
+  if (play) {
+    check(permitted(s, a.actor, play), a.name + ' unavailable to ' + a.actor + ' at ' + s.phase + ' (§' + play.rule + ')')
+    const command = play.prepare(s, a.actor, a.data, preview)
+    run = () => {
+      command()
+      occupy(s)
+      if (s.phase === 'setup' && s.scenario !== 'brevity') assertOpeningFacilities(s)
+    }
+  } else if (fallbackWindow(s)) {
+    check(a.name === 'pass' && !Object.keys(a.data).length, 'Only a retreat order or pass is available')
+    run = () => { resolveFallback(s); occupy(s) }
+  } else if (intakeWindow(s)) {
+    check(a.name === 'pass' && !Object.keys(a.data).length, 'Only prisoner disposition or pass is available')
+    run = () => { passIntake(s, a.actor); occupy(s) }
+  } else if (s.phase === 'trucks' && interceptWindow(s) && a.name === 'pass') {
+    check(!Object.keys(a.data).length, 'Intercept pass takes no parameters')
+    run = () => passIntercept(s)
+  } else if (s.phase === 'assault' && s.registers.combat.assaultTargets.length) {
+    // Passing on target priority can never waive the other side's retreat.
+    check(a.name === 'pass' && !Object.keys(a.data).length, 'Choose an assault or pass')
+    run = () => { closeAssault(s, s.registers.combat.assaultTargets[0]); occupy(s) }
+  } else {
+    const choice = control(s, a)
+    run = () => {
+      if (s.scenario === 'brevity' && (s.phase === 'setup' || s.phase === 'arrivals')) {
+        finishBrevityPlacement(s, a.actor)
+        occupy(s)
+      }
+      execute(s, choice)
+    }
+  }
+  return () => { run(); automatic(s) }
 }
 
 /** Mutates a private draft. A rejection discards the entire draft, including dice. */
 export function runAction(s: Game, a: ParsedAction) {
-  check(s.phase !== 'finished', 'The game is over')
-  check(a.actor === nextPlayer(s), 'Waiting for ' + nextPlayer(s) + ' at ' + s.phase)
-  const play = commands.get(a.name)
-  if (play) {
-    check(permitted(s, a.actor, play), a.name + ' unavailable to ' + a.actor + ' at ' + s.phase + ' (§' + play.rule + ')')
-    play.run(s, a.actor, a.data)
-    occupy(s)
-    if (s.phase === 'setup' && s.scenario !== 'brevity') assertOpeningFacilities(s)
-  } else if (fallbackWindow(s)) {
-    check(a.name === 'pass' && !Object.keys(a.data).length, 'Only a retreat order or pass is available')
-    resolveFallback(s)
-    occupy(s)
-  } else if (intakeWindow(s)) {
-    check(a.name === 'pass' && !Object.keys(a.data).length, 'Only prisoner disposition or pass is available')
-    passIntake(s, a.actor)
-    occupy(s)
-  } else if (s.phase === 'trucks' && interceptWindow(s) && a.name === 'pass') {
-    check(!Object.keys(a.data).length, 'Intercept pass takes no parameters')
-    passIntercept(s)
-  } else if (s.phase === 'assault' && s.registers.combat.assaultTargets.length) {
-    // Passing on target priority can never waive the other side's retreat.
-    check(a.name === 'pass' && !Object.keys(a.data).length, 'Choose an assault or pass')
-    closeAssault(s, s.registers.combat.assaultTargets[0])
-    occupy(s)
-  } else {
-    const e = control(s, a)
-    if (s.scenario === 'brevity' && (s.phase === 'setup' || s.phase === 'arrivals')) {
-      finishBrevityPlacement(s, a.actor)
-      occupy(s)
-    }
-    execute(s, e)
-  }
+  prepareAction(s, a, false)()
+}
 
+function automatic(s: Game) {
   // Any roll, mandatory cleanup, arrival or assessment that needs no decision
   // belongs to this transition. No replay record can supply a random outcome.
   for (let n = 0; ; n++) {

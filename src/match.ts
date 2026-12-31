@@ -1,11 +1,14 @@
+import { indexRosters } from './rosters.ts'
+import { copyGame } from './copy.ts'
 import { createHash } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import {
-  actionSchema, choices, configSchema, interrupt, nextPlayer, runAction, startGame,
+  actionSchema, choices, configSchema, interrupt, nextPlayer, prepareAction, runAction, startGame,
   type Action, type Config, type ParsedAction, type ResolvedConfig,
 } from './gameplay.ts'
 import { phases, type Game, type Side } from './model.ts'
-import { observe } from './observation.ts'
+import { playerView } from './observation.ts'
 import { movementProbe } from './play/movement.ts'
 import { commands, plays } from './play/registry.ts'
 import { diceSince } from './random.ts'
@@ -24,6 +27,12 @@ const logSchema = z.strictObject({
 export type GameLog = z.output<typeof logSchema>
 export type LogEntry = GameLog['actions'][number]
 export type Decision = Omit<Action, 'actor'>
+// Insertion order can affect a rule iterating a record, while JSON alone
+// cannot distinguish -0 from 0 in a detached in-process snapshot.
+function sameOrder(a: ParsedAction, b: ParsedAction) {
+  return a.actor === b.actor && a.name === b.name &&
+    isDeepStrictEqual(a.data, b.data) && JSON.stringify(a.data) === JSON.stringify(b.data)
+}
 function checkDice(actual: number[], expected: number[]) {
   check(actual.length === expected.length && actual.every((d, i) => d === expected[i]), 'Recorded dice differ from generated rolls')
 }
@@ -68,37 +77,74 @@ export class Match {
   readonly #options: ResolvedConfig
   readonly #setupDice: number[]
   readonly #history: LogEntry[] = []
-  #state: Game
-  // Bound rollback work to the last 31 receipts. A validated order already
-  // owns a detached board and leaves the former one as a free checkpoint.
+  // A committed position is represented by the board, or by its private
+  // checkpoint plus at most 127 receipts while a validated order is pending.
+  #state?: Game
   #checkpoint?: { revision: number, state: Game }
-  #prepared?: { json: string, state: Game }
+  // Amortize whole-board copies during sustained play. After any restore
+  // (including a read of the committed position during a preview), return
+  // to short intervals for callers exploring several alternatives.
+  #interval = 32
+  #prepared?: { action: ParsedAction, state: Game, before: ReturnType<typeof stamp>, draws: number }
 
   constructor(config: Config = {}) {
     this.#options = configSchema.parse(config)
     this.#state = startGame(this.#options)
     this.#setupDice = diceSince(this.#state, 0)
   }
-  get actor() { return nextPlayer(this.#state) }
-  get phase() { return this.#state.phase }
+  #restore() {
+    const { revision, state } = this.#checkpoint!
+    this.#checkpoint = undefined
+    this.#interval = 8
+    for (let i = revision; i < this.length; i++) {
+      const { actor, name, data } = this.#history[i]
+      indexRosters(state)
+      runAction(state, { actor, name, data })
+    }
+    return state
+  }
+  // Every reader gets the last committed position, even between validate
+  // and submit. A read can materialize it without discarding the candidate.
+  get #current(): Game {
+    const s = this.#state ??= this.#restore()
+    indexRosters(s)
+    return s
+  }
+  get actor() { return this.#prepared?.action.actor ?? nextPlayer(this.#current) }
+  get phase() { return this.#prepared?.before.phase ?? this.#current.phase }
   get length() { return this.#history.length }
-  get result() { return structuredClone(this.#state.result) }
-  get hash() { return stateHash(this.#state) }
+  get result() { return structuredClone(this.#current.result) }
+  get hash() { return stateHash(this.#current) }
   /** Detached current referee-free game state. Never used as a replay input. */
-  snapshot(): Game { return structuredClone(this.#state) }
+  snapshot(): Game { return structuredClone(this.#current) }
   log(): GameLog {
     return { version: 2, options: { ...this.#options }, setupDice: [...this.#setupDice],
       actions: structuredClone(this.#history), stateHash: this.hash }
   }
 
+  // No caller can observe a synchronous transition before success. On
+  // failure discard the entire draft, including any debits and die rolls.
+  #apply(run: () => void) {
+    const s = this.#current
+    if (!this.#checkpoint || this.length - this.#checkpoint.revision >= this.#interval) {
+      if (this.#checkpoint) this.#interval = Math.min(128, 2 * this.#interval)
+      this.#checkpoint = { revision: this.length, state: copyGame(s) }
+    }
+    try { run() } catch (error) {
+      this.#state = this.#restore()
+      throw error
+    }
+  }
   validate(action: unknown): { ok: true } | { ok: false, error: string } {
     try {
       const a = actionSchema.parse(action)
-      const json = JSON.stringify(a)
-      if (this.#prepared?.json !== json) {
-        const state = structuredClone(this.#state)
-        runAction(state, a)
-        this.#prepared = { json, state }
+      if (!this.#prepared || !sameOrder(this.#prepared.action, a)) {
+        const state = this.#current
+        const before = stamp(state), draws = state.world!.draws
+        this.#apply(prepareAction(state, a))
+        // Keep the result private until exactly this order is submitted.
+        this.#prepared = { action: a, state, before, draws }
+        this.#state = undefined
       }
       return { ok: true }
     } catch (e) {
@@ -106,37 +152,21 @@ export class Match {
       return { ok: false, error: describeError(e) }
     }
   }
-  #commit(a: ParsedAction) {
-    const prepared = this.#prepared
-    this.#prepared = undefined
-    if (prepared && prepared.json === JSON.stringify(a)) {
-      this.#checkpoint = { revision: this.length, state: this.#state }
-      this.#state = prepared.state
-      return
-    }
-    if (!this.#checkpoint || this.length - this.#checkpoint.revision >= 32)
-      this.#checkpoint = { revision: this.length, state: structuredClone(this.#state) }
-    // This transition is synchronous. Nothing observes the private board
-    // until success, even if rejection follows a move, debit or roll.
-    try {
-      runAction(this.#state, a)
-    } catch (error) {
-      const { revision, state } = this.#checkpoint
-      this.#checkpoint = undefined
-      for (let i = revision; i < this.length; i++) {
-        const { actor, name, data } = this.#history[i]
-        runAction(state, { actor, name, data })
-      }
-      this.#state = state
-      throw error
-    }
-  }
   submit(action: Action) {
     const a = actionSchema.parse(action)
-    const entry = { ...stamp(this.#state), ...a }
-    const draws = this.#state.world!.draws
-    this.#commit(a)
-    this.#history.push({ ...entry, dice: diceSince(this.#state, draws) })
+    const prepared = this.#prepared
+    this.#prepared = undefined
+    if (prepared && sameOrder(prepared.action, a)) {
+      if (this.#state) this.#checkpoint = { revision: this.length, state: this.#state }
+      this.#state = prepared.state
+      this.#history.push({ ...prepared.before, ...a, dice: diceSince(prepared.state, prepared.draws) })
+      return
+    }
+    const s = this.#current
+    const entry = { ...stamp(s), ...a }
+    const draws = s.world!.draws
+    this.#apply(prepareAction(s, a, false))
+    this.#history.push({ ...entry, dice: diceSince(s, draws) })
   }
 
   // Capability for an individual player. Every exposed object is a copy.
@@ -151,14 +181,15 @@ export class Match {
     }
     return Object.freeze({
       side: actor,
-      status: () => input(this.#state, actor),
-      view: () => observe(this.#state, actor),
+      status: () => input(this.#current, actor),
+      /** The clock and map plus all ledgers, or just the named ledgers. */
+      view: playerView(() => this.#current, actor),
       moves: (id: string) => {
-        if (this.actor !== actor || interrupt(this.#state) || !['movement','reaction','trucks'].includes(this.phase)) return []
-        if (revision !== this.length || position !== this.#state) {
+        if (this.actor !== actor || interrupt(this.#current) || !['movement','reaction','trucks'].includes(this.phase)) return []
+        if (revision !== this.length || position !== this.#current) {
           revision = this.length
-          position = this.#state
-          moves = movementProbe(this.#state, actor)
+          position = this.#current
+          moves = movementProbe(this.#current, actor)
         }
         return moves(id)
       },
@@ -173,7 +204,7 @@ export class Match {
     // Replay into a new, unobservable instance. There is no need to clone it
     // between orders. A failed replay discards the instance in its entirety.
     for (const [index, e] of log.actions.entries()) {
-      const s = match.#state
+      const s = match.#current
       try {
         check(e.turn === s.turn && e.stage === s.stage && e.phase === s.phase, 'Out-of-sequence action')
         const draws = s.world!.draws

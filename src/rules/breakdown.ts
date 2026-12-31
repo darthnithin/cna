@@ -1,5 +1,6 @@
 // §§14.5, 21–22. A marker is a homogeneous lot. Damage removes live TOE,
 // while repairs create new replacement points, never a free refit on the spot.
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, type Game, type Phase, type Side, type Unit } from '../model.ts'
 import { check, die, hex, id, order, positive, unit, weatherAt, type RulePack } from '../rules.ts'
@@ -59,18 +60,32 @@ declare module '../model.ts' {
  * three points of stacking relief per delivery squadron in the same hex.
  * extraLot is arriving there and may still be recorded at its origin. */
 export function replacementStack(s: Game, side: Side, at: string, extraLot?: string) {
+  return replacementLoad(s, side, at, extraLot)()
+}
+
+/** Reuse one hex's landed quantities for a series of proposed deliveries.
+ * Rebuild after a lot lands or a recovery squadron moves. */
+export function replacementLoad(s: Game, side: Side, at: string, extraLot?: string) {
   let tanks = 0, otherPoints = 0
   for (const lot of Object.values(s.registers.forces.lots)) {
     if (lot.side !== side || lot.state !== 'landed' || (lot.hex !== at && lot.id !== extraLot)) continue
     if (lot.kind === 'tank') tanks += lot.quantity
     else if (lot.kind !== 'truck') otherPoints += lot.quantity
   }
-  if (!tanks) return Math.ceil(otherPoints / 5)
-  for (const u of Object.values(s.units)) {
-    if (u.kind === 'recovery' && u.status === 'active' && u.side === side && u.hex === at &&
-        !s.registers.movement.transit[u.id]) tanks = Math.max(0, tanks - 3)
+  let relief: number | undefined
+  return (incoming?: Game['registers']['forces']['lots'][string]) => {
+    const armor = tanks + (incoming?.kind === 'tank' ? incoming.quantity : 0)
+    const other = otherPoints + (incoming && incoming.kind !== 'tank' && incoming.kind !== 'truck' ? incoming.quantity : 0)
+    if (!armor) return Math.ceil(other / 5)
+    if (relief === undefined) {
+      relief = 0
+      for (const u of rosterValues(s.units)) {
+        if (u.kind === 'recovery' && u.status === 'active' && u.side === side && u.hex === at &&
+            !s.registers.movement.transit[u.id]) relief += 3
+      }
+    }
+    return Math.ceil((Math.max(0, armor - relief) + other) / 5)
   }
-  return Math.ceil((tanks + otherPoints) / 5)
 }
 
 function nation(side: Side, italian: boolean): Origin {
@@ -478,7 +493,7 @@ const capture = order('breakdown.capture', ['movement', 'reaction', 'retreat', '
     check(fighters(u) && u.stacking >= 1, '§§14.52, 21.52 Requires a combat battalion for capture')
     check(m.destroyed ? u.hex === m.hex : (distance(u.hex, m.hex) ?? 1) === 1,
       '§14.52 Enter the wreck hex, §21.52 move adjacent to a breakdown')
-    check(!Object.values(s.units).some(x => x.status === 'active' && x.hex === m.hex && x.side === m.side &&
+    check(!rosterValues(s.units).some(x => x.status === 'active' && x.hex === m.hex && x.side === m.side &&
       (fighters(x) || (!m.destroyed && (x.kind === 'engineer' || x.kind === 'hq')))),
       '§21.53 Defended marker')
     if (d.scrap) {
@@ -490,7 +505,7 @@ const capture = order('breakdown.capture', ['movement', 'reaction', 'retreat', '
         check((distance(from, to) ?? 1) === 1, '§21.55 Invalid towing route')
         from = to
       }
-      check(!d.route.some(h => Object.values(s.units).some(x => x.status === 'active' && x.hex === h && x.side !== actor)),
+      check(!d.route.some(h => rosterValues(s.units).some(x => x.status === 'active' && x.hex === h && x.side !== actor)),
         '§21.55 Enemy on free towing path')
       m.side = actor
       m.hex = d.route.at(-1) ?? m.hex
@@ -503,7 +518,7 @@ function trace(s: Game, vehicle: Unit, path: z.output<typeof route>) {
   check(!vehicle.hex.startsWith('#') && !s.registers.movement.transit[vehicle.id], '§8.84 Finish the current off-map leg')
   let cp = 0, to = vehicle.hex
   for (const step of path) {
-    check(!Object.values(s.units).some(u => u.side !== vehicle.side && u.hex === step.to && u.status === 'active'),
+    check(!rosterValues(s.units).some(u => u.side !== vehicle.side && u.hex === step.to && u.status === 'active'),
       '§21.64 Enemy on route')
     cp += cost(s, vehicle, to, step, 'standard').cp
     to = step.to
@@ -593,7 +608,7 @@ const prepare = order('breakdown.prepare', 'repair', 'active', '22.1–4, 22.6�
     let modifier = m.destroyed ? Number(location === 'temporary') : Math.min(2, site?.levelLoss ?? 0)
     if (d.field) {
       check(!m.destroyed || d.squad, '§22.41 Field repair of a wreck requires a squadron')
-      check(Object.values(s.units).some(u => u.hex === m.hex && u.side === actor && u.status === 'active' &&
+      check(rosterValues(s.units).some(u => u.hex === m.hex && u.side === actor && u.status === 'active' &&
         (u.kind !== 'recovery' || u.id === d.squad) && u.kind !== 'raider' && !s.registers.movement.transit[u.id]),
         '§22.22 Field repair requires a friendly unit or a designated squadron')
       if (d.squad) {
@@ -677,7 +692,7 @@ export const breakdown: RulePack = {
           model: d.model, bar: d.bar, origin: d.origin ?? manufacture(d.model, nation(actor, u.italian)),
           kind: u.kind === 'gun' ? 'gun' : 'tank',
         }
-      }, (s, actor) => Object.values(s.units).some(u => u.side === actor && ['gun', 'armor'].includes(u.kind))),
+      }, (s, actor) => rosterValues(s.units).some(u => u.side === actor && ['gun', 'armor'].includes(u.kind))),
     order('breakdown.seed', 'setup', 'both', '59, 60.41, 61.38, 62.32, 63.42',
       z.strictObject({ hex, kind: z.enum(vehicles), model: id, origin: z.enum(origins), points: positive,
         destroyed: z.boolean().default(false) }), (s, actor, d) => {
@@ -710,7 +725,7 @@ export const breakdown: RulePack = {
         paid[u.id] = (paid[u.id] ?? 0) + cp
         spend(u, cp)
         u.hex = to
-      }, (s, actor) => Object.values(s.units).some(u => u.side === actor && u.kind === 'recovery' && u.status === 'active')),
+      }, (s, actor) => rosterValues(s.units).some(u => u.side === actor && u.kind === 'recovery' && u.status === 'active')),
     order('breakdown.overrun', ['movement', 'reaction', 'assault'], 'both', '22.63',
       z.strictObject({ squad: id, unit: id, inZone: z.literal(true) }), (s, actor, d) => {
         const u = unit(s, d.unit, actor)
@@ -718,10 +733,10 @@ export const breakdown: RulePack = {
         check(s.phase === 'assault' || (s.phase === 'movement') === (s.phasing === actor), 'Ineligible moving side')
         check(q.kind === 'recovery' && fighters(u) &&
           (distance(u.hex, q.hex) ?? 1) === 1, '§22.63 Enemy combat unit must be adjacent')
-        check(!Object.values(s.units).some(x => x !== q && x.side === q.side && x.hex === q.hex && x.status === 'active'),
+        check(!rosterValues(s.units).some(x => x !== q && x.side === q.side && x.hex === q.hex && x.status === 'active'),
           '§22.63 Squadron is not alone')
         eliminateCrew(s, q)
-      }, (s, actor) => Object.values(s.units).some(u => u.side !== actor && u.kind === 'recovery' && u.status === 'active')),
+      }, (s, actor) => rosterValues(s.units).some(u => u.side !== actor && u.kind === 'recovery' && u.status === 'active')),
     order('breakdown.return', 'arrivals', 'both', '22.63', z.strictObject({ squad: id, hex }), (s, actor, d) => {
         const u = s.units[d.squad]
         const returns = s.registers.breakdown.returns
@@ -753,7 +768,7 @@ export const breakdown: RulePack = {
       b.dispatch = {}
       b.towed = []
       b.resting = []
-      for (const u of Object.values(s.units)) {
+      for (const u of rosterValues(s.units)) {
         if (u.kind !== 'recovery') continue
         // §22.63 also applies when a barrage eliminates the squadron.
         if (u.status === 'eliminated') b.returns[u.id] ??= s.turn + 8

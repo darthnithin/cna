@@ -1,5 +1,6 @@
 /** Formation links, training and replacements. The authoritative play pack
  * derives counter data, production, supplies and itineraries before dispatch. */
+import { attachedIds, attachmentTree, editAttachments, editUnits, airRoster, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import type { AuxiliaryGuns } from '../auxiliary.ts'
 import { emptyStock, other, type Game, type Moment, type Side, type Stage, type Unit } from '../model.ts'
@@ -196,9 +197,11 @@ export function canDepart(s: Game, u: Unit) {
 }
 
 // Assignment survives distance. Only physical attachment joins counters into a stack.
-function children(s: Game, p: Unit) {
-  const links = book(s).attached, result: Unit[] = []
-  for (const key in links) if (links[key] === p.id && live(s,key)) result.push(s.units[key])
+type Tree = ReturnType<typeof attachmentTree>
+function children(s: Game, p: Unit, tree?: Tree) {
+  const keys = tree ? tree.get(p.id) ?? [] : attachedIds(book(s).attached, p.id)
+  const result: Unit[] = []
+  for (const key of keys) if (live(s,key)) result.push(s.units[key])
   return result
 }
 function root(s: Game, u: Unit): Unit {
@@ -209,19 +212,12 @@ export const formationRoot = root
 export function formation(s: Game, u: Unit): Unit[] {
   const key = root(s,u).id, links = book(s).attached
   const members = key === u.id ? [] : [s.units[key]]
-  // Rebuild once per traversal. Drafts and scenario deployment may replace
-  // or edit the link record in place, so nothing is cached across queries.
-  const byParent = new Map<string, Unit[]>()
-  for (const k in links) {
-    if (!live(s,k)) continue
-    const group = byParent.get(links[k])
-    if (group) group.push(s.units[k])
-    else byParent.set(links[k],[s.units[k]])
-  }
+  const byParent = attachmentTree(links)
   function visit(parent: string) {
-    for (const c of byParent.get(parent) ?? []) {
-      if (c.id !== u.id) members.push(c)
-      visit(c.id)
+    for (const id of byParent.get(parent) ?? []) {
+      if (!live(s,id)) continue
+      if (id !== u.id) members.push(s.units[id])
+      visit(id)
     }
   }
   visit(key)
@@ -296,14 +292,14 @@ function vacant(s: Game, u: Unit, p: Unit, reclaim = false) {
 }
 
 // §19.46. A substitute's internal organization is not another extra attachment.
-function extras(s: Game, p: Unit): Unit[] {
+function extras(s: Game, p: Unit, tree: Tree): Unit[] {
   const f = book(s)
-  return children(s,p).flatMap(c => f.substitutes.includes(c.id) ? [] :
-    [...(f.assigned[c.id] === p.id ? [] : [c]), ...extras(s,c)])
+  return children(s,p,tree).flatMap(c => f.substitutes.includes(c.id) ? [] :
+    [...(f.assigned[c.id] === p.id ? [] : [c]), ...extras(s,c,tree)])
 }
 
-function checkAttachments(s: Game, p: Unit, recursive = true) {
-  const type = level(s,p), force = type === 'group' ? children(s,p) : extras(s,p)
+function checkAttachments(s: Game, p: Unit, recursive = true, tree = attachmentTree(book(s).attached)) {
+  const type = level(s,p), force = type === 'group' ? children(s,p,tree) : extras(s,p,tree)
   if (s.phase === 'setup' && !s.world && info(s,p)?.oversized) return
   const companies = force.filter(u => level(s,u) === 'company').length
   const battalions = force.length - companies
@@ -350,17 +346,18 @@ function checkAttachments(s: Game, p: Unit, recursive = true) {
   }
   check(allowed, '§§19.46, 19.5, 19.7 Attachment limit exceeded at ' + p.id)
   const superior = book(s).attached[p.id]
-  if (recursive && superior && live(s,superior)) checkAttachments(s,s.units[superior])
+  if (recursive && superior && live(s,superior)) checkAttachments(s,s.units[superior],true,tree)
 }
 
 /** §59.2 preserves printed deployments without granting extra future slots. */
 export function markOversized(s: Game) {
   const f = book(s)
-  for (const key of new Set(Object.values(f.attached))) {
+  const tree = attachmentTree(f.attached)
+  for (const key of tree.keys()) {
     const p = s.units[key], v = f.profiles[key]
     if (!v || !p) continue
     try {
-      checkAttachments(s,p,false)
+      checkAttachments(s,p,false,tree)
     } catch (e) {
       if (!(e instanceof RuleError)) throw e
       v.oversized = true
@@ -396,11 +393,11 @@ function attach(s: Game, u: Unit, p: Unit, substitute: boolean, free: boolean) {
     }
     f.substitutes.push(u.id)
   }
-  f.attached[u.id] = p.id
+  editAttachments(f)[u.id] = p.id
   checkAttachments(s,p)
 }
 function unlink(f: Forces, key: string) {
-  delete f.attached[key]
+  delete editAttachments(f)[key]
   f.substitutes = f.substitutes.filter(k => k !== key)
   f.displaced = f.displaced.filter(k => k !== key)
 }
@@ -437,7 +434,7 @@ export function settleAssignments(s: Game) {
   }
   if (s.phase !== 'reorganization') return
   if (s.stage === 1 && [19,71,92].includes(s.turn)) {
-    for (const p of Object.values(s.units)) {
+    for (const p of rosterValues(s.units)) {
       if (p.side !== 'cw' || p.status !== 'active') continue
       const row = chart(s,p)
       if (!row || row.turns?.from !== s.turn) continue
@@ -500,20 +497,22 @@ function reconcile(s: Game) {
     return false
   })
   // Keep the last roster of a destroyed HQ for the §19.63 revival test.
-  for (const p of new Set(Object.values(f.assigned))) {
-    if (!live(s,p) && !f.cadre[p]) f.cadre[p] = Object.keys(f.assigned).filter(k => f.assigned[k] === p)
-  }
-  for (const [key,p] of Object.entries(f.assigned)) {
-    if (!live(s,key) || !live(s,p)) {
-      if (s.units[key]?.status === 'eliminated' && s.units[key].maxToe <= 2) f.former[key] = p
+  // Capture the complete roster before removing the first link to that HQ.
+  for (const key in f.assigned) {
+    const p = f.assigned[key], u = s.units[key], active = live(s,p)
+    if (!active && !f.cadre[p]) f.cadre[p] = Object.keys(f.assigned).filter(k => f.assigned[k] === p)
+    if (!active || u?.status !== 'active') {
+      if (u?.status === 'eliminated' && u.maxToe <= 2) f.former[key] = p
       delete f.assigned[key]
     }
   }
-  for (const [key,p] of Object.entries(f.attached)) {
-    if (!live(s,key) || !live(s,p) || s.units[key].hex !== s.units[p].hex) unlink(f,key)
+  for (const key in f.attached) {
+    const u = s.units[key], parent = s.units[f.attached[key]]
+    if (u?.status !== 'active' || parent?.status !== 'active' || u.hex !== parent.hex) unlink(f,key)
   }
-  for (const u of Object.values(s.units)) {
-    if (f.guns[u.id] && (u.status === 'eliminated' || u.status === 'captured')) loseGuns(s,u,f.guns[u.id].quantity)
+  for (const u of rosterValues(s.units)) {
+    if (u.status !== 'eliminated' && u.status !== 'captured') continue
+    if (f.guns[u.id]) loseGuns(s,u,f.guns[u.id].quantity)
     if (u.status === 'eliminated' && s.scenario !== 'last-chance' && !f.forfeited.includes(u.id) &&
       (spec(s,u) === 'construction' || isConstructionBattalion(s,u))) f.rebuild[u.id] ??= index(s) + 6
   }
@@ -873,7 +872,7 @@ const planning = [
       f.held[u.id] = 'australian'
     } else check(cairo(u.hex), '§20.14 Commonwealth reinforcements arrive at Cairo')
     f.newcomers.push(u.id)
-    s.units[u.id] = u
+    editUnits(s)[u.id] = u
   }, production),
   order('forces.unplan', ['setup','convoySchedule'], 'both', '20.6–7', z.strictObject({ lot: id }), (s, actor, d) => {
     const l = lot(s,d.lot,actor)
@@ -1127,7 +1126,7 @@ const replacements = [
     const dest = assignTarget(s,l.target,actor)
     check(d.to !== l.hex && l.cp + d.cp <= effectiveCPA(dest) && d.sandCp <= d.cp, '§20.42 Invalid delivery or movement over CPA')
     const sourceHex = d.offmap && d.origin ? d.origin : l.hex
-    if (d.enemyZoc) check(Object.values(s.units).some(u => u.side === actor && u.status === 'active' && u.hex === d.to),
+    if (d.enemyZoc) check(rosterValues(s.units).some(u => u.side === actor && u.status === 'active' && u.hex === d.to),
       '§20.42 Cannot enter an unsupported enemy ZOC')
     if (s.logistics && !l.storesPaid) {
       drawAt(s,actor,sourceHex,'stores',4 * l.quantity,d.source)
@@ -1224,7 +1223,7 @@ const withdrawals = [
         toe: u.toe, maxToe: u.maxToe, out: date(s), returned: null })
     } else {
       if (d.reason === 'byType' && !enough) {
-        check(!Object.values(s.units).some(c => c.side === 'cw' && c.status === 'active' && c.kind === u.kind &&
+        check(!rosterValues(s.units).some(c => c.side === 'cw' && c.status === 'active' && c.kind === u.kind &&
           level(s,c) === level(s,u) && c.toe * u.maxToe > u.toe * c.maxToe), '§20.82 Choose the strongest remaining unit of this type')
       }
       if (!atBase(u) || !enough) {
@@ -1251,7 +1250,7 @@ const withdrawals = [
 
 function holdRefits(s: Game) {
   const f = book(s)
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.side !== 'cw' || !atBase(u) || ['hq','truck','sgsu','recovery'].includes(u.kind)) continue
     f.held[u.id] = info(s,u)?.seventhArmored ? u.kind === 'armor' ? 'tank' : 'other' : 'regular'
   }
@@ -1315,6 +1314,9 @@ export const forces: RulePack = {
   orders: [...organizationOrders, ...planning, ...training, ...replacements, ...withdrawals, ...special],
   afterOrder(s,name) {
     if (name === 'forces.pool' || name === 'forces.plan' || name === 'forces.unplan') return
+    // Airfield setup already reconciled every formation. Opening aircraft
+    // and pilots cannot move a unit, and each new SGSU is active and unattached.
+    if (s.phase === 'setup' && airRoster(s) && (name === 'air.add' || name === 'air.pilot' || name === 'air.squadron')) return
     if (name === 'combat.assault' && s.phasing === 'axis' && s.turn <= 12) {
       const matruh = 'unit:cw:selby-force-the-matruh-garrison'
       const host = s.units[matruh], v = book(s).profiles[matruh]

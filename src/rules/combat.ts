@@ -2,6 +2,7 @@
  * Land combat, §§10.3–15 and 17.2. A target is a battalion for barrage and a
  * non-phasing hex for assault. The full registers remain private to the engine.
  */
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, supplies, type Game, type Side, type Unit } from '../model.ts'
 import { check, count, die, hex, id, order, positive, unit, type RulePack } from '../rules.ts'
@@ -21,7 +22,7 @@ import { cost, distance, probeContact, routeStepSchema, satisfy } from './moveme
 import { recapture, recordCapture, surrenderUnit } from './prisoners.ts'
 import { requireWater } from './rations.ts'
 import { exposeDummy } from './recon.ts'
-import { ammoCost, availableStock, captureAt, draw, fuelMove, normalize, outOfAmmo, owesAmmo } from './supply.ts'
+import { ammoCost, availableStock, captureAt, checkDraw, draw, drawCombatAmmo, fuelMove, normalize, outOfAmmo, owesAmmo } from './supply.ts'
 import { attachedTrucks, firstLine, moveAttached, truckLoss, truckType } from './transport.ts'
 
 const dice = z.tuple([die, die])
@@ -134,7 +135,7 @@ function fresh(profiles: Combat['profiles'] = {}, penalized: string[] = []): Com
 const book = (s: Game) => s.registers.combat
 const unique = <T>(list: T[]) => [...new Set(list)]
 const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((n, x) => n + f(x), 0)
-const stack = (s: Game, at: string, side: Side) => Object.values(s.units).filter(
+const stack = (s: Game, at: string, side: Side) => rosterValues(s.units).filter(
   u => u.status === 'active' && u.hex === at && u.side === side && u.kind !== 'raider' && u.id !== s.registers.recon.escort?.sas)
 const fields = (s: Game, at: string, side: Side) =>
   book(s).forces.filter(f => f.target === at && f.side === side && s.units[f.unit].status === 'active' && f.anti + f.close + f.guns)
@@ -298,16 +299,23 @@ export function firingAtLand(s: Game, unitId: string): boolean {
   return book(s).barrages.some(b => b.guns.some(g => g.unit === unitId))
 }
 
-export function fireBarrage(s: Game, u: Unit, toe: number, source?: string, alreadyFired = false) {
+function barrageCost(s: Game, u: Unit, toe: number, alreadyFired = false) {
   check(book(s).positions[u.id] && stats(s, u).barrage > 0, '§12.1 Position the battery before fire')
   check(!u.pinned && !u.airPinned && !u.reserve && u.cohesion > -26, '§§6, 18, 41.9 Battery may not fire')
   check(toe > 0 && toe <= u.toe, '§12.15 Invalid battery portion')
-  const cost = ammoCost(s, u, 'barrage', toe)
-  if (s.logistics || !(alreadyFired || firingAtLand(s, u.id))) draw(s, u, 'ammo', cost, source)
+  return s.logistics || !(alreadyFired || firingAtLand(s, u.id)) ? ammoCost(s, u, 'barrage', toe) : 0
+}
+
+function chargeBattery(s: Game, u: Unit, cost: number, source?: string) {
+  draw(s, u, 'ammo', cost, source)
   charge(s, u.side, u.hex, u.side === s.phasing ? 5 : 3, [u.id], true)
 }
 
-function planFire(s: Game, actor: Side, d: z.output<typeof plan>) {
+export function fireBarrage(s: Game, u: Unit, toe: number, source?: string, alreadyFired = false) {
+  chargeBattery(s, u, barrageCost(s, u, toe, alreadyFired), source)
+}
+
+function planFire(s: Game, actor: Side, d: z.output<typeof plan>, draft?: () => Game) {
   const b = book(s), enemy = other(actor)
   check(!b.barrages.some(p => p.id === d.id), 'Duplicate barrage order')
   check(d.guns.length + d.ships.length > 0, '§12.0 No guns or warships assigned')
@@ -353,12 +361,22 @@ function planFire(s: Game, actor: Side, d: z.output<typeof plan>) {
       : 'facility' in p.target && p.target.facility === t.facility && p.target.depot === t.depot)
       && p.guns.some(x => s.units[x.unit].hex === u.hex)),
     '§12.32 No second barrage on the same target from the same hex')
-    fireBarrage(s, u, g.toe, g.source)
-    raw += batteryRaw(s, u, g)
+    const cost = barrageCost(s, u, g.toe)
+    // The plan is read-only up to the first debit. A rejected target or
+    // unaffordable battery needs no draft. Later guns share the running bill.
+    if (draft) {
+      checkDraw(s, u, 'ammo', cost, g.source)
+      s = draft()
+      draft = undefined
+    }
+    const battery = s.units[g.unit]
+    chargeBattery(s, battery, cost, g.source)
+    raw += batteryRaw(s, battery, g)
   }
+  if (draft) s = draft() // Naval fire without a land battery.
   for (const ship of d.ships) raw += 10 * navalBarrage(s, ship.ship, at, ship.adjacent)
   raw = Math.round(raw)
-  b.barrages.push({ ...d, side: actor, at, raw, actual: charts.actual(raw), result: null })
+  book(s).barrages.push({ ...d, side: actor, at, raw, actual: charts.actual(raw), result: null })
 }
 
 function rollBarrage(s: Game, d: z.output<typeof fire>) {
@@ -435,7 +453,7 @@ function applyBarrages(s: Game) {
       if (t.facility === 'air' || t.facility === 'boat') {
         for (const base of Object.values(s.registers.air.bases)) {
           if (base.hex !== p.at || ['basin', 'alighting'].includes(base.kind) !== (t.facility === 'boat')) continue
-          const parked = Object.values(s.registers.air.planes).filter(plane => plane.base === base.id && grounded(plane))
+          const parked = rosterValues(s.registers.air.planes).filter(plane => plane.base === base.id && grounded(plane))
           for (const plane of parked.slice(0, Math.floor(parked.length * hit.loss / 10))) destroyPlane(s, plane)
         }
       }
@@ -526,6 +544,8 @@ function attackingFuel(s: Game, u: Unit, assault: boolean) {
     check(fueled(s, u), '§49.4 Fuel required to attack. Dismount infantry first if out of fuel')
 }
 
+export const heavyAssault = (p: Profile) => p.heavyInfantry || p.protection > 0 && !p.halftrack
+
 function payAmmo(s: Game, f: Allocation, role: 'anti' | 'close') {
   const amountUsed = f[role] + (role === 'anti' ? f.guns : 0)
   if (!amountUsed) return
@@ -534,7 +554,7 @@ function payAmmo(s: Game, f: Allocation, role: 'anti' | 'close') {
   const p = stats(s, u)
   const key = u.side + ':' + f.target
   const kind = role === 'anti' ? 'antiArmor' : 'assault'
-  const heavy = p.heavyInfantry || p.protection > 0 && !p.halftrack
+  const heavy = heavyAssault(p)
   const amount = ammoCost(s, u, kind, amountUsed, heavy, b.halfAmmo[key])
   draw(s, u, 'ammo', amount, f.source)
   if (!s.logistics) {
@@ -547,11 +567,11 @@ function payAmmo(s: Game, f: Allocation, role: 'anti' | 'close') {
 // Shares immutable board facts. Only CP/cohesion in the committing stacks,
 // their rations, and consumable stocks are mutable during a force reservation.
 // Never clone the aircraft, the map, or several hundred uninvolved counters.
-function reservation(s: Game, actor: Side, list: Allocation[]): Game {
+function reservation(s: Game, actor: Side, participants: { unit: string }[]): Game {
   const b = book(s), r = s.registers
   const units = { ...s.units }, rations = { ...r.rations.units }
-  const origins = new Set(list.map(f => s.units[f.unit]?.hex))
-  for (const u of Object.values(s.units)) if (u.side === actor && origins.has(u.hex)) {
+  const origins = new Set(participants.map(f => s.units[f.unit]?.hex))
+  for (const u of rosterValues(s.units)) if (u.side === actor && origins.has(u.hex)) {
     units[u.id] = { ...u, stock: { ...u.stock } }
     if (rations[u.id]) rations[u.id] = { ...rations[u.id] }
   }
@@ -565,8 +585,21 @@ function reservation(s: Game, actor: Side, list: Allocation[]): Game {
     rations: { ...r.rations, units: rations }, transport: { ...r.transport, trucks },
     fleet: { ...r.fleet, barrageCp: { ...r.fleet.barrageCp } },
     combat: { ...b, charged: { ...b.charged }, received: { ...b.received }, penalized: [...b.penalized],
-      debited: [...b.debited], halfAmmo: { ...b.halfAmmo }, forces: list },
+      debited: [...b.debited], halfAmmo: { ...b.halfAmmo } },
   } }
+}
+
+/** Test the real battery, ammunition and CP charges on local ledgers. A
+ * rejected shot cannot debit a truck, mark a ship or change a sealed plan. */
+export function checkBarrage(s: Game, actor: Side, data: unknown) {
+  const order = plan.parse(data)
+  planFire(s, actor, order, () => {
+    const trial = reservation(s, actor, order.guns)
+    trial.registers.combat.barrages = [...book(s).barrages]
+    trial.registers.combat.barraged = [...book(s).barraged]
+    if (order.ships.length) trial.registers.fleet.ships = structuredClone(s.registers.fleet.ships)
+    return trial
+  })
 }
 
 // Auxiliary guns are outside the host's organic TOE. Reserve explicit choices
@@ -641,6 +674,7 @@ function assignedBlocks(s: Game, f: Allocation) {
 
 function validate(s: Game, actor: Side, list: Allocation[]) {
   const b = book(s), offensive = actor === s.phasing
+  b.forces = list
   const localRatings = new Map<string, Profile[]>()
   const used = new Map<string, number>()
   const seen = new Set<string>()
@@ -709,8 +743,14 @@ function validate(s: Game, actor: Side, list: Allocation[]) {
       '§15.24 A unit splitting its close assault must choose mutually adjacent targets')
   }
   for (const f of list) {
-    payAmmo(s, f, 'anti')
-    payAmmo(s, f, 'close')
+    if (s.logistics && f.close && (f.anti || f.guns)) {
+      const u = s.units[f.unit], p = stats(s, u)
+      drawCombatAmmo(s, u, ammoCost(s, u, 'antiArmor', f.anti + f.guns),
+        ammoCost(s, u, 'assault', f.close, heavyAssault(p)), f.source)
+    } else {
+      payAmmo(s, f, 'anti')
+      payAmmo(s, f, 'close')
+    }
     if (offensive) {
       const cp = f.anti || f.guns || !isProbe(s, f.target) ? 5 : 2
       const u = s.units[f.unit]
@@ -723,6 +763,27 @@ function validate(s: Game, actor: Side, list: Allocation[]) {
 export function checkForce(s: Game, actor: Side, data: unknown) {
   const list = force.parse(data).assignments.map(f => ({ ...f, side: actor }))
   validate(reservation(s, actor, list), actor, list)
+}
+
+/** Allocate automatic defenders in priority order. Each defends its own hex
+ * once, cannot switch roles and incurs no offensive CP or water charges.
+ * The only shared constraint is the running ammunition ledger, including
+ * company half-rounding. The caller still submits the complete sealed plan. */
+export function reserveDefenders(s: Game, actor: Side, committed: unknown[], candidates: { unit: string }[]) {
+  check(actor !== s.phasing, '§14.12 Expected the defending side')
+  const list = force.parse({ assignments: committed }).assignments.map(f => ({ ...f, side: actor }))
+  const remaining = new Set(candidates.map(f => f.unit))
+  for (const f of list) remaining.delete(f.unit)
+  const ledger = reservation(s, actor, [...list, ...candidates])
+  validate(ledger, actor, list)
+  return (entry: unknown) => {
+    const f = { ...allocation.parse(entry), side: actor }
+    check(remaining.has(f.unit) && !f.reassign, '§14.26 Expected a new, unswitched defender')
+    // A defender pays no offensive CP. Its last step is one atomic debit
+    // even when both the guns and the close-assault role need ammunition.
+    validate(ledger, actor, [f])
+    remaining.delete(f.unit)
+  }
 }
 
 function assign(s: Game, actor: Side, d: z.output<typeof force>) {

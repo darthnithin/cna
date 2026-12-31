@@ -1,5 +1,7 @@
 /** Land reinforcement track, §§4.42–44 and 20. Aircraft, production and
  * convoy cargo have separate clocks. No player supplies arrival facts. */
+import { editAttachments, rosterValues } from '../rosters.ts'
+import { copyGame } from '../copy.ts'
 import { catalog, index } from '../calendar.ts'
 import type { Game, Side, Stage, Unit } from '../model.ts'
 import { issue } from '../registry.ts'
@@ -8,7 +10,7 @@ import { receiveRepaired } from '../rules/forces.ts'
 import { portInfo, useReplacementSP } from '../rules/shipping.ts'
 import { addTrucks, assignTrucks, configure, truckLoss } from '../rules/transport.ts'
 import { lose } from '../units.ts'
-import { controlled, isCombat, occupied, recordOccupation, stackLimit, stackLoad, stackValue } from '../world/board.ts'
+import { boardIndex, controlled, isCombat, occupied, recordOccupation, stackLimit, stackLoad, stackValue } from '../world/board.ts'
 import { cell, cells, place } from '../world/map.ts'
 import { addCounter, addEquipment, counterAvailable, counterBlocks, oaCounter, oaCounters, removeCounterPoints, type CounterOverride } from './oa.ts'
 import { scenarioData, table } from './scenario.ts'
@@ -132,14 +134,14 @@ function ledger(s: Game): Ledger {
 function link(s: Game, units: Unit[]) {
   const f = s.registers.forces
   const landed = new Set(units.map(u => u.id))
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     const parent = oaCounters.get(u.id)?.parent
     if (!parent || (!landed.has(u.id) && !landed.has(parent)) || u.status !== 'active' ||
       s.units[parent]?.status !== 'active' || f.assigned[u.id]) continue
     f.assigned[u.id] = parent
     if (!f.attached[u.id] && u.hex === s.units[parent].hex && landed.has(u.id)) {
-      f.attached[u.id] = parent
-      if (u.side === 'cw' && stackValue(s, u.hex, u.side) > stackLimit(u.hex)) delete f.attached[u.id]
+      editAttachments(f)[u.id] = parent
+      if (u.side === 'cw' && stackValue(s, u.hex, u.side) > stackLimit(u.hex)) delete editAttachments(f)[u.id]
     }
   }
 }
@@ -160,7 +162,7 @@ function replace(s: Game, id: string) {
     reserve: old.reserve, released: old.released, pinned: old.pinned, engaged: old.engaged,
   })
   old.status = 'withdrawn'
-  for (const links of [f.assigned, f.attached]) {
+  for (const links of [f.assigned, editAttachments(f)]) {
     if (links[old.id]) links[id] = links[old.id]
     delete links[old.id]
     for (const key in links) if (links[key] === old.id) links[key] = id
@@ -271,10 +273,15 @@ function options(s: Game, entry: Landing, id: string): CounterOverride {
 
 function land(s: Game, entry: Landing, used: string[]): boolean {
   const { side, counters, id, trucks } = entry
+  const initial = side === 'cw' ? boardIndex(s) : undefined
   const candidates = (side === 'axis' ? ['Tripoli'] :
     entry.australians || counters.includes('unit:cw:a') ? alexandria : entry.returning ? bases : cairo)
-    .filter(hex => side === 'axis' || !controlled(s, hex, 'axis'))
+    .filter(hex => !initial?.controlled(hex, 'axis'))
   if (!candidates.length) return false
+  // Existing occupants stay put during placement. Append each successful
+  // group once, but recompute load against live locations, organization and
+  // replacement lots on each attempt (including after a group splits).
+  const cities = initial ? candidates.map(hex => ({ hex, here: initial.occupied(hex, side) })) : []
   const landed: Unit[] = []
   for (const key of counters) {
     if (entry.returning && entry.turn === 31 && oaCounter(key).parent === trainingBrigade) continue
@@ -291,7 +298,7 @@ function land(s: Game, entry: Landing, used: string[]): boolean {
   const groups = new Map<string, Unit[]>()
   for (const u of landed) {
     let root = u.id, parent = oaCounter(root).parent
-    if (parent && counters.includes(parent)) f.attached[u.id] = f.assigned[u.id] = parent
+    if (parent && counters.includes(parent)) editAttachments(f)[u.id] = f.assigned[u.id] = parent
     while (parent && counters.includes(parent)) {
       root = parent
       parent = oaCounter(root).parent
@@ -317,11 +324,12 @@ function land(s: Game, entry: Landing, used: string[]): boolean {
     // hexes where possible (4.43a). Check actual, post-motorisation SP.
     for (const u of landed) u.hex = 'landing'
     const put = (group: Unit[]): boolean => {
-      const choices = candidates.map(hex => ({ hex, load: stackValue(s, hex, side) }))
+      const choices = cities.map(({ hex, here }) => ({ hex, here, load: stackLoad(s, hex, here, side).points }))
         .sort((a, b) => Number(used.includes(a.hex)) - Number(used.includes(b.hex)) || a.load - b.load)
-      const placed = choices.some(({ hex }) => {
+      const placed = choices.some(({ hex, here }) => {
         for (const u of group) u.hex = hex
-        if (stackValue(s, hex, side) > stackLimit(hex)) return false
+        if (stackLoad(s, hex, here.concat(group), side).points > stackLimit(hex)) return false
+        here.push(...group)
         used.push(hex)
         return true
       })
@@ -337,7 +345,7 @@ function land(s: Game, entry: Landing, used: string[]): boolean {
         if (!parts.has(key)) parts.set(key, [])
         parts.get(key)!.push(u)
       }
-      for (const key of parts.keys()) delete f.attached[key]
+      for (const key of parts.keys()) delete editAttachments(f)[key]
       return [...parts.values()].sort((a, b) => b.length - a.length).every(put)
     }
     if (![...groups.values()].sort((a, b) => b.length - a.length).every(put)) return false
@@ -348,8 +356,10 @@ function land(s: Game, entry: Landing, used: string[]): boolean {
   }
   link(s, landed)
   if (side === 'axis') for (const u of landed) ledger(s).incoming[u.id] = trucksHere.map(v => v.id)
+  const checked = new Set<string>()
   for (const u of landed) if (side === 'cw') {
-    if (stackValue(s, u.hex, side) > stackLimit(u.hex)) return false
+    if (!checked.has(u.hex) && stackValue(s, u.hex, side) > stackLimit(u.hex)) return false
+    checked.add(u.hex)
     recordOccupation(s, u.hex, side, isCombat(s, u))
   }
   return true
@@ -423,7 +433,11 @@ export function arrivals(s: Game): void {
       ledger(s).pending.push(entry)
       continue
     }
-    const draft = structuredClone(s), chosen = used.slice()
+    // Land placements add counters, equipment and first-line transport.
+    // They never commission or update aircraft. The special Tiger delivery
+    // goes through general order dispatch and gets a fully detached draft.
+    const draft = entry.counters.length ? copyGame(s, { readOnly: [s.registers.air] }) : copyGame(s)
+    const chosen = used.slice()
     const ok = !entry.counters.length ? tiger(draft) : land(draft, entry, chosen)
     if (ok) {
       Object.assign(s, draft)
@@ -450,7 +464,7 @@ export function divert(s: Game, id: string, trucks: number): void {
   check(port.side === 'axis' && port.efficiency >= 3 && !controlled(s, port.hex, 'cw'),
     '§20.15 Benghazi must be friendly and at efficiency level three')
   const matruh = cell(place('mersa-matruh')[0])
-  const clear = !Object.values(s.units).some(v => {
+  const clear = !rosterValues(s.units).some(v => {
     const at = cells.get(v.hex)
     return v.side === 'cw' && at && at.sheet !== 'M' && 2 * at.q + at.row <= 2 * matruh.q + matruh.row && isCombat(s, v)
   })
@@ -462,9 +476,9 @@ export function divert(s: Game, id: string, trucks: number): void {
     return v.status === 'active' && v.hex === 'Tripoli' && t.host && parents.has(t.host) && !v.cp
   })
   check(eligible.reduce((n, key) => n + s.units[key].toe, 0) >= trucks, '§20.15 Insufficient accompanying vehicles')
-  const draft = structuredClone(s), force = draft.registers.forces, selected = draft.units[id]
-  delete force.attached[id]
-  for (const [child, parent] of Object.entries(force.attached)) if (parent === id) delete force.attached[child]
+  const draft = copyGame(s), force = draft.registers.forces, selected = draft.units[id]
+  delete editAttachments(force)[id]
+  for (const [child, parent] of Object.entries(force.attached)) if (parent === id) delete editAttachments(force)[child]
   const own = eligible.filter(key => draft.registers.transport.trucks[key].host === id)
   if (own.length) assignTrucks(draft, 'axis', { trucks: own, duty: 'convoy' })
   const moved: Trucks = {}
@@ -493,7 +507,7 @@ export function divert(s: Game, id: string, trucks: number): void {
 
 function unlink(s: Game, gone: Set<string>) {
   const f = s.registers.forces, transport = s.registers.transport
-  for (const links of [f.assigned, f.attached]) {
+  for (const links of [f.assigned, editAttachments(f)]) {
     for (const key in links) if (gone.has(key) || gone.has(links[key])) delete links[key]
   }
   f.substitutes = f.substitutes.filter(key => !!f.attached[key])
@@ -523,7 +537,7 @@ function parties(s: Game, r: Entry): Party[] {
   const schedule = track()
   const named = r.units.map(name => ({ name, units: present(s, schedule.branch(name, r)) }))
   const booked = new Set(named.flatMap(group => group.units.map(u => u.id)))
-  const reserve = Object.values(s.units).filter(u => u.status === 'active' && u.side === 'cw' && oaCounters.has(u.id))
+  const reserve = rosterValues(s.units).filter(u => u.status === 'active' && u.side === 'cw' && oaCounters.has(u.id))
   const result: Party[] = []
   for (const { name, units } of named) {
     if (!units.length) continue

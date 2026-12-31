@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { catalog } from '../calendar.ts'
 import type { Game, Side } from '../model.ts'
@@ -128,7 +129,7 @@ function setup(s: Game) {
     const pick = (p: PortId): PortId => {
       const t = portInfo(s, p)
       return t.side === 'axis' && t.efficiency && s.world!.control[t.hex] !== 'cw' &&
-        !Object.values(s.units).some(u => u.hex === t.hex && u.side === 'cw' && u.status === 'active') ? p : 'tripoli'
+        !rosterValues(s.units).some(u => u.hex === t.hex && u.side === 'cw' && u.status === 'active') ? p : 'tripoli'
     }
     const positions = start === 57 || start === 102 ? {
       A: pick('benghazi'), B: pick('derna'), C: pick(start === 57 ? 'bardia' : 'tobruk'), D: 'tripoli',

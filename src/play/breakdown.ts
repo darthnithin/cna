@@ -1,5 +1,6 @@
 // Agent commands contain choices only. The rule layer accounts for the
 // supplies, damaged vehicles, service crews and resulting replacement lots.
+import { editUnits, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Side, type Unit } from '../model.ts'
 import { pair, roll } from '../random.ts'
@@ -22,7 +23,7 @@ function addCrews(s: Game, owner: Side, at: string) {
   for (const key of owner === 'cw' ? ['cw:A', 'cw:B', 'cw:C'] : ['de:M']) {
     const id = 'recovery:' + key
     if (s.units[id]) continue
-    const u = s.units[id] = makeUnit(owner, { id, kind: 'recovery', hex: at, toe: 1, stacking: 0, cpa: 25 })
+    const u = editUnits(s)[id] = makeUnit(owner, { id, kind: 'recovery', hex: at, toe: 1, stacking: 0, cpa: 25 })
     if (s.logistics) u.stock.fuel = tankCapacity(s, u)
   }
 }
@@ -59,7 +60,7 @@ function seedBreakdowns(s: Game) {
     const lots: InitialDamage[] = start.sides[side].broken_down ?? []
     for (const lot of lots) {
       if (lot.all_tanks) {
-        for (const u of Object.values(s.units)) {
+        for (const u of rosterValues(s.units)) {
           if (!seventh(s, u)) continue
           const p = s.registers.forces.profiles[u.id]
           if (p) p.seventhArmored = true
@@ -138,12 +139,17 @@ function recordCrewMovement(s: Game, u: Unit, path: Step[]) {
 
 function towable(s: Game, actor: Side) {
   const b = s.registers.breakdown
+  let crews: Set<string> | undefined
   return Object.values(b.markers).some(m => {
-    if (m.side !== actor || m.held || m.towed || facility(s, actor, m.hex)) return false
+    if (m.side !== actor || m.held || m.towed) return false
     if (m.hex.startsWith('#') && m.hex.endsWith(':') !== (s.phase === 'towing')) return false
-    if (s.phase === 'towing') return true
-    return m.kind === 'tank' && Object.values(s.units).some(u => availableCrew(s, actor, u) &&
-      u.hex === m.hex && u.cp < 25 && b.crews[u.id] !== 'repair' && !b.towed.includes(u.id))
+    if (s.phase !== 'towing') {
+      if (m.kind !== 'tank') return false
+      crews ??= new Set(rosterValues(s.units).filter(u => availableCrew(s, actor, u) &&
+        u.cp < 25 && b.crews[u.id] !== 'repair' && !b.towed.includes(u.id)).map(u => u.hex))
+      if (!crews.has(m.hex)) return false
+    }
+    return !facility(s, actor, m.hex)
   })
 }
 
@@ -255,7 +261,7 @@ const dispatch = play('breakdown.dispatch', 'trucks', 'active', '22.63, 22.7',
     const path = itinerary(s, actor, u.hex, d.path, 'squad', u)
     issue(s, 'breakdown.dispatch', actor, { squad: u.id, path, clear: true, source: d.source })
     recordCrewMovement(s, u, path)
-  }, (s, actor) => Object.values(s.units).some(u => availableCrew(s, actor, u) && u.cp < 25 && isLand(u.hex)))
+  }, (s, actor) => rosterValues(s.units).some(u => availableCrew(s, actor, u) && u.cp < 25 && isLand(u.hex)))
 
 // Entry has already changed ownership. Keeping it in place needs no order.
 const relocate = play('breakdown.claim', ['movement', 'reaction', 'retreat', 'assault'], 'both', '14.52–53, 21.55',

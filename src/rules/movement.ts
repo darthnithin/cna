@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, type Game, type Side, type Unit } from '../model.ts'
 import { check, count, die, hex, id, order, unit, weatherAt, RuleError, type RulePack } from '../rules.ts'
@@ -225,7 +226,7 @@ function fighter(s: Game, u: Unit) {
 }
 
 function activeAt(s: Game, at: string) {
-  return Object.values(s.units).filter(v => v.status === 'active' && v.hex === at && v.kind !== 'raider' && v.id !== s.registers.recon.escort?.sas)
+  return rosterValues(s.units).filter(v => v.status === 'active' && v.hex === at && v.kind !== 'raider' && v.id !== s.registers.recon.escort?.sas)
 }
 
 export function qualifyingZones(at: string, list: Zone[]): Zone[] {
@@ -526,7 +527,7 @@ export function satisfy(s: Game, target: string, kind: 'barrage' | 'assault' | '
 
 function finishMovement(s: Game) {
   const m = s.registers.movement
-  const counters = Object.values(s.units).filter(v => v.status === 'active')
+  const counters = rosterValues(s.units).filter(v => v.status === 'active')
   const opponents = counters.filter(v => v.side !== s.phasing && fighter(s, v) && v.id !== s.registers.recon.escort?.sas)
   m.eligible = []
   for (const u of counters) {
@@ -552,7 +553,7 @@ const move = order('movement.move', 'movement', 'active', '8–10, 18, 26, 29', 
   const m = s.registers.movement
   const lead = movers.find(v => v.status === 'active' && fighter(s, v)) ?? movers[0]
   const adjacentIds = new Set(data.adjacent)
-  for (const v of Object.values(s.units)) {
+  for (const v of rosterValues(s.units)) {
     if (v.status === 'active' && v.side !== actor && v.kind !== 'raider' && v.id !== s.registers.recon.escort?.sas && distance(lead.hex, v.hex) === 1)
       adjacentIds.add(v.id)
   }

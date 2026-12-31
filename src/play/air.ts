@@ -1,6 +1,7 @@
 /** §§33–46. The commander chooses a mission, target, force and optional waypoints.
  * Distances, prohibited areas, manifests, dice and forced landings are engine facts.
  */
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import airChart from '../../data/tables/air-off-map-distances.json' with {type:'json'}
 import convoyChart from '../../data/tables/convoy-lanes.json' with {type:'json'}
@@ -38,7 +39,7 @@ declare module '../model.ts' {
 }
 
 const state = (s: Game) => s.registers.air
-const roster = (s: Game) => Object.values(state(s).planes)
+const roster = (s: Game) => rosterValues(state(s).planes)
 const fields = (s: Game) => Object.values(state(s).bases)
 const operational = (s: Game) => !!s.world && s.air
 const seaBase = (b: AirBase) => b.kind === 'basin' || b.kind === 'alighting'

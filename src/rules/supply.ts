@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { gunLots } from '../auxiliary.ts'
 import {
@@ -201,11 +202,19 @@ function airBase(s: Game, u: Unit, source?: string): boolean {
 
 interface Pool { stock: Stock, depot?: Depot }
 
-// Plan all debits first, so a rejected split draw cannot partially consume stock.
-function debit(s: Game, pools: Pool[], resource: Supply, amount: number): void {
+function payable(resource: Supply, amount: number, enough: boolean) {
   check(Number.isSafeInteger(amount) && amount >= 0, 'Expected whole supply points')
-  check(pools.reduce((n, p) => n + p.stock[resource], 0) >= amount,
-    '§§32.16, 49–52 — insufficient accessible ' + resource + ' (need ' + amount + ')')
+  check(enough, '§§32.16, 49–52 — insufficient accessible ' + resource + ' (need ' + amount + ')')
+}
+
+// Plan all debits first, so a rejected split draw cannot partially consume stock.
+function debit(s: Game, pools: Pool[], resource: Supply, amount: number, next = 0): void {
+  const available = pools.reduce((n, p) => n + p.stock[resource], 0)
+  payable(resource, amount, available >= amount)
+  if (next) {
+    payable(resource, next, available - amount >= next)
+    amount += next
+  }
   for (const p of pools) {
     if (amount === 0) break
     const used = Math.min(amount, p.stock[resource])
@@ -215,13 +224,35 @@ function debit(s: Game, pools: Pool[], resource: Supply, amount: number): void {
   }
 }
 
+/** A query-local directory for a batch of draws with stationary units and
+ * depots. Keep IDs in ledger order and look up live stock on every draw.
+ * Abstract supply can draw remotely, so it always uses the full search. */
+export function supplyIndex(s: Game) {
+  if (!s.logistics) return
+  const trucks = new Map<string, string[]>(), depots = new Map<string, string[]>()
+  function add(to: Map<string, string[]>, at: string, key: string) {
+    const list = to.get(at)
+    if (list) list.push(key)
+    else to.set(at, [key])
+  }
+  const fleet = s.registers.transport.trucks
+  for (const key of Object.keys(fleet)) {
+    const u = s.units[key]
+    if (u && fleet[key].duty === 'cargo') add(trucks, u.hex, key)
+  }
+  for (const key of Object.keys(s.depots)) add(depots, s.depots[key].hex, key)
+  return { trucks, depots }
+}
+export type SupplyIndex = ReturnType<typeof supplyIndex>
+
 /** One bounded search covers every eligible remote depot. For an actual debit,
  * stop early when personal and local stocks suffice, or at the first goal
  * when every candidate has the necessary quantity. */
-export function accessibleDepots(s: Game, u: Unit, source?: string, resource?: Supply, need = Infinity): Depot[] {
+export function accessibleDepots(s: Game, u: Unit, source?: string, resource?: Supply, need = Infinity, index?: SupplyIndex): Depot[] {
   const local: Depot[] = [], remote: Depot[] = []
   const budget = range(u)
-  const candidates = source ? [s.depots[source]] : Object.values(s.depots)
+  const candidates = source ? [s.depots[source]]
+    : index ? (index.depots.get(u.hex) ?? []).map(key => s.depots[key]) : Object.values(s.depots)
   for (const d of candidates) {
     if (!d || d.side !== u.side || d.kind === 'dummy' || (d.kind === 'depot' && u.kind !== 'sgsu')) continue
     if (resource && !d.stock[resource]) continue
@@ -250,7 +281,7 @@ export function accessibleDepots(s: Game, u: Unit, source?: string, resource?: S
   return local.concat(remote.filter(d => costs.has(d.hex)).sort((a, b) => costs.get(a.hex)! - costs.get(b.hex)!))
 }
 
-function poolsFor(s: Game, u: Unit, resource: Supply, source?: string, need = Infinity): Pool[] {
+function poolsFor(s: Game, u: Unit, resource: Supply, source?: string, need = Infinity, index?: SupplyIndex): Pool[] {
   const pools: Pool[] = []
   // §59.66B attached initial supplies have priority even over an explicit source.
   if (!s.logistics) {
@@ -260,26 +291,42 @@ function poolsFor(s: Game, u: Unit, resource: Supply, source?: string, need = In
   if (!source && s.logistics) {
     if (u.stock[resource] >= need) return pools
     // A split route draws from its original dump. Its own trucks move with it.
-    for (const stock of firstLineStock(s, s.units[u.id] ?? u, resource)) pools.push({ stock })
+    const host = s.units[u.id] ?? u
+    const trucks = index && (index.trucks.get(host.hex) ?? [])
+    for (const stock of firstLineStock(s, host, resource, trucks)) pools.push({ stock })
   }
   for (const pool of pools) need -= pool.stock[resource]
-  if (need > 0) for (const depot of accessibleDepots(s, u, source, resource, need)) pools.push({ stock: depot.stock, depot })
+  if (need > 0) for (const depot of accessibleDepots(s, u, source, resource, need, index)) pools.push({ stock: depot.stock, depot })
   return pools
 }
 
-export function availableStock(s: Game, u: Unit, resource: Supply, source?: string): number {
+export function availableStock(s: Game, u: Unit, resource: Supply, source?: string, index?: SupplyIndex): number {
   if (specialSupply(s, u) || airBase(s, u, source) || (!source && unlimitedBase(s, u.side, u.hex))) return Number.MAX_SAFE_INTEGER
-  return poolsFor(s, u, resource, source).reduce((n, p) => n + p.stock[resource], 0)
+  return poolsFor(s, u, resource, source, Infinity, index).reduce((n, p) => n + p.stock[resource], 0)
 }
 
-export function hasStock(s: Game, u: Unit, resource: Supply, amount: number, source?: string): boolean {
+export function hasStock(s: Game, u: Unit, resource: Supply, amount: number, source?: string, index?: SupplyIndex): boolean {
   if (!amount || specialSupply(s, u) || airBase(s, u, source) || (!source && unlimitedBase(s, u.side, u.hex))) return true
-  return poolsFor(s, u, resource, source, amount).reduce((n, pool) => n + pool.stock[resource], 0) >= amount
+  return poolsFor(s, u, resource, source, amount, index).reduce((n, pool) => n + pool.stock[resource], 0) >= amount
 }
 
-export function draw(s: Game, u: Unit, resource: Supply, amount: number, source?: string): void {
+/** Reject a prospective charge with the same diagnostic as a real draw. */
+export function checkDraw(s: Game, u: Unit, resource: Supply, amount: number, source?: string) {
+  payable(resource, amount, hasStock(s, u, resource, amount, source))
+}
+
+export function draw(s: Game, u: Unit, resource: Supply, amount: number, source?: string, index?: SupplyIndex): void {
   if (amount === 0 || specialSupply(s, u) || airBase(s, u, source) || (!source && unlimitedBase(s, u.side, u.hex))) return
-  debit(s, poolsFor(s, u, resource, source, amount), resource, amount)
+  debit(s, poolsFor(s, u, resource, source, amount, index), resource, amount)
+}
+
+/** A force with both gun and close-assault assignments makes two charges
+ * against the same ordered local stores. Preserve which charge failed,
+ * and debit neither until both fit. Abstract supply bills a unit just once. */
+export function drawCombatAmmo(s: Game, u: Unit, guns: number, close: number, source?: string) {
+  check(s.logistics, 'Separate ammunition charges require the logistics game')
+  if (specialSupply(s, u) || (!source && unlimitedBase(s, u.side, u.hex))) return
+  debit(s, poolsFor(s, u, 'ammo', source, guns + close), 'ammo', guns, close)
 }
 
 export function drawAt(s: Game, side: Side, location: string, resource: Supply, amount: number, source?: string): void {
@@ -383,8 +430,9 @@ export function canFuelMove(s: Game, u: Unit, cp: number, previousCp = 0, source
  * search. Never reuse a probe across orders, even when the unit stays put. */
 export function supplyProbe(s: Game, side: Side) {
   let finder: ReturnType<typeof pathfinder> | undefined
+  const stock = supplyIndex(s)
   let max = 25
-  for (const u of Object.values(s.units)) if (u.side === side) max = Math.max(max, range(u))
+  if (!stock) for (const u of rosterValues(s.units)) if (u.side === side) max = Math.max(max, range(u))
   const sources = new Map<Supply, Map<string, number>>()
   const coverage = new Map<string, Map<string, number>>()
   const personal = new Map<string, number>()
@@ -393,7 +441,7 @@ export function supplyProbe(s: Game, side: Side) {
   function enough(u: Unit, resource: Supply, amount: number, source?: string): boolean {
     if (!amount) return true
     if (!s.world || s.logistics || source || u.side !== side || u.kind === 'sgsu' || range(u) > max) {
-      return hasStock(s, u, resource, amount, source)
+      return hasStock(s, u, resource, amount, source, stock)
     }
     if (specialSupply(s, u)) return true
     const key = u.id + '|' + u.hex + '|' + resource
@@ -435,6 +483,7 @@ export function supplyProbe(s: Game, side: Side) {
     return false
   }
   return {
+    stock,
     hasStock: enough,
     canFuelMove(u: Unit, cp: number, previousCp = 0, source?: string) {
       return enough(atOrigin(s, u, previousCp), 'fuel', fuelCost(s, u, cp, previousCp), source)
@@ -639,7 +688,7 @@ const scuttle = order('supply.scuttle', 'movement', 'active', '32.17', z.strictO
 }), (s, actor, data) => {
   check(!s.registers.movement.started, '§32.17 — scuttle before moving any unit')
   const targets = Object.values(s.depots).filter(d => d.side === actor && d.hex === data.hex)
-  const crew = Object.values(s.units).filter(u => u.side === actor && u.status === 'active' && u.hex === data.hex)
+  const crew = rosterValues(s.units).filter(u => u.side === actor && u.status === 'active' && u.hex === data.hex)
   check(targets.length && targets.length === Object.keys(data.rolls).length && crew.length,
     '§32.17 — a unit and one die per counter are required')
   const mod = Number(crew.reduce((n, u) => n + stacking(s, u), 0) <= 1)
@@ -723,7 +772,7 @@ export const supply: RulePack = {
     const state = s.registers.supply
     if (s.phase === 'stores' && s.logistics) {
       for (const d of Object.values(s.depots)) evaporation(s, d.side, d.stock, d.hex)
-      for (const u of Object.values(s.units)) if (u.status === 'active') evaporation(s, u.side, u.stock, u.hex)
+      for (const u of rosterValues(s.units)) if (u.status === 'active') evaporation(s, u.side, u.stock, u.hex)
       for (const m of Object.values(s.registers.breakdown.markers)) {
         const stock = { ...emptyStock(), fuel: m.fuel }
         evaporation(s, m.side, stock, m.hex)

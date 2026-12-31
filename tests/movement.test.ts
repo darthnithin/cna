@@ -5,10 +5,10 @@ import { transition } from '../src/engine.ts'
 import { runAction } from '../src/gameplay.ts'
 import { act, advance, fixture } from '../src/testing.ts'
 import { makeUnit } from '../src/units.ts'
-import { cost, distance, offMapDistance, satisfy } from '../src/rules/movement.ts'
+import { cost, distance, offMapDistance, progress, satisfy } from '../src/rules/movement.ts'
 import { movement as plays, movementProbe, moveOptions, needsReaction, retreatRoute } from '../src/play/movement.ts'
 import { ensureSite } from '../src/rules/engineering.ts'
-import { addTrucks } from '../src/rules/transport.ts'
+import { addTrucks, configure } from '../src/rules/transport.ts'
 import { cell, distance as mapDistance } from '../src/world/map.ts'
 import { boardIndex } from '../src/world/board.ts'
 
@@ -402,6 +402,33 @@ test('§10.36 and R-120 distinguish a ZOC-blocked escape from a dry tank', () =>
   assert.deepEqual(s.registers.movement.hold, {})
 })
 
+test('§§10.36, 52 forced exits settle control before water and debit only an actual escape', () => {
+  const s = real('assault')
+  const u = stationed(s, 'p', 'axis', 'D2004', { kind: 'armor', motorized: true, cpa: 25, fuelRate: 1 })
+  stationed(s, 'd', 'cw', 'D2005')
+  s.registers.movement.hold.D2005 = { units: ['p'], minimum: 1, fired: 0 }
+  s.registers.rations.units.p = {
+    stores: 'full', water: 'idle', stagesWithoutWater: 0, weeksWithoutStores: 0,
+    pastaMissing: false, pastaCap: false, originalCohesion: null, sgsuFuel: true,
+  }
+  u.stock.water = u.toe - 1
+  const trapped = structuredClone(s), supplied = structuredClone(s)
+  for (const h of ['D2103', 'D1903', 'D2002']) stationed(trapped, h, 'cw', h)
+  plays.auto!(trapped)
+  assert.equal(trapped.units.p.status, 'captured')
+  plays.auto!(s)
+  assert.equal(s.units.p.hex, 'D2004')
+  assert.equal(s.units.p.toe, 3)
+  assert.equal(s.units.p.stock.water, 4)
+  assert.equal(s.registers.rations.units.p.water, 'idle')
+  assert.equal(s.world!.draws, 0)
+  supplied.units.p.stock.water++
+  plays.auto!(supplied)
+  assert.notEqual(supplied.units.p.hex, 'D2004')
+  assert.equal(supplied.units.p.stock.water, 0)
+  assert.equal(supplied.registers.rations.units.p.water, 'full')
+})
+
 test('§8.53 declared fast assault cannot be replaced by fire alone', () => {
   const s = real()
   stationed(s, 'p', 'axis', 'D2001', { motorized: true, cpa: 30 })
@@ -632,6 +659,36 @@ test('§§49, 52 formation suggestions cannot double count water or fuel and nev
   const t = choose(s, 'move', 'axis', order)
   assert.equal(t.depots.here.stock.water, 0)
   assert.equal(t.depots.here.stock.fuel, 0)
+})
+
+test('a formation preview preserves first-line draw order and interrupted fuel origins', () => {
+  const s = real()
+  const u = counter(s, 'tank', 'axis', 'D2004', { kind: 'armor', motorized: true, cpa: 25, fuelRate: 1 })
+  u.stock.fuel = 0
+  const trucks = s.registers.transport.trucks
+  for (const id of ['first', 'next']) {
+    addTrucks(s, u.side, id, u.hex, 'medium', 1)
+    s.units[id].stock.fuel = 10
+    trucks[id].cargo.fuel = 4
+  }
+  // Attach in the opposite order. The first load must pay for the tank
+  // before that truck can move with its exhausted cargo allowance.
+  for (const id of ['next', 'first']) configure(s, s.units[id], 'cargo', u.id)
+  trucks.first.remaining.fuel = 0
+  const before = structuredClone(s)
+  assert.ok(movementProbe(s, 'axis')(u.id).includes('D2005'))
+  assert.deepEqual(s, before)
+  const moved = choose(s, 'move', 'axis', { unit: u.id, path: ['D2005'] })
+  assert.equal(moved.registers.transport.trucks.first.cargo.fuel, 0)
+  assert.equal(moved.registers.transport.trucks.next.cargo.fuel, 4)
+  trucks.first.cargo.fuel = trucks.next.cargo.fuel = 0
+  progress(s, u).cp = 5
+  s.registers.supply.origins[u.id] = 'D2003'
+  s.depots.here = { id: 'here', side: u.side, hex: u.hex, kind: 'dump', stock: { ...u.stock, fuel: 4 } }
+  assert.deepEqual(movementProbe(s, 'axis')(u.id), [])
+  s.depots.here.hex = 'D2003'
+  assert.ok(movementProbe(s, 'axis')(u.id).includes('D2005'))
+  assert.equal(s.depots.here.stock.fuel, 4)
 })
 
 test('E-040, §8.85 A2802 is the real gateway and overflow follows the coastal road', () => {

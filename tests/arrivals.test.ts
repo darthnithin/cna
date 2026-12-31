@@ -400,6 +400,9 @@ test('§4.44b Deacon refit reserves only trained stock, refunds interruptions an
 
 test('A full or occupied Cairo delays landing without creating an illegal stack or losing the delivery', () => {
   const s = state()
+  const air = s.registers.air
+  Object.freeze(air)
+  for (const row of Object.values(air)) if (row && typeof row === 'object') Object.freeze(row)
   for (const hex of cairo) {
     s.units[hex] = makeUnit('cw', { id: hex, hex, kind: 'infantry', toe: 6, cpa: 10, stacking: stackLimit(hex) })
   }
@@ -417,6 +420,7 @@ test('A full or occupied Cairo delays landing without creating an illegal stack 
   assert.ok(stackValue(s, cairo[0], 'cw') <= stackLimit(cairo[0]))
   assert.deepEqual(trucks(s), { light: 5, medium: 20, heavy: 0 })
   assert.deepEqual(s.world!.landTrack!.pending, [])
+  assert.equal(s.registers.air, air)
 })
 
 test('A blocked shipment cannot bypass its withdrawal deadline', () => {
