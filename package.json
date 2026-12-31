@@ -15,6 +15,7 @@
     "cna": "node src/cli.ts",
     "bots": "node src/cli.ts play",
     "tournament": "node tools/tournament.ts",
+    "verify:tournament": "node tools/verify-tournament.ts",
     "replay": "node src/cli.ts replay",
     "verify:data": "node tools/verify-data.ts",
     "audit": "npm run verify:data && node tools/audit-decisions.mjs && node tools/audit-map.mjs && node tools/audit-oa.mjs && node tools/audit-scenarios.mjs && node tools/audit-tables.mjs",
@@ -22,7 +23,7 @@
     "verify:bots": "node tools/verify-bots.ts",
     "verify:example": "node tools/verify-example.ts",
     "compare:brevity": "node tools/brevity/compare.ts",
-    "verify": "npm run audit && npm run check && npm test && npm run build && npm run verify:example"
+    "verify": "npm run audit && npm run check && npm test && node tools/report-tournament.ts && npm run build && npm run verify:example"
   },
   "dependencies": {
     "zod": "^4.6.7"

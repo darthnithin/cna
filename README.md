@@ -48,7 +48,7 @@ node src/cli.ts replay agents.json.gz
 Use trusted programs. Each runs with your operating system permissions.
 
 - [Player protocol and bot example](docs/playing.md) explains the TypeScript API, JSON Lines interface, private views and replay format.
-- [Commander trials](docs/tournament.md) explain the side swaps, scoring and replay checks behind each comparison.
+- [Commander trials](docs/tournament.md) explain the side swaps, scoring and replay checks. The [score sheets](docs/commander-results.md) show each game against the original script.
 - [Scenario guide](docs/scenarios.md) lists all eight starts, dates, modes and victory conditions.
 - [Operation Brevity](docs/decisions/brevity.md) is an additional two-stage training scenario for the Land Game. Run `node src/cli.ts play --scenario brevity`.
 - [Two-engine comparison](docs/brevity-comparison.md) repeats 77 Brevity games against the independent Rust implementation using the same orders and die faces.
@@ -66,7 +66,7 @@ To watch another match, use `npm run viewer -- --log game.json --out dist/game.h
 
 ## Verify and build
 
-`npm run verify` runs the offline data comparisons, type check, tests, build and example replay. `npm run verify:scenarios` is a longer check of every scenario in every mode with both sides taking the default decisions. The former includes active play. The latter stresses the calendar, compulsory effects, scoring and exact replay.
+`npm run verify` runs the offline data comparisons, type check, tests, tournament record checks, build, example replay and viewer readback. `npm run verify:scenarios` is a longer check of every printed scenario in every mode with both sides taking the default decisions. It stresses the calendar, compulsory effects, scoring and exact replay.
 
 `npm run build` produces a [portable distribution](docs/portable.md). Keep its files together. It includes the CLI, a JavaScript module, the data, the example agents and logs, `orders.json` and the state machine in JSON and Graphviz DOT. Run `node dist/cna.mjs --help` for commands.
 

@@ -97,10 +97,12 @@ export function readSample(sample: Evaluation, folder: string) {
 if (import.meta.main) {
   const { values } = parseArgs({ options: {
     receipts: { type: 'string', default: 'docs/benchmarks' },
-    logs: { type: 'string' }, replay: { type: 'boolean' },
+    logs: { type: 'string' }, replay: { type: 'boolean' }, sample: { type: 'string' },
   } })
   assert.ok(!values.replay || values.logs, 'Use --replay with --logs <directory>')
+  assert.ok(values.sample === undefined || evaluations.some(s => s === values.sample), 'Unknown sample')
   for (const sample of evaluations) {
+    if (values.sample !== undefined && sample !== values.sample) continue
     const games = readSample(sample, values.receipts)
     if (values.logs) for (const r of games) {
       const name = [r.scenario, r.seed, r.challenger, r.opponent, r.side].join('-') + '.json.gz'

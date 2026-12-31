@@ -1,6 +1,6 @@
 # Campaign engine roadmap
 
-All eight printed games have completed under two scripted commanders. The independent Brevity comparison found a combat sequencing bug. Both published replays and all 44 standalone checks now use the correction. The optimized engine has passed the same checks. Both 3D replays have been verified. Bot evaluation and repeated performance measurements are under way.
+All eight printed scenarios run from setup through scoring. The independent Brevity comparison found a combat sequencing bug. The optimized engine passes all 44 standalone checks with that correction. Four [3D replays](docs/viewer.md) show two different full campaigns, a supply expedition and a three-stage battle.
 
 ## 1. Standalone game engine — verified
 
@@ -12,6 +12,7 @@ All eight printed games have completed under two scripted commanders. The indepe
 - [x] Exercise discretionary setup and interacting procedures. Run all eight games with active commanders and replay them to identical private states. The [333-stage campaign](examples/campaign.json.gz) records 33,839 orders and 7,893 rolls.
 - [x] Complete all 32 scenario and mode combinations and compare both published examples with the packaged CLI byte for byte. [Verification results](docs/verification.md) include limitations, repeatable commands and the [reference digests](docs/verification.json).
 - [x] Test contested openings for the three eligible starts and a second 333-stage campaign in air mode with earned aces.
+- [x] Run [two independent programs](docs/playing.md#run-external-agents) with private streams. Reject wrong-side and stale commands. Handle a disconnected player by saving accepted orders and resuming from replay.
 
 See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md). The default-policy matrix checks compulsory procedures. Active games exercise player strategy and optional orders.
 
@@ -33,15 +34,16 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 
 - [x] Render the real board, terrain, key routes and positions from a recorded campaign. Deliver a portable viewer that works offline.
 - [x] Make time navigable by turn, stage and action. Support inspection of units, movement, combat and supply without changing the replay. Distinguish the two player perspectives from an omniscient postgame view.
-- [x] [Read both exported files back](tools/verify-viewer.ts) and match every order, die and final digest to its log. Check both perspectives and the map at 429 campaign positions and 47 Last Chance positions.
+- [x] [Read all four exported files back](tools/verify-viewer.ts) and match every order, die and final digest to its log. Check both perspectives and the map at 429 original campaign positions, 440 commander campaign positions, 152 Italian Campaign positions and 47 Last Chance positions.
+- [x] [Export new replays offline](docs/portable.md) without the development environment. Test the extracted package outside the checkout. Reproduce the 333-stage campaign HTML byte for byte.
 - [x] Verify navigation, legibility and rendering in Chrome. Inspect desktop, narrow and phone-sized layouts. Physical touchscreen gestures remain untested. [Controls and examples](docs/viewer.md)
 
-## 4. Improve a playing bot — in progress
+## 4. Improve a playing bot — verified against the original script
 
 - [x] Check [paired histories](tests/paired-positions.test.ts) that differ only in the opponent's private information. Test legal moves, validation and both player interfaces.
 - [x] Fix [evaluation seeds and scoring](docs/tournament.md) before tuning the challenger.
 - [x] Build a [reproducible tournament harness](tools/tournament.ts) with side swaps, independent replay checks and separate tuning and holdout seeds.
 - [x] Preserve the original script as the baseline. Give all contenders the same player-facing information and legal-order interface.
 - [x] [Measure lost ground and supply shortfalls](docs/tournament.md#development-runs). Improve movement, objective selection, combat, logistics and endgame decisions. Run a full campaign with the improved commander on both sides.
-- [ ] Play paired matches with each contender on each side. Fix the scenario and seed within each pair. Keep evaluation positions separate from tuning positions and report wins, draws, scores, illegal orders and runtime.
-- [ ] Rerun the strongest policies with fresh seeds, validate their logs and retain measured improvements with replay examples. Record the limits of the evaluation.
+- [x] Play paired matches with each contender on each side. Fix the scenario and seed within each pair. Keep evaluation positions separate from tuning positions and report [wins, draws, scores, illegal orders and runtime](docs/commander-results.md).
+- [x] Keep the final commander unchanged for both samples. It earned 35 of 48 points on held-out printed starts and 23.5 of 32 on confirmation. All 90 games including the separate Brevity exercise replayed exactly. Preserve the [replay examples](docs/verification.md#alternative-commanders) and [limits of the comparison](docs/tournament.md#results-against-the-original-script).

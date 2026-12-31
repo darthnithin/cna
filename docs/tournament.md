@@ -2,6 +2,21 @@
 
 This protocol was fixed before tuning the challenger. The reference is the [original scripted bot](../src/bots.ts). Keep the reference available even when the challenger improves. Each bot receives only its own [player port](playing.md), including public geography, its own ledger choices, validation and candidate moves. A match gets two fresh bot instances. Neither player receives the seed, log, host state or score calculation. Scenario goals and rules are public.
 
+## Results against the original script
+
+The final [commander](../src/strategy/index.ts) earned just under three quarters of the available points on both reserved samples. The [paired score sheets](commander-results.md) give the game points, victory grade and separate records as Axis and Commonwealth.
+
+| Eight printed starts | Wins | Draws | Losses | Commander points | Script points |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Held out | 32 | 6 | 10 | 35 of 48 (72.9%) | 13 of 48 (27.1%) |
+| Confirmation | 22 | 3 | 7 | 23.5 of 32 (73.4%) | 8.5 of 32 (26.6%) |
+
+The commander won on **both sides at every reserved seed** in The Italian Campaign, Operation Crusader and The Long Retreat. In The Last Chance it won every Commonwealth game but lost as the Axis on seeds 31217 and 140279. The [western supply expedition](viewer.md#see-how-a-supply-route-changes-the-result) illustrates one way to change the result. In all five Italian Campaign games as the Commonwealth the commander built two dumps and scored 100 to the script's 70.
+
+The policy still has clear weaknesses. In The Race for Tobruk the Commonwealth always won. In both long campaigns the Axis always won. Changing the commander could change the score without reversing the outcome. Graziani's Offensive produced nine draws in ten games. These are repeated starts against a fixed opponent. They give no estimate of strength against a human or an adaptive strategy. The new policy specializes in the printed objectives, routes and starting forces.
+
+The separate Brevity exercise gave six wins in the held-out sample and four in confirmation. All 90 games completed and replayed, with 790,136 accepted orders, 171,035 rolls and zero illegal submissions. The engine declined 3,873 of 29,641 proposed orders checked by the commander and 12,252 of 27,373 checked by the script. Each bot could change its mind before submitting. Most orders were passes, including phase confirmations. In the 48 held-out printed games, 33,905 commander orders and 27,950 script orders were other actions.
+
 ## Paired games
 
 Within a pair use the same scenario, rules, opening and random seed. First give the challenger the Axis, then the Commonwealth. The engine consumes dice in order. Different actions can lead to different numbers of rolls, so a shared seed cannot guarantee identical rolls for particular events. A fair comparison requires playing both sides. For a repeatable dice-for-dice comparison of *identical* orders, see [Operation Brevity](brevity-comparison.md).
@@ -69,4 +84,26 @@ A first successful column narrowed the loss to 70–50. Using the 1st King's Roy
 
 The Race for Tobruk opens with the nearest Axis division 72 hexes from the objective. The earlier 60-hex search excluded it. The commander now plans farther ahead, adds truck columns to the 5th Light and Ariete divisions and detaches engineers near the perimeter under §§10.29 and 23.11. On 1979 the two formations reached C4806 and made six assaults. The Commonwealth held the city. This tactic demonstrated an ability to reach and fight for the objective. It has yet to show a win there as the Axis.
 
-The version tested next is frozen as `commander`. No selection or tuning uses the held-out or confirmation samples.
+## Repeating the evaluation
+
+Revision `1382ea0` froze `commander` before either reserved sample was run. Both samples used exactly that policy. Neither sample was used for selection or further tuning. The [result tables](commander-results.md) give the score, grade and seed for each pair. The tables distinguish wins from the Axis or Commonwealth's game points.
+
+To run the experiment from scratch, create a fresh output directory and run the following commands from the project root. Each sample includes long campaigns, each played once and replayed once per leg.
+
+```sh
+mkdir -p coverage/trials
+node tools/tournament.ts --challenger commander --sample holdout --save coverage/trials/holdout > coverage/trials/commander-holdout.jsonl
+node tools/tournament.ts --challenger commander --sample confirmation --save coverage/trials/confirmation > coverage/trials/commander-confirmation.jsonl
+npm run verify:tournament -- --receipts coverage/trials --logs coverage/trials
+npm run verify:tournament -- --logs coverage/trials --replay
+```
+
+The first verification checks the new records against the new logs. The second compares the logs against the published records and reconstructs the terminal states, ignoring machine-dependent timings. For one sample, add `--sample holdout` or `--sample confirmation`. To check the published tables offline without replay files, use `node tools/report-tournament.ts`.
+
+The [verifier](../tools/verify-tournament.ts) rejects a missing side, repeated seed within a side and scenario, incorrect score, altered log or mismatched receipt. During play the [runner](../tools/tournament.ts) compares each entire private state with a fresh reconstruction. The independent replay check recomputes the ordered rolls, end position and scored facts with both players absent. A failed game stops the run.
+
+For a closer look, take any completed game from the output directory and build an [interactive replay](viewer.md).
+
+```sh
+node dist/cna.mjs viewer --log coverage/trials/holdout/italian-31217-commander-scripted-cw.json.gz --out trial.html
+```
