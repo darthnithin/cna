@@ -8,6 +8,7 @@ import { capacity } from './rules/air.ts'
 import { cap } from './rules/aircombat.ts'
 import { armorTargets } from './rules/combat.ts'
 import { isReplacement } from './rules/forces.ts'
+import { dumpRoom } from './rules/supply.ts'
 import { firstLine } from './rules/transport.ts'
 import { airScheduleView } from './setup/air-arrivals.ts'
 import { openingAreas } from './setup/deployment.ts'
@@ -178,6 +179,10 @@ function supplyView(s: Game, actor: Side, owns: (id: string) => boolean) {
   const sites = new Set(Object.values(s.depots).filter(d => d.side === actor).map(d => d.hex))
   return {
     sites: select(r.sites, h => sites.has(h)), excess: select(r.excess, ownDepot),
+    room: project(select(s.depots, ownDepot), d => ({
+      fuel: dumpRoom(s, d, 'fuel'), ammo: dumpRoom(s, d, 'ammo'),
+      water: dumpRoom(s, d, 'water'), stores: dumpRoom(s, d, 'stores'),
+    })),
     origins: select(r.origins, owns), fuelPaid: select(r.fuelPaid, owns),
     emergencies: select(r.emergencies, (_, side) => side === actor), mustRetreat: select(r.mustRetreat, owns),
     captured: r.captured.filter(ownDepot), attempted: r.attempted.filter(ownDepot),
@@ -330,6 +335,7 @@ function airView(s: Game, actor: Side, owns: (id: string) => boolean) {
   const flights = new Set(Object.values(planes).map(p => p.flight?.id))
   return {
     schedule: airScheduleView(s, actor),
+    earnedAces: !!s.world?.earnedAces,
     bases: project(select(a.bases, base), b => ({
       ...b, level: capacity(s, b), departures: b.departures.filter(ownSquad),
       landings: b.landings.filter(ownSquad), providers: b.providers.filter(ownSquad),
@@ -364,7 +370,9 @@ export function observe(s: Game, actor: Side) {
     phasing: s.phasing, repeat: s.repeat, weather: s.weather, railClosure: s.railClosure,
     pending: s.pending, confirmed: s.confirmed, result: s.result, rommel: s.rommel,
     control: s.world.control, railControl: s.world.railControl ?? {},
-    ...(s.phase === 'setup' ? { deployment: openingAreas(s, actor) } : {}),
+    ...(s.phase === 'setup' ? {
+      deployment: openingAreas(s, actor), openingSupplies: s.world.openingSupplies?.[actor] ?? [],
+    } : {}),
     units: select(s.units, owns), depots: select(s.depots, (_, d) => d.side === actor),
     enemy: opposingMap(s, actor),
     registers: {

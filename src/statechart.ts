@@ -15,7 +15,7 @@ export function statechart() {
     { kind: 'fallback', role: 'defender', rule: '15.82, 27.77', orders: ['combat.fallback'] },
     { kind: 'prisoners', role: 'captor', rule: '28.12', orders: [...commands.keys()].filter(intakeOrder) },
     { kind: 'intercept', role: 'raider', rule: '27', orders: ['recon.intercept'] },
-  ].map(i => ({ ...i, phases: [...new Set(i.orders.flatMap(n => commands.get(n)!.phases))] }))
+  ].map(i => ({ ...i, phases: [...new Set(i.orders.flatMap(n => commands.get(n)!.phases))].filter(p => p !== 'convoyAttack') }))
   const nodes = phases.filter(p => p !== 'convoyAttack').map(id => {
     const n = graph[id]
     const role = automatic.has(id) ? 'engine' : id === 'organization' ? 'initiative' :

@@ -38,7 +38,7 @@ export function stateHash(s: Game) {
 export function orderSchema(name: string) {
   const play = commands.get(name)
   check(play, 'Unknown commander order ' + name)
-  return { name, phases: [...play.phases], role: play.role, rule: play.rule,
+  return { name, phases: play.phases.filter(p => p !== 'convoyAttack'), role: play.role, rule: play.rule,
     data: z.toJSONSchema(play.schema, { io: 'input', unrepresentable: 'any', target: 'draft-7' }) }
 }
 export function orderCatalog() {

@@ -20,6 +20,7 @@ const help = `CNA   •   The Campaign for North Africa
 
 play uses two scripted commanders. session reads one JSON request per line.
 Use --opening-roll to contest an eligible scenario's historical initiative.
+Use --earned-aces in the full-length campaign with air operations (§40.18).
 A state dump and the log contain both sides' private records. Keep them with the host.`
 
 function read(file: string) { return JSON.parse(readFileSync(file, 'utf8')) }
@@ -39,7 +40,7 @@ async function main() {
     allowPositionals: true, strict: true, options: {
       help: { type:'boolean', short:'h' }, scenario:{ type:'string' }, mode:{ type:'string' }, seed:{ type:'string' },
       'opening-roll': { type:'boolean' }, log:{ type:'string' }, state:{ type:'string' }, dot:{ type:'boolean' },
-      resume:{ type:'string' },
+      resume:{ type:'string' }, 'earned-aces': { type:'boolean' },
     },
   })
   if (!cmd || cmd === 'help' || v.help) return console.log(help)
@@ -51,13 +52,14 @@ async function main() {
   check(!(v.log && v.state && resolve(v.log) === resolve(v.state)), 'Use separate log and state paths')
   check(!v.resume || cmd === 'session', '--resume is only for session')
   if (cmd === 'replay' || v.resume) {
-    check(!v.scenario && !v.mode && !v.seed && !v['opening-roll'], 'Replays use the options from the record')
+    check(!v.scenario && !v.mode && !v.seed && !v['opening-roll'] && !v['earned-aces'], 'Replays use the options from the record')
     const source = arg ?? v.resume
     check(source, 'Specify a log file to replay')
     check(!v.state || resolve(source) !== resolve(v.state), 'Keep the input log separate from state output')
   }
   const config = configSchema.parse({scenario: v.scenario ?? 'last-chance', mode: v.mode,
-    seed: v.seed === undefined ? undefined : Number(v.seed), openingRoll: v['opening-roll']})
+    seed: v.seed === undefined ? undefined : Number(v.seed), openingRoll: v['opening-roll'],
+    ...(v['earned-aces'] ? { earnedAces: true } : {}) })
   const match = cmd === 'replay' ? replay(read(arg!)) : v.resume ? replay(read(v.resume)) :
     cmd === 'play' ? playBots(config) : createMatch(config)
   if (cmd === 'session') {

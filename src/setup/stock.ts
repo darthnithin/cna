@@ -28,6 +28,14 @@ type Start = {
   group: number, sides: Record<Side, Lists>, start: { game_turn: number, opstage: number },
   abstractions: { air: Changes, logistics: Changes, air_and_logistics: Changes }
 }
+// A printed allocation is distinct from its physical dump. Several air and
+// land allocations may contribute to one dump under §59.52.
+export type OpeningSupply = {
+  id: string, row: number, kind: Depot['kind'], hex: string, stock: Stock, movable: boolean, pooled: boolean,
+}
+declare module '../model.ts' {
+  interface World { openingSupplies?: Record<Side, OpeningSupply[]> }
+}
 const unique = (values: string[]) => [...new Set(values)]
 const positions = (p: Placement): string[] => p.box ? [p.box === 'tripoli' ? 'Tripoli' : p.box]
   : p.place ? [p.place].flat().flatMap(name => place(name)) : p.hexes ?? []
@@ -238,6 +246,19 @@ function firstLines(s: Game, start: Start, side: Side) {
   return lines
 }
 
+/** §59.42. Preserve the deployment allotment, including the two named
+ * sub-allotments in Crusader, even if other forces share the same hex. */
+export function checkOpeningHost(s: Game, host: Unit, trucks: Unit[]): void {
+  const lines = firstLines(s, scenarioData(s) as Start, host.side)
+  check(host.id !== 'unit:de:rommel' && !['sgsu', 'truck', 'raider'].includes(host.kind),
+    '§59.42 Select a deployed land unit')
+  for (const u of trucks) {
+    const i = Number(u.id.split(':')[3])
+    check(u.id.startsWith('truck:' + host.side + ':line:') && lines[i]?.units.includes(host),
+      '§59.42 Truck group is outside the target’s deployment allotment')
+  }
+}
+
 function convoyPools(s: Game, start: Start, side: Side): Pool[] {
   const { air, air_and_logistics } = start.abstractions
   if (s.mode === 'land' && air_and_logistics.motorisation?.unattached) {
@@ -319,24 +340,11 @@ function frontLine(s: Game): string[] {
   return [...line]
 }
 
-// Deployment changes can shift the front even if the actor never touches a
-// supply marker. Only the printed groups are subject to §63.35/82/83.
-function checkFront(s: Game) {
-  const front = frontLine(s)
-  for (let i = 1; i <= (s.logistics ? 13 : s.air ? 17 : 15); i++) {
-    const d = s.depots['depot:cw:' + i]
-    const range = Math.min(...front.map(h => distance(h, d.hex)))
-    const legal = s.logistics ? (i <= 5 ? range <= 1 : range > 1)
-      : i <= 13 ? range === 0 : range > (i <= 15 ? 2 : 3)
-    check(legal, '§§63.35, 63.82–83 Deployment would invalidate Commonwealth supply sites')
-  }
-}
-
 /** §§59.43–44. Check all opening allotments after either army changes its deployment.
  * The first four parts of a convoy ID identify its scenario pool even after a split. */
 export function checkConvoySites(s: Game, side: Side): void {
   const start = scenarioData(s) as Start
-  if (start.group === 4 && side === 'cw') checkFront(s)
+  if (s.world?.openingSupplies) checkSupplyPlan(s, start, side)
   const pools = convoyPools(s, start, side)
   const board = boardIndex(s)
   const bases = new Set(Object.values(s.registers.air.bases).filter(b => b.side === side && b.region === 'map').map(b => b.hex))
@@ -383,6 +391,179 @@ function suppliesFor(s: Game, start: Start, side: Side) {
   return [...rows, ...changes.adds?.[side]?.supply ?? []]
 }
 
+function checkSupplyPlan(s: Game, start: Start, side: Side) {
+  const plan = s.world!.openingSupplies![side]
+  const rows = suppliesFor(s, start, side)
+  const group = start.group === 5 ? 1 : start.group
+  const fields = Object.values(s.registers.air.bases).filter(b => b.side === side && b.region === 'map')
+  const line = group === 4 && side === 'cw' ? frontLine(s) : []
+  const range = (h: string) => Math.min(...line.map(a => distance(a, h)))
+  const board = boardIndex(s)
+  const enemy = new Set(Object.values(s.units).filter(u => u.side !== side && u.status === 'active').map(u => u.hex))
+  const foreign = new Set([...Object.values(s.depots), ...Object.values(s.registers.air.bases)]
+    .filter(d => d.side !== side).map(d => d.hex))
+  const land = new Set<string>()
+  const crusader: OpeningSupply[] = []
+  for (const d of plan) {
+    const h = d.hex
+    const p = rows[d.row].placement
+    check(h === 'Tripoli' || (isLand(h) && !h.startsWith('M') && !enemy.has(h) && !foreign.has(h)),
+      '§59.51 Illegal supply site')
+    if (s.logistics && !p.air_facility) {
+      check(!land.has(h), '§59.52 Select distinct land dump sites')
+      land.add(h)
+    }
+    if (p.not_within) check([...enemy].every(e => distance(h, e) > p.not_within!.hexes), '§60.34 Too near a Commonwealth unit')
+    const base = fields.filter(b => b.hex === h)
+    if (d.kind === 'dummy') check(!base.length, '§59.53 No dummy on an air facility')
+    if (!d.movable) continue
+    check(!board.controlled(h, other(side)) && !board.hostileZone(h, side), '§59.51 Enemy-controlled supply site')
+    check((!p.sheets || p.sheets.includes(cell(h).sheet)) && (!p.region || country(h) === p.region) &&
+      (!p.west_of || east(h) < east(p.west_of)), '§59.51 Supply site is outside the allotted area')
+    if (p.air_facility) {
+      check(base.some(b => b.id !== 'kabrit' && (group !== 1 || side !== 'axis' || b.kind === 'airfield')) &&
+        !(group === 4 && side === 'axis' && (h === 'C4807' || h === 'D3714')), '§59.52 Ineligible air facility')
+    } else if (group === 3 && p.hexes && ['B4933', 'C3532'].includes(p.hexes[0])) {
+      crusader.push(d)
+      check(side === 'axis' ? h[0] === 'B' : (h[0] === 'D' && (s.logistics || h !== 'D3714')) ||
+        (s.logistics ? h[0] === 'C' : p.hexes.includes(h)), '§62.35 Ineligible forward supply site')
+    } else {
+      const listed = positions(p)
+      check(!listed.length || listed.includes(h), '§59.51 Supply site is outside the listed locations')
+    }
+    if (line.length) {
+      const r = range(h)
+      const legal = s.logistics ? (d.row === 0 ? r <= 1 : d.row === 2 || r > 1)
+        : d.row === 0 ? r === 0 : r > (d.row === 1 ? 2 : 3)
+      check(legal, '§§63.35, 63.82–83 Deployment would invalidate Commonwealth supply sites')
+    }
+  }
+  for (const [i, row] of rows.entries()) {
+    const entries = plan.filter(d => d.row === i)
+    const sites = unique(entries.map(d => d.hex))
+    if (row.placement.together) check(sites.length === 1, '§60.92 Place the entire group in one hex')
+    if (group === 2 && side === 'cw' && !s.logistics && i === 2) {
+      check(sites.every(h => entries.filter(d => d.hex === h).length <= 2), '§61.72 At most two regulars per dump site')
+    }
+    if (!entries.some(d => d.pooled) && !(group === 4 && s.logistics && i <= 1)) continue
+    // A row is one conserved allowance. Apply percentage limits to each
+    // commodity, not the aggregate load or the combined land/air dump.
+    for (const r of supplies) {
+      const total = row[r] ?? 0
+      check(entries.reduce((n, d) => n + d.stock[r], 0) === total, '§59.51 Supply pool must balance')
+      if (row.placement.air_facility || !total) continue
+      for (const d of entries) {
+        const n = d.stock[r]
+        if (group === 2) check(side === 'axis' ? n * 2 <= total : n >= 50 && n * 4 <= total,
+          '§§61.36, 61.44 Outside the supply pool limits')
+        if (group === 3) check(n * 5 >= total, '§§62.35, 62.45 Each active dump requires at least 20%')
+        if (group === 4 && side === 'axis') check(n <= (entries.length === 3 ? Math.ceil(total / 3) : Math.floor(total * 33 / 100)),
+          '§63.45 One Axis dump holds more than one third of the pool')
+      }
+    }
+  }
+  if (crusader.length) {
+    const onD = unique(crusader.filter(d => d.hex[0] === 'D').map(d => d.hex))
+    if (s.logistics) {
+      const fixed = rows[crusader[0].row].placement.hexes!
+      check(fixed.every(h => crusader.some(d => d.hex === h)) && (side === 'axis' || onD.length === 2),
+        '§§62.35, 62.45 Preserve named sites and the C/D split')
+    } else if (side === 'cw') {
+      const regular = crusader.filter(d => d.kind === 'regular')
+      check(onD.length <= 2 && unique(regular.map(d => d.hex)).length === regular.length,
+        '§62.62 At most two D sites and one regular per forward site')
+    }
+  }
+  if (group === 4 && side === 'axis') {
+    if (s.logistics) check(plan.filter(d => d.row <= 2 && d.hex[0] !== 'D').length >= 5,
+      '§63.45 At least five dumps must be on A–C')
+    else check(plan.filter(d => d.row <= 1 && d.hex[0] !== 'D').length <= 4,
+      '§63.82 At most four discretionary counters on A–C')
+  }
+  if (group === 4 && side === 'cw') {
+    check(compulsory.every(h => plan.some(d => d.hex === h && d.kind !== 'dummy')),
+      '§§63.35, 63.82 Cover all three compulsory Commonwealth sites')
+    if (s.logistics) check(plan.filter(d => range(d.hex) <= 1).length <= 5,
+      '§63.35 At most five dumps near the front')
+    if (s.air && !s.logistics) check(unique(plan.filter(d => d.kind === 'depot').map(d => d.hex)).length === 2,
+      '§63.83 Use two different rear air facilities')
+  }
+}
+
+/** Coalesce land and air stocks only when placing the actual map markers. */
+function issueOpeningSupplies(s: Game, start: Start, side: Side) {
+  const rows = suppliesFor(s, start, side)
+  const plan = s.world!.openingSupplies![side]
+  const physical: Depot[] = []
+  const at = (h: string) => physical.filter(d => d.hex === h)
+  const put = (hex: string, kind: Depot['kind'], stock: Stock) => {
+    const existing = s.logistics && at(hex)[0]
+    if (existing) {
+      check(existing.kind === 'dump' && kind === 'dump', '§59.52 Cannot merge a dummy')
+      for (const r of supplies) existing.stock[r] += stock[r]
+    } else {
+      const id = 'depot:' + side + ':' + (physical.length + 1)
+      physical.push({ hex, id, side, kind, stock: { ...stock } })
+    }
+  }
+  for (const d of plan) {
+    if (d.pooled && rows[d.row].placement.air_facility && !supplies.some(r => d.stock[r])) continue
+    put(d.hex, d.kind, d.stock)
+  }
+  if (s.logistics && s.air) for (const b of Object.values(s.registers.air.bases)) {
+    if (b.side === side && b.region === 'map' && !at(b.hex).length) put(b.hex, 'dump', emptyStock())
+  }
+  // A loaded §59.66C counter remains separate and counts against the site limit.
+  const prefix = 'depot:' + side + ':'
+  for (const d of Object.values(s.depots)) if (d.id.startsWith(prefix)) {
+    delete s.depots[d.id]
+    delete s.registers.supply.excess[d.id]
+    if (!s.logistics) --s.registers.supply[d.kind === 'dummy' ? 'dummies' : 'received'][side]
+  }
+  for (const d of physical) {
+    const stack = at(d.hex)
+    const site = siteAt(s, d.hex)
+    const limit = site === 'city' ? 5 : site === 'box' ? Infinity : 3
+    const overflow = stack.length > limit + Number(stack.some(row => row.kind === 'depot'))
+    const exception = s.logistics ? (start.group === 1 || start.group === 5) && side === 'cw' && d.hex === 'D3714'
+      : overflow && !plan.some(a => a.hex === d.hex && a.movable)
+    if (exception && s.logistics) check(d.stock.stores <= 4000, '§60.44 The printed stores excess cannot grow')
+    addDepot(s, d, undefined, exception)
+  }
+}
+
+/** Apply swaps and redistributions atomically, then generate physical markers
+ * again. The owner selects locations and quantities, never a scenario row,
+ * an exception, a marker type, a count or a new supply allowance. */
+export function changeOpeningSupplies(s: Game, side: Side,
+  changes: { id: string, hex?: string, stock?: Partial<Stock> }[]): void {
+  const plan = s.world?.openingSupplies?.[side]
+  check(s.phase === 'setup' && plan && unique(changes.map(c => c.id)).length === changes.length,
+    '§59.51 Choose each opening allocation at most once')
+  const start = scenarioData(s) as Start
+  const front = start.group === 4 && side === 'cw' ? frontLine(s) : []
+  for (const change of changes) {
+    const d = plan.find(entry => entry.id === change.id)
+    check(d && (change.hex || (change.stock && Object.keys(change.stock).length)),
+      '§59.51 Select a friendly allocation and its new site or quantities')
+    if (change.hex) {
+      check(d.movable && isLand(change.hex), '§59.51 Supply allocation has no choice of such a site')
+      d.hex = change.hex
+      if (s.logistics && start.group === 4 && d.row <= 1) {
+        const forward = side === 'axis' ? d.hex[0] === 'D' : front.some(h => distance(h, d.hex) <= 1)
+        d.row = forward ? 0 : 1
+      }
+    }
+    if (change.stock) {
+      check(d.pooled, '§59.51 Only pooled starting amounts can change')
+      Object.assign(d.stock, change.stock)
+    }
+  }
+  checkSupplyPlan(s, start, side)
+  issueOpeningSupplies(s, start, side)
+  checkConvoySites(s, side)
+}
+
 function depots(s: Game, start: Start, side: Side) {
   const group = start.group === 5 ? 1 : start.group
   const rows = suppliesFor(s, start, side)
@@ -391,8 +572,7 @@ function depots(s: Game, start: Start, side: Side) {
   const enemy = new Set(Object.values(s.units).filter(u => u.side !== side && u.status === 'active').map(u => u.hex))
   const line = group === 4 && side === 'cw' ? frontLine(s) : []
   const near = (h: string, range: number) => line.some(f => distance(h, f) <= range)
-  const planned: Depot[] = []
-  const forced = new Set<string>()
+  const planned = s.world!.openingSupplies![side]
   const at = (h: string) => planned.filter(d => d.hex === h)
   const dummy = (row: SupplyRow) => row.kind.startsWith('dummy-')
   const available = (h: string) => isLand(h) && !enemy.has(h) && !air.has(h) && !at(h).length
@@ -402,31 +582,25 @@ function depots(s: Game, start: Start, side: Side) {
     return selected
   }
 
-  function put(hex: string, kind: Depot['kind'], stock: Stock, required = false) {
+  function put(source: SupplyRow, hex: string, kind: Depot['kind'], stock: Stock, required: boolean, pool: boolean) {
     check(hex === 'Tripoli' || (isLand(hex) && !enemy.has(hex)), 'Illegal supply location ' + hex)
     check(!Object.values(s.depots).some(d => d.hex === hex && d.side !== side), 'Enemy supply at ' + hex)
     check(kind !== 'dummy' || !air.has(hex), '§59.53 No dummy dump on an air base')
-    const existing = at(hex)[0]
-    if (s.logistics && existing) {
-      check(existing.kind === 'dump' && kind === 'dump', '§59.52 Cannot merge a dummy at ' + hex)
-      for (const r of supplies) existing.stock[r] += stock[r]
-      return
-    }
-    const id = 'depot:' + side + ':' + (planned.length + 1)
-    if (required) forced.add(id)
-    planned.push({ hex, id, side, kind, stock })
+    const id = 'allocation:' + side + ':' + (planned.length + 1)
+    const movable = !required && !(s.logistics && source.placement.air_facility)
+    planned.push({ hex, id, row: rows.indexOf(source), kind, stock, movable, pooled: pool && kind === 'dump' })
   }
 
-  function distribute(row: SupplyRow, sites: string[], pool = false, required = false) {
+  function distribute(row: SupplyRow, sites: string[], pool = false, required = false, rates: Partial<Stock> = row) {
     const kind = dummy(row) ? 'dummy' : s.logistics ? 'dump' : (row.fuel ?? 0) > 60 ? 'depot' : 'regular'
     check(sites.length, 'No sites for ' + s.scenario + '/' + side + '/' + kind)
     for (const [i, h] of sites.entries()) {
       const stock = emptyStock()
       for (const r of supplies) {
-        const n = row[r] ?? 0
+        const n = rates[r] ?? 0
         stock[r] = pool ? Math.floor(n / sites.length) + Number(i < n % sites.length) : n
       }
-      put(h, kind, stock, required)
+      put(row, h, kind, stock, required, pool)
     }
   }
 
@@ -515,7 +689,7 @@ function depots(s: Game, start: Start, side: Side) {
       distribute(row, fields.map(b => b.hex), false, true)
       if (group === 4) {
         const minor = eligible.filter(b => b.kind !== 'airfield')
-        distribute({ ...row, ammo: 20, fuel: 25, stores: 10, water: 10 }, minor.map(b => b.hex), false, true)
+        distribute(row, minor.map(b => b.hex), false, true, { ammo: 20, fuel: 25, stores: 10, water: 10 })
       }
       return
     }
@@ -527,6 +701,10 @@ function depots(s: Game, start: Start, side: Side) {
       // Keep discretionary air stocks out of unlimited bases and the overfull §60.44 village.
       const needy = sites.filter(h => !unlimitedBase(s, side, h) && !(group === 1 && h === 'D3714'))
       distribute(row, needy.length ? needy : sites, true)
+      // The owner can redirect this part of the pool during setup.
+      if (needy.length) for (const h of sites) {
+        if (!needy.includes(h)) put(row, h, 'dump', emptyStock(), true, true)
+      }
       return
     }
     sites = sites.filter(h => at(h).length < (siteAt(s, h) === 'city' ? 5 : 3))
@@ -549,17 +727,8 @@ function depots(s: Game, start: Start, side: Side) {
       distribute(row, sites, false, named.length === 1)
     }
   }
-  if (s.air) {
-    rows.filter(r => r.placement.air_facility).forEach(airStores)
-    if (s.logistics) for (const h of air) if (!at(h).length) put(h, 'dump', emptyStock())
-  }
-  for (const d of planned) {
-    const site = siteAt(s, d.hex)
-    const limit = site === 'city' ? 5 : site === 'box' ? Infinity : 3
-    const overflow = at(d.hex).length > limit + Number(at(d.hex).some(row => row.kind === 'depot'))
-    const exception = s.logistics ? group === 1 && side === 'cw' && d.hex === 'D3714' : overflow && forced.has(d.id)
-    addDepot(s, d, undefined, exception)
-  }
+  if (s.air) rows.filter(r => r.placement.air_facility).forEach(airStores)
+  issueOpeningSupplies(s, start, side)
 }
 
 /** §§59.4–6. Called once after deployment and the creation of all on-map air facilities. */
@@ -567,6 +736,7 @@ export function stock(s: Game): void {
   check(s.world?.deployment && s.phase === 'setup', 'Starting stock requires a deployed scenario in setup')
   check(!Object.keys(s.depots).length && !Object.keys(s.registers.transport.trucks).length, 'Starting stock already issued')
   const start = scenarioData(s) as Start
+  s.world.openingSupplies = { axis: [], cw: [] }
   for (const side of sides) depots(s, start, side)
   for (const side of sides) fleet(s, start, side)
   for (const u of Object.values(s.units)) if (u.kind !== 'truck') provision(s, u)

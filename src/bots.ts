@@ -78,17 +78,66 @@ function recon(port: PlayerPort): Decision {
   return pass()
 }
 
-/** March toward the scenario objective, fly reconnaissance, pick a barrage
- * and choose which close assault to resolve first. Other decisions use the
- * rules engine's compulsory effects and documented pass defaults. */
+/** Make use of free opening cargo room in one of the independent convoys. */
+function load(port: PlayerPort): Decision {
+  const v = port.view()
+  if (!v.logistics) return pass()
+  const options = Object.entries(v.registers.transport.trucks)
+    .filter(([id,t]) => t.duty === 'convoy' && isLand(v.units[id].hex))
+    .sort(([a],[b]) => v.units[b].toe - v.units[a].toe)
+  for (const [truck, t] of options.slice(0, 3)) {
+    const cargo = { ...t.cargo, fuel: t.cargo.fuel + 12 }
+    const action = { name: 'setup.load', data: { truck, cargo } }
+    if (port.validate(action).ok) return action
+  }
+  return pass()
+}
+
+/** Choose a forward dump reachable by a single convoy step. The second
+ * order is conditional on what survived movement, wear and interception. */
+function deliver(port: PlayerPort) {
+  const v = port.view()
+  if (!v.logistics) return
+  const t = v.registers.transport.trucks
+  const depots = Object.values(v.depots).filter(d => d.kind === 'dump' && isLand(d.hex) &&
+    v.registers.supply.room[d.id].fuel >= 12)
+  const loads = Object.values(v.units).filter(u => u.status === 'active' && t[u.id]?.duty === 'convoy' &&
+    t[u.id].cargo.fuel > 0 && isLand(u.hex))
+  const goal = via(port.side, v.scenario)
+  depots.sort((a,b) => distance(a.hex, goal) - distance(b.hex, goal) || a.stock.fuel - b.stock.fuel)
+  let attempts = 0
+  for (const d of depots) for (const u of loads) {
+    if (!adjacent(u.hex, d.hex) || !port.moves(u.id).includes(d.hex)) continue
+    const move = { name: 'transport.move', data: { truck: u.id, path: [d.hex] } }
+    if (port.validate(move).ok) return { move, truck: u.id, depot: d.id }
+    if (++attempts >= 3) return
+  }
+}
+
+/** Pick a starting load, deliver fuel, march toward scenario objectives,
+ * fly reconnaissance, fire a barrage and choose an assault. Other decisions
+ * use the rules engine's compulsory effects and documented pass defaults. */
 export function scriptedBot(): Bot {
   const used = new Map<string, number>()
+  let delivery: ReturnType<typeof deliver>
   return port => {
     const s = port.status()
     if (s.interrupt) return pass()
     const key = [s.turn, s.stage, s.phase, port.side].join('.')
     const attempts = used.get(key) ?? 0
     used.set(key, attempts + 1)
+    if (s.phase === 'setup' && !attempts && s.orders.includes('setup.load')) return load(port)
+    if (s.phase === 'trucks' && s.orders.includes('transport.move')) {
+      if (!attempts) {
+        delivery = deliver(port)
+        if (delivery) return delivery.move
+      } else if (attempts === 1 && delivery) {
+        const { truck, depot } = delivery
+        const remaining = port.view().registers.transport.trucks[truck]?.cargo.fuel ?? 0
+        const action = { name: 'transport.unload', data: { truck, depot, resource: 'fuel', amount: Math.min(12, remaining) } }
+        if (remaining && port.validate(action).ok) return action
+      }
+    }
     if (s.phase === 'declaration') return { name: 'declare', data: { first: port.side } }
     if (s.phase === 'organization') {
       const first = s.choices.find(c => c.name === 'select' && c.data.segment === 'water') ??

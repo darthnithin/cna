@@ -349,6 +349,7 @@ function deployer(s: Game) {
   }
 
   function pilots(nation: Nation, counts: Pilots, island = false) {
+    if (s.world?.earnedAces) return
     const fighters = Object.values(air.planes).filter(p => air.squadrons[p.squadron].nation === nation &&
       (p.kind === 'fighter' || p.kind === 'fighterBomber') && (air.bases[p.base].region === 'malta') === island)
     const rank = (p: Plane) => Number(p.refitted) * 1000 + Number(!p.reserve) * 100 + p.maneuver + p.tacAir

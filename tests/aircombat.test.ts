@@ -598,3 +598,44 @@ test('§41.36 destroying a one-level strip costs ten percent of grounded planes 
   assert.equal(capacity(s, s.registers.air.bases.cwField), 0)
   assert.equal(fighters.filter(id => plane(s, id)).length, 9)
 })
+
+test('§§40.18, 45.65 count a combat kill only after fighter recovery and preserve earned ratings above six', () => {
+  let s = add(add(setup(), 'axis', 'fighter', ['a']), 'cw', 'fighter', ['b'])
+  s = act(s, 'supply.add', 'cw', { id: 'kit', kind: 'dump', hex: 'C2626', stock: { stores: 1, fuel: 1 } })
+  s = board(combat(fly(fly(s, 'axis', ['a'], 'capO'), 'cw', ['b'], 'capD')), 7)
+  s.world!.earnedAces = { sequence: { axis: 0, cw: 0 }, pending: {} }
+  s = resolve(s)
+  const id = plane(s, 'a').flight!.pilotId!
+  assert.equal(id, 'pilot:earned:axis:1')
+  assert.equal(s.world!.earnedAces!.pending.b, id)
+  assert.equal(s.registers.air.pilots[id].kills, 0)
+  // Branch the same actual kill with and without material to recover the victim.
+  s.phase = 'airMaintenance'
+  const repaired = act(s, 'air.repair', 'cw', { plane: 'b', provider: 'cwfighter', die: 1 })
+  assert.equal(repaired.registers.air.pilots[id].kills, 0)
+  assert.deepEqual(repaired.world!.earnedAces!.pending, {})
+  assert.equal(plane(repaired, 'b').damage, null)
+  for (const prior of [0, 4, 24, 29, 34]) {
+    Object.assign(s.registers.air.pilots[id], { kills: prior, rating: Math.floor(prior / 5) })
+    const lost = act(s, 'air.repair', 'cw', { plane: 'b', provider: 'cwfighter', die: 2 })
+    const pilot: Game['registers']['air']['pilots'][string] = lost.registers.air.pilots[id]
+    assert.equal(pilot.kills, prior + 1)
+    assert.equal(pilot.rating, Math.floor((prior + 1) / 5))
+    assert.deepEqual(lost.world!.earnedAces!.pending, {})
+    assert.equal(plane(lost, 'b'), undefined)
+    plane(lost, 'a').flight = null
+    lost.phase = 'reorganization'
+    const reassigned = act(lost, 'air.pilot', 'axis', { id, model: 'Hurricane', squadron: 'axisfighter', rating: pilot.rating })
+    assert.equal(reassigned.registers.air.pilots[id].kills, prior + 1)
+  }
+})
+
+test('§40.18 only air-to-air fire awards an immediate bomber kill', () => {
+  let s = add(add(setup(), 'axis', 'fighter', ['a']), 'cw', 'bomber', ['b'])
+  s = board(combat(fly(fly(s, 'axis', ['a'], 'capO'), 'cw', ['b'], 'bombing', {objective: 'personnel'})), 137)
+  s.world!.earnedAces = { sequence: { axis: 0, cw: 0 }, pending: {} }
+  s = resolve(s)
+  assert.equal(plane(s, 'b'), undefined)
+  assert.equal(s.registers.air.pilots['pilot:earned:axis:1'].kills, 1)
+  assert.deepEqual(s.world!.earnedAces!.pending, {})
+})

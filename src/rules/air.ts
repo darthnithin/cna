@@ -53,6 +53,7 @@ interface Squadron {
 }
 interface Pilot {
   id: string, side: Side, squadron: string, model: string, rating: number, available: number
+  kills?: number
 }
 export interface Flight {
   id: string, mission: Mission, theater: Theater, target: string, night: boolean
@@ -85,7 +86,13 @@ interface AirState {
   repairedBases: string[], repairRoll: boolean, maltaUses: number[], commitment: null | { level: number, aircraft: Record<string, { own: number, extra: number }> }
   suez: { month: number, active: number }, deployment: Record<string, string>
 }
-declare module '../model.ts' { interface Registers { air: AirState } }
+declare module '../model.ts' {
+  interface Registers { air: AirState }
+  interface World {
+    /** §40.18. The target plane keys unreconciled losses through §45.65. */
+    earnedAces?: { sequence: Record<Side, number>, pending: Record<string, string> }
+  }
+}
 
 const state = (s: Game) => s.registers.air
 const planes = (s: Game) => Object.values(state(s).planes)
@@ -286,14 +293,18 @@ const setup = [
       }
     }, airGame),
   order('air.pilot', ['setup', 'arrivals', 'reorganization'], 'both', '34.83,40.1',
-    z.strictObject({ id, squadron: id, model: id, rating: z.int().min(1).max(6).refine(n => n !== 5) }),
+    z.strictObject({ id, squadron: id, model: id, rating: z.int().nonnegative() }),
     (s, side, d) => {
       const q = squad(s, side, d.squadron)
       const prior = state(s).pilots[d.id]
-      check(d.rating !== 6 || (q.nation === 'german' && s.turn >= 29 && !Object.values(state(s).pilots).some(x => x.rating === 6 && x.id !== d.id)), '§40.15 Unique ace')
+      if (s.world?.earnedAces) check(prior, '§40.18 No historical pilot arrivals')
+      else {
+        check([1, 2, 3, 4, 6].includes(d.rating), '§40.15 Invalid pilot rating')
+        check(d.rating !== 6 || (q.nation === 'german' && s.turn >= 29 && !Object.values(state(s).pilots).some(x => x.rating === 6 && x.id !== d.id)), '§40.15 Unique ace')
+      }
       if (!prior) check(s.phase !== 'reorganization' && (s.phase === 'setup' || (s.stage === 1 && (s.turn + 1) % 4 === 0) || (d.rating === 6 && s.turn === 29)), '§34.83 Pilot arrival timing')
       else check(prior.side === side && prior.rating === d.rating && prior.available <= ord(s) && pilotReady(s, d.id), '§40.13 Pilot unavailable')
-      state(s).pilots[d.id] = { ...d, side, available: prior ? ord(s) + (d.model === prior.model ? 1 : 3) : 0 }
+      state(s).pilots[d.id] = { ...prior, ...d, side, available: prior ? ord(s) + (d.model === prior.model ? 1 : 3) : 0 }
     }, airGame),
 ]
 
@@ -507,12 +518,17 @@ function reconcileRaid(s: Game) {
       const p = real[i]
       if (i < losses) markLost(s, p)
       else if (p.damage === 'raid') {
+        // The loss belongs to a European reinforcement, with no repair.
+        confirmKill(s, p)
         p.damage = null
         p.flight!.status = 'aborted'
       }
     }
   }
-  for (const p of planes(s)) if (p.temporary) delete a.planes[p.id]
+  for (const p of planes(s)) if (p.temporary) {
+    confirmKill(s, p)
+    delete a.planes[p.id]
+  }
 }
 
 const cargo = z.union([
@@ -901,7 +917,33 @@ function discardCargo(s: Game, p: Plane) {
   }
   if (p.flight) p.flight.cargo = null
 }
+/** A zero-rated fighter pilot needs an identity only on first success.
+ * A plane merely shot down might still get home. Membership of pending is
+ * private to the host until the fate of that airframe is resolved. */
+function claimKill(s: Game, shooter: Plane, victim: Plane) {
+  const book = s.world?.earnedAces
+  if (!book || !shooter.flight || shooter.temporary || !fighter(shooter) || shooter.side === victim.side) return
+  if (!shooter.flight.pilotId) {
+    const id = 'pilot:earned:' + shooter.side + ':' + ++book.sequence[shooter.side]
+    shooter.flight.pilotId = id
+    state(s).pilots[id] = {
+      id, side: shooter.side, squadron: shooter.squadron, model: shooter.model, rating: 0, kills: 0, available: 0,
+    }
+  }
+  book.pending[victim.id] = shooter.flight.pilotId
+}
+function confirmKill(s: Game, victim: Plane) {
+  const book = s.world?.earnedAces
+  if (!book || !Object.hasOwn(book.pending, victim.id)) return
+  const pilot = state(s).pilots[book.pending[victim.id]]
+  delete book.pending[victim.id]
+  if (pilot) {
+    pilot.kills = (pilot.kills ?? 0) + 1
+    pilot.rating = Math.floor(pilot.kills / 5)
+  }
+}
 export function destroyPlane(s: Game, p: Plane) {
+  confirmKill(s, p)
   discardCargo(s, p)
   if (p.flight) p.flight.status = 'aborted'
   delete state(s).planes[p.id]
@@ -919,7 +961,8 @@ function markLost(s: Game, p: Plane) {
     if (p.flight) p.flight.status = 'aborted'
   }
 }
-export function shootDown(s: Game, p: Plane) {
+export function shootDown(s: Game, p: Plane, shooter?: Plane) {
+  if (shooter) claimKill(s, shooter, p)
   if (p.side === 'axis' && p.flight?.theater === 'malta') {
     p.damage = 'raid'
     p.flight.status = 'aborted'
@@ -1195,6 +1238,7 @@ const services = [
       const { ground } = provider(s, side, d.provider, [p], true)
       if (s.logistics) pay(s, ground, 'fuel', 1, d.source)
       pay(s, ground, 'stores', 1, d.source)
+      if (s.world?.earnedAces) delete s.world.earnedAces.pending[p.id]
       p.flight = p.damage = null
       p.armed = p.loaded = p.refitted = p.fueled = p.tankReady = false
       p.pilot = 0

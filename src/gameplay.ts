@@ -26,7 +26,11 @@ import { stock } from './setup/stock.ts'
 import { updateControl } from './world/board.ts'
 import { campaignFacts, finalFacts, noteCampaignOccupation } from './world/victory.ts'
 
-export const configSchema = optionsSchema.safeExtend({ seed: z.int().min(0).max(0xffffffff).default(1979) })
+export const configSchema = optionsSchema.safeExtend({
+  seed: z.int().min(0).max(0xffffffff).default(1979), earnedAces: z.boolean().optional(),
+}).refine(o => !o.earnedAces || o.scenario === 'campaign' && (o.mode === 'full' || o.mode === 'air'), {
+  message: '§40.18 Earned aces require the full-length campaign with the air game',
+})
 export type Config = z.input<typeof configSchema>
 export type ResolvedConfig = z.output<typeof configSchema>
 export const actionSchema = z.strictObject({
@@ -63,9 +67,10 @@ function arrive(s: Game) {
 }
 
 export function startGame(config: ResolvedConfig): Game {
-  const { seed, ...rules } = config
+  const { seed, earnedAces, ...rules } = config
   const s = createGame(rules)
   s.world = { seed, draws: 0, control: {} }
+  if (earnedAces) s.world.earnedAces = { sequence: { axis: 0, cw: 0 }, pending: {} }
   deploy(s)
   updateControl(s)
   ground(s)

@@ -185,6 +185,9 @@ test('two independent scripted commanders play every Last Chance stage in full m
   for(const actor of sides) {
     const list=log.actions.filter(a=>a.actor===actor)
     assert.equal(list[0].phase,'setup')
+    assert.ok(list.some(a=>a.name==='setup.load'))
+    assert.ok(list.some(a=>a.name==='transport.move'))
+    assert.ok(list.some(a=>a.name==='transport.unload'))
     assert.ok(list.some(a=>a.name==='movement.move'))
     assert.ok(list.some(a=>a.name==='air.assign'))
     assert.ok(list.some(a=>a.name==='combat.barragePlan'))

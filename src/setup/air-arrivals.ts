@@ -379,6 +379,7 @@ function receiving(s: Game, l: AirSchedule) {
 }
 
 function pilots(s: Game, l: AirSchedule) {
+  if (s.world?.earnedAces) return
   const date = monthly(s.turn)
   const a = s.registers.air
   const chart = table('pilot-arrival') as { nations: PilotTable[], ratings: number[] }

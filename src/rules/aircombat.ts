@@ -458,7 +458,7 @@ const fire = order('aircombat.fire', combatPhases, 'referee', '45.0, 45.24, 45.3
     check(roll !== undefined, '§45.5 Roll for ' + p.id)
     rolls.push(roll)
     if (roll > killThreshold(rating)) return false
-    shootDown(s, target)
+    shootDown(s, target, p)
     r.last = { kind: 'airLoss', target: target.id, amount: 1, rolls }
     return true
   }

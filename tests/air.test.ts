@@ -901,3 +901,18 @@ test('§§4.44A,39.5 Albacore night land support and strategic convoy bombing ar
   const convoy = {...attack,objective:'convoy',target:'2'}
   assert.equal(flight(command(s,'air.assign','cw',convoy),'A').flight!.distance,35)
 })
+
+test('§40.18 and R-115 offer an optional full campaign starting without historic pilots', () => {
+  assert.throws(() => createMatch({ scenario: 'last-chance', earnedAces: true }), /campaign/)
+  assert.throws(() => createMatch({ scenario: 'campaign', mode: 'land', earnedAces: true }), /air game/)
+  const normal = createMatch()
+  assert.ok(Object.keys(normal.snapshot().registers.air.pilots).length)
+  assert.equal(normal.port('axis').view().registers.air.earnedAces, false)
+  for (const mode of ['air', 'full'] as const) {
+    const m = createMatch({ scenario: 'campaign', mode, earnedAces: true })
+    assert.deepEqual(m.snapshot().registers.air.pilots, {})
+    for (const side of ['axis', 'cw'] as const) assert.equal(m.port(side).view().registers.air.earnedAces, true)
+    while (m.phase === 'setup') m.submit({ actor: m.actor!, name: 'pass' })
+    assert.deepEqual(replay(JSON.parse(JSON.stringify(m.log()))).snapshot(), m.snapshot())
+  }
+})
