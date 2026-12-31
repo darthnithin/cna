@@ -6,6 +6,8 @@
  * A revision uses its own source and data with the installed dependencies.
  * The first play supplies the common replay log. Pass --log to keep that log
  * or to require every run to match an existing JSON or gzip record.
+ * --commanders REV runs that revision's original scriptedBot implementations
+ * against every tested Match, including clients that request complete views.
  */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -24,6 +26,7 @@ const { values } = parseArgs({ options: {
   seed: { type: 'string', default: '1979' },
   rounds: { type: 'string', default: '1' },
   revision: { type: 'string', multiple: true },
+  commanders: { type: 'string' },
   log: { type: 'string' }, only: { type: 'string' },
   // Internal worker argument. The driver has already frozen this source.
   root: { type: 'string' },
@@ -34,12 +37,15 @@ assert.ok(operations.every(op => ['play', 'replay', 'setup'].includes(op)), 'Exp
 
 async function sample(root: string, operation: string, file: string) {
   const engine: typeof import('../src/index.ts') = await import(pathToFileURL(join(root, 'src/index.ts')).href)
+  const client: typeof engine = values.commanders && operation === 'play'
+    ? await import(pathToFileURL(join(values.commanders, 'src/index.ts')).href) : engine
   const reference = existsSync(file) ? readJson(file) as GameLog : undefined
   if (operation === 'replay') assert.ok(reference, 'Standalone replay needs an existing --log')
   const cpuStart = process.cpuUsage()
   const start = performance.now()
   const match = operation === 'setup' ? engine.createMatch(config)
-    : operation === 'play' ? engine.playBots(config) : engine.replay(reference)
+    : operation === 'play' ? engine.playBots(config, values.commanders
+      ? { axis: client.scriptedBot(), cw: client.scriptedBot() } : undefined) : engine.replay(reference)
   const elapsedMs = performance.now() - start
   const cpu = process.cpuUsage(cpuStart)
   const timings = { elapsedMs, cpuMs: (cpu.user + cpu.system) / 1000, maxRssKiB: process.resourceUsage().maxRSS }
@@ -67,6 +73,8 @@ async function sample(root: string, operation: string, file: string) {
   // Replayed object keys can be inserted in schema order. Digest the common
   // reference after checking all its receipts, regardless of file encoding.
   const logHash = createHash('sha256').update(JSON.stringify(reference ?? record)).digest('hex')
+  if (reference && operation === 'play')
+    assert.equal(createHash('sha256').update(JSON.stringify(record)).digest('hex'), logHash, 'Different active log encoding')
   return { ...timings, stages, actions: match.length, dice, result: match.result, hash: record.stateHash, logHash }
 }
 type Sample = Awaited<ReturnType<typeof sample>>
@@ -95,9 +103,10 @@ function run(folder: string) {
   const revisions = values.revision ?? ['working']
   assert.equal(new Set(revisions).size, revisions.length, 'Duplicate --revision')
   const builds = revisions.map((rev, i) => freeze(rev, join(folder, String(i))))
+  const clients = values.commanders ? freeze(values.commanders, join(folder, 'clients')) : undefined
   const log = values.log ? resolve(values.log) : join(folder, 'common.json')
   print({ node: process.version, cpu: cpus()[0].model, platform: process.platform, arch: process.arch, config, rounds,
-    revisions: builds.map(({ revision, commit }) => commit ?? revision) })
+    revisions: builds.map(({ revision, commit }) => commit ?? revision), commanders: clients?.commit ?? clients?.revision })
   const results: (Sample & { operation: string, revision: string })[] = []
   for (let round = 0; round < rounds; round++) {
     // Rotate who runs first, including every build once in each round.
@@ -106,6 +115,7 @@ function run(folder: string) {
       for (const operation of operations) {
         const args = [import.meta.filename, '--root', root, '--only', operation, '--log', log,
           '--scenario', config.scenario, '--mode', config.mode, '--seed', String(config.seed)]
+        if (clients) args.push('--commanders', clients.root)
         const row: Sample = JSON.parse(execFileSync(process.execPath, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }))
         if (results.length) assert.equal(row.hash, results[0].hash)
         const result = { round: round + 1, operation, revision, ...row }
