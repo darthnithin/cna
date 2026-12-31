@@ -1,0 +1,9 @@
+# Reference data
+
+The 110 files in [the manifest](checksums.json) are byte-identical to their counterparts at [memoriesadrift/cna, revision 7806771](https://github.com/memoriesadrift/cna/tree/7806771d14d85d92ab0642af46b005781e5dd864/data). The upstream [CC0 dedication](LICENSE-DATA) applies to these data. Run `node tools/verify-data.ts` from the project root to verify every digest, parse every JSON document and load all the tables. No upstream checkout or network access is needed.
+
+The map contains the corrected hexes, hexsides, places, seams, regions and sheets. The upstream raw transcriptions and patch history for those corrections are [available separately](https://github.com/memoriesadrift/cna/tree/7806771d14d85d92ab0642af46b005781e5dd864/data/map). Applying those patches a second time would be incorrect.
+
+The table transcriptions **do** require the 11 [errata overlays](errata/INDEX.md). [The loader](../src/setup/scenario.ts) applies the operations in order, then accounts for discrepancies found against the printed material. It rejects missing targets and freezes the resolved records. Scenario extensions inherit the parent deployment and replace fields for each side separately. The printed game has eight playable choices. The additional short campaign file supplies §64.53–54 restrictions for Desert Fox. Operation Brevity is a separate introductory variant outside the eight.
+
+The [September 1979 SPI sheets](https://grognard.com/scans/CNA%20Addenda%20Sep%2079.pdf), the supplied EPUB and [community rulings](https://github.com/memoriesadrift/cna/tree/7806771d14d85d92ab0642af46b005781e5dd864/rulings) were used for adjudication. The source books and ruling texts are external references. Digests verify the downloaded bytes only. Independent checks against the printed sources are recorded under [docs/audit](../docs/audit/).
