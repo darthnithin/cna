@@ -201,11 +201,14 @@ function airBase(s: Game, u: Unit, source?: string): boolean {
 
 interface Pool { stock: Stock, depot?: Depot }
 
+function payable(resource: Supply, amount: number, enough: boolean) {
+  check(Number.isSafeInteger(amount) && amount >= 0, 'Expected whole supply points')
+  check(enough, '§§32.16, 49–52 — insufficient accessible ' + resource + ' (need ' + amount + ')')
+}
+
 // Plan all debits first, so a rejected split draw cannot partially consume stock.
 function debit(s: Game, pools: Pool[], resource: Supply, amount: number): void {
-  check(Number.isSafeInteger(amount) && amount >= 0, 'Expected whole supply points')
-  check(pools.reduce((n, p) => n + p.stock[resource], 0) >= amount,
-    '§§32.16, 49–52 — insufficient accessible ' + resource + ' (need ' + amount + ')')
+  payable(resource, amount, pools.reduce((n, p) => n + p.stock[resource], 0) >= amount)
   for (const p of pools) {
     if (amount === 0) break
     const used = Math.min(amount, p.stock[resource])
@@ -299,6 +302,11 @@ export function availableStock(s: Game, u: Unit, resource: Supply, source?: stri
 export function hasStock(s: Game, u: Unit, resource: Supply, amount: number, source?: string, index?: SupplyIndex): boolean {
   if (!amount || specialSupply(s, u) || airBase(s, u, source) || (!source && unlimitedBase(s, u.side, u.hex))) return true
   return poolsFor(s, u, resource, source, amount, index).reduce((n, pool) => n + pool.stock[resource], 0) >= amount
+}
+
+/** Reject a prospective charge with the same diagnostic as a real draw. */
+export function checkDraw(s: Game, u: Unit, resource: Supply, amount: number, source?: string) {
+  payable(resource, amount, hasStock(s, u, resource, amount, source))
 }
 
 export function draw(s: Game, u: Unit, resource: Supply, amount: number, source?: string, index?: SupplyIndex): void {

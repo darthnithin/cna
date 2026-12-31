@@ -357,6 +357,18 @@ test('World §12 a barrage trial isolates the stack, common dump and gun ledger 
   const order = { actor:'axis' as const, name:'combat.barragePlan', data:{
     target:{ hex:'C3309', kind:'infantry', number:1 }, guns:[{ unit:'one', toe:1 },{ unit:'two', toe:1 }],
   } }
+  // The first battery can fail without allocating a ledger. Preserve the
+  // public host diagnostic and the ordering of pin and ammunition checks.
+  for (const pinned of [true, false]) {
+    const dry = structuredClone(s)
+    dry.units.one.pinned = pinned
+    dry.depots.dump.stock.ammo = 3
+    const unchanged = structuredClone(dry)
+    const reason = pinned ? /Battery may not fire/ : /insufficient accessible ammo \(need 4\)/
+    assert.throws(() => prepareAction(dry, order), reason)
+    assert.deepEqual(dry, unchanged)
+    assert.throws(() => runAction(unchanged, order), reason)
+  }
   const before = structuredClone(s)
   assert.throws(() => prepareAction(s, order), /insufficient accessible ammo/)
   assert.deepEqual(s, before)

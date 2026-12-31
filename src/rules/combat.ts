@@ -22,7 +22,7 @@ import { cost, distance, probeContact, routeStepSchema, satisfy } from './moveme
 import { recapture, recordCapture, surrenderUnit } from './prisoners.ts'
 import { requireWater } from './rations.ts'
 import { exposeDummy } from './recon.ts'
-import { ammoCost, availableStock, captureAt, draw, fuelMove, normalize, outOfAmmo, owesAmmo } from './supply.ts'
+import { ammoCost, availableStock, captureAt, checkDraw, draw, fuelMove, normalize, outOfAmmo, owesAmmo } from './supply.ts'
 import { attachedTrucks, firstLine, moveAttached, truckLoss, truckType } from './transport.ts'
 
 const dice = z.tuple([die, die])
@@ -299,16 +299,23 @@ export function firingAtLand(s: Game, unitId: string): boolean {
   return book(s).barrages.some(b => b.guns.some(g => g.unit === unitId))
 }
 
-export function fireBarrage(s: Game, u: Unit, toe: number, source?: string, alreadyFired = false) {
+function barrageCost(s: Game, u: Unit, toe: number, alreadyFired = false) {
   check(book(s).positions[u.id] && stats(s, u).barrage > 0, '§12.1 Position the battery before fire')
   check(!u.pinned && !u.airPinned && !u.reserve && u.cohesion > -26, '§§6, 18, 41.9 Battery may not fire')
   check(toe > 0 && toe <= u.toe, '§12.15 Invalid battery portion')
-  const cost = ammoCost(s, u, 'barrage', toe)
-  if (s.logistics || !(alreadyFired || firingAtLand(s, u.id))) draw(s, u, 'ammo', cost, source)
+  return s.logistics || !(alreadyFired || firingAtLand(s, u.id)) ? ammoCost(s, u, 'barrage', toe) : 0
+}
+
+function chargeBattery(s: Game, u: Unit, cost: number, source?: string) {
+  draw(s, u, 'ammo', cost, source)
   charge(s, u.side, u.hex, u.side === s.phasing ? 5 : 3, [u.id], true)
 }
 
-function planFire(s: Game, actor: Side, d: z.output<typeof plan>) {
+export function fireBarrage(s: Game, u: Unit, toe: number, source?: string, alreadyFired = false) {
+  chargeBattery(s, u, barrageCost(s, u, toe, alreadyFired), source)
+}
+
+function planFire(s: Game, actor: Side, d: z.output<typeof plan>, draft?: () => Game) {
   const b = book(s), enemy = other(actor)
   check(!b.barrages.some(p => p.id === d.id), 'Duplicate barrage order')
   check(d.guns.length + d.ships.length > 0, '§12.0 No guns or warships assigned')
@@ -354,12 +361,22 @@ function planFire(s: Game, actor: Side, d: z.output<typeof plan>) {
       : 'facility' in p.target && p.target.facility === t.facility && p.target.depot === t.depot)
       && p.guns.some(x => s.units[x.unit].hex === u.hex)),
     '§12.32 No second barrage on the same target from the same hex')
-    fireBarrage(s, u, g.toe, g.source)
-    raw += batteryRaw(s, u, g)
+    const cost = barrageCost(s, u, g.toe)
+    // The plan is read-only up to the first debit. A rejected target or
+    // unaffordable battery needs no draft. Later guns share the running bill.
+    if (draft) {
+      checkDraw(s, u, 'ammo', cost, g.source)
+      s = draft()
+      draft = undefined
+    }
+    const battery = s.units[g.unit]
+    chargeBattery(s, battery, cost, g.source)
+    raw += batteryRaw(s, battery, g)
   }
+  if (draft) s = draft() // Naval fire without a land battery.
   for (const ship of d.ships) raw += 10 * navalBarrage(s, ship.ship, at, ship.adjacent)
   raw = Math.round(raw)
-  b.barrages.push({ ...d, side: actor, at, raw, actual: charts.actual(raw), result: null })
+  book(s).barrages.push({ ...d, side: actor, at, raw, actual: charts.actual(raw), result: null })
 }
 
 function rollBarrage(s: Game, d: z.output<typeof fire>) {
@@ -574,11 +591,13 @@ function reservation(s: Game, actor: Side, participants: { unit: string }[]): Ga
  * rejected shot cannot debit a truck, mark a ship or change a sealed plan. */
 export function checkBarrage(s: Game, actor: Side, data: unknown) {
   const order = plan.parse(data)
-  const trial = reservation(s, actor, order.guns)
-  trial.registers.combat.barrages = [...book(s).barrages]
-  trial.registers.combat.barraged = [...book(s).barraged]
-  if (order.ships.length) trial.registers.fleet.ships = structuredClone(s.registers.fleet.ships)
-  planFire(trial, actor, order)
+  planFire(s, actor, order, () => {
+    const trial = reservation(s, actor, order.guns)
+    trial.registers.combat.barrages = [...book(s).barrages]
+    trial.registers.combat.barraged = [...book(s).barraged]
+    if (order.ships.length) trial.registers.fleet.ships = structuredClone(s.registers.fleet.ships)
+    return trial
+  })
 }
 
 // Auxiliary guns are outside the host's organic TOE. Reserve explicit choices
