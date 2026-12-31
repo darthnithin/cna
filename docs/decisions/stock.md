@@ -202,3 +202,7 @@ per-side inventory totals, intrinsic fuel and ammunition, cargo capacities,
 deployment locations, required exceptions and rejected illegal setup attempts.
 They also exercise pooled allocations, a merged airfield dump, optional
 carriers, dismounting, locked orders and deterministic commander log replay.
+
+### Moving an airfield convoy after play begins
+
+The supply bot in Operation Crusader exposed a distinction between placement and later use. The September errata and the rulings do not add a permanent restriction. R-091 and R-102 concern the number of trucks kept when abstracting a game. The full game still has the §59.43 opening requirement. Trucks allocated to air facilities must start at eligible air facilities, including the special Tobruk restriction in §62.34. After setup a convoy at the same hex as a garrison may attach under §§8.96–97 and 53.1. I found no text tying that convoy to air duty for the rest of the scenario. A load already on the vehicle is separate from the airfield dump. Direct land draws from that dump still need §36.17 authorization.

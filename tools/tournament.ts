@@ -10,7 +10,7 @@ import {
 } from '../src/index.ts'
 import { writeJson } from '../src/files.ts'
 import { finalFacts } from '../src/world/victory.ts'
-import { maneuverBot } from '../src/strategy/index.ts'
+import { maneuverBot, supplyBot } from '../src/strategy/index.ts'
 
 export const samples = {
   development: [1979, 1942, 48],
@@ -19,7 +19,7 @@ export const samples = {
 } as const
 type Sample = keyof typeof samples
 export type Entrant = { name: string, create: () => Bot }
-const known: Record<string, () => Bot> = { scripted: scriptedBot, maneuver: maneuverBot }
+const known: Record<string, () => Bot> = { scripted: scriptedBot, maneuver: maneuverBot, supply: supplyBot }
 
 function measured(create: () => Bot) {
   const counters = { checks: 0, rejectedChecks: 0 }

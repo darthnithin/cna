@@ -111,7 +111,7 @@ function route(v: Position, a: Assignment, first: string[], enemy: Set<string>, 
   return path
 }
 
-export function marchPlanner() {
+export function marchPlanner(posts?: ReadonlySet<string>) {
   let key = '', goals: Goal[] = [], limit = 0
   const tried = new Set<string>(), sent = new Map<string, number>()
   return (p: PlayerPort): Decision => {
@@ -127,6 +127,13 @@ export function marchPlanner() {
     }
     if (limit-- <= 0) return { name: 'pass' }
     const v = p.view(['forces', 'movement', 'engineering'])
+    // Preserve supplies sent to garrisons, even with a larger force sharing
+    // the hex. Release the duty if the counter leaves the objective.
+    if (posts) for (let id of posts) {
+      if (!goals.some(g => g.hex === v.units[id]?.hex)) continue
+      while (v.registers.forces.attached[id]) id = v.registers.forces.attached[id]
+      tried.add(id)
+    }
     const enemy = new Set(v.enemy.units.filter(u => u.kind !== 'sgsu').map(u => u.hex))
     const exposed = new Set([...enemy].flatMap(h => neighbors(h)))
     let searches = 0
