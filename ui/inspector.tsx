@@ -1,0 +1,84 @@
+import { useRef } from 'preact/hooks'
+import { Icon, Tool } from './icons.tsx'
+import { Rows } from './panels/common.tsx'
+import { Journal, Search, Time } from './panels/navigation.tsx'
+import { Event, Ledger } from './panels/report.tsx'
+import { Hex, Unit } from './panels/units.tsx'
+import type { Drawer, Props } from './player.ts'
+import { fmt } from './transport.tsx'
+import { sideName } from './archive.ts'
+
+const controls = [
+  ['Play or pause','Space'],['One decision','←  →'],['One order','[  ]'],['One stage','Shift ←  →'],
+  ['Opening or end','Home  End'],['Search','/'],['Action log','J'],['Jump to time','T'],
+  ['Whole theater','F'],['Opening area','R'],['Rotate','Q  E'],['Zoom','+  −'],['Map layers','L'],['Hex grid','G'],
+  ['Hide controls','H'],['Guide','?'],['Close','Esc'],
+]
+function Guide({p}: Props) {
+  const {reel} = p.archive
+  return <>
+    <h2>{p.title}</h2>
+    <p class="formation-name">Recorded simulation · Seed {reel.options.seed}</p>
+    <Rows title="Explore">
+      <p>Drag to pan. Scroll or pinch to zoom. Right-drag to orbit and tilt. On a touchscreen, twist or slide two fingers.</p>
+      <p>Select a miniature to open a unit record. Its hex links to the whole stack. A single piece represents one side’s stack and uses a representative model at tabletop scale.</p>
+      <div class="key">{(['axis','cw'] as const).map(s=><span key={s}><b class={'mark '+s}/>{sideName[s]}</span>)}</div>
+      <p>Theater markers group nearby stacks. Red and blue show sides. Bright paths show the current order. Dotted trails trace earlier moves. Flight and firing arcs only connect endpoints.</p>
+    </Rows>
+    <Rows title="Read the replay">
+      <p>The timeline shows recorded activity. Each bar uses the color of the side with more orders in that interval. Gold marks elapsed time. Select a headline to inspect a decision.</p>
+      <p>The board shows the position after each action. A decision can advance the clock. The action log keeps the original issue time.</p>
+      <p>TOE means table of organization and equipment. It measures strength in game points. CP shows points spent against the printed allowance. Equipment and supplies also use game quantities.</p>
+      <p>Side views are for postgame study. The complete recording stays available in this file.</p>
+    </Rows>
+    <Rows title="Keyboard">
+      <div class="shortcuts">{controls.map(([name,key])=><div key={key}><span>{name}</span><kbd>{key}</kbd></div>)}</div>
+    </Rows>
+    <Rows title="Recording">
+      <p>{fmt(reel.stages.length)} stages · {fmt(p.last)} decisions</p>
+      <small>Verified state digest</small><div class="identifier">{reel.hash}</div>
+    </Rows>
+    <Rows title="Sources">
+      <p>Simulation of Richard H. Berg’s The Campaign for North Africa. This record depicts a game, not a historical reconstruction of the campaign.</p>
+      <p>Map and order-of-battle data adapted from memoriesadrift/cna, CC0 1.0, with engine corrections. The terrain, symbols and miniature geometry are drawn here.</p>
+      <p>Three.js and Preact. Karla, Barlow Condensed, Source Serif 4 and IBM Plex Mono. License notices are embedded in the file.</p>
+    </Rows>
+  </>
+}
+
+const content = {unit:Unit, stack:Hex, time:Time, search:Search, event:Event, journal:Journal, ledger:Ledger, about:Guide}
+const labels: Record<Drawer,string> = {
+  unit:'Unit record', stack:'Hex detail', event:'Action', journal:'Replay', ledger:'Campaign', time:'Timeline', search:'Search', about:'Field guide',
+}
+export function Inspector({p}:Props) {
+  const which = p.drawer!
+  const Content = content[which]
+  const drag = useRef(0)
+  const expand = () => {p.expanded=!p.expanded;p.repaint()}
+  const back = which==='unit' || which==='event'
+  const focus = p.focus.hex || which==='event' && !!p.view.order.route.length
+  const label = labels[which] + (which==='event' || which==='unit' ? ' · #'+fmt(p.rev) : '')
+  return <section id="drawer" class={p.expanded?'expanded':''} aria-label={labels[which]}>
+    <div class="rail" onPointerDown={e=>{drag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}}
+      onPointerUp={e=>{
+        const d=e.clientY-drag.current
+        if(Math.abs(d)<6 || d<-20 && !p.expanded || d>20 && p.expanded) expand()
+        else if(d>48 && !p.expanded) p.close()
+      }}><i/></div>
+    <div class="panel-tools">
+      {back && <Tool icon="left" title="Go back" size={17} action={()=>p.back()}/>}
+      <small>{label}</small>
+      {focus && <Tool icon="target" title="Center selection" size={17} action={()=>p.centerSelection()}/>}
+      <Tool className="expand-sheet" icon={p.expanded?'down':'up'} size={17} title={p.expanded?'Collapse':'Expand'} action={expand}/>
+      <Tool icon="close" title="Close panel (Esc)" size={17} action={()=>p.close()}/>
+    </div>
+    <div class="panel-content" key={which==='event' ? p.rev : p.focus.unit ?? p.focus.hex ?? which}>
+      <Content p={p}/>
+    </div>
+    {which==='unit' && p.focus.hex && <div class="panel-foot">
+      <button onClick={()=>p.selectHex(p.focus.hex!)}><Icon name="layers" size={15}/>Stack<Icon name="right" size={12}/></button>
+      {!p.unit?.masked && p.track.some(c=>c.from && c.to && c.from!==c.to) &&
+        <button onClick={()=>p.followRoute()}><Icon name="movement" size={15}/>{p.routeMode?'Close-up':'Entire route'}</button>}
+    </div>}
+  </section>
+}

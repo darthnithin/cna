@@ -1,0 +1,281 @@
+import { bound, sideName } from './archive.ts'
+import { type BoardOrder, type Focus, type Layer, locationName, onBoard, type Piece, yawOffset } from './board.ts'
+import { Camera, ease, type Pixel, type Pose } from './camera.ts'
+import { Diorama } from './diorama.ts'
+import { Overlay, type Hit } from './overlay.ts'
+import type { Frame } from './reel.ts'
+
+export interface View {
+  frame: Frame
+  pieces: Piece[]
+  order: BoardOrder
+  focus: Focus
+  layers: Record<Layer, boolean>
+  reduced: boolean
+}
+
+type Pointer = Pixel & { id: number }
+type Gesture = { start: Pixel, rotate: boolean, moved: boolean }
+
+export class Field {
+  readonly camera = new Camera()
+  readonly overlay: Overlay
+  readonly world?: Diorama
+  readonly #root: HTMLElement
+  readonly #canvas: HTMLCanvasElement
+  readonly #tip: HTMLElement
+  readonly #needle: HTMLElement
+  readonly #contacts = new Map<number, Pointer>()
+  readonly #abort = new AbortController()
+  readonly #resize: ResizeObserver
+  #view: View
+  #scenario: string
+  #gesture?: Gesture
+  #hover: string | null = null
+  #home = true
+  #wide = false
+  #busy = 0
+  #dirty = false
+  #transition?: { start: number, duration: number }
+  #manual: () => void
+  #pick: (hit: Hit | null) => void
+
+  constructor(root: HTMLElement, initial: View, scenario: string, pick: (h: Hit | null) => void, manual: () => void) {
+    this.#root = root
+    this.#scenario = scenario
+    this.#view = initial
+    this.#manual = manual
+    this.#pick = pick
+    const canvas = root.querySelector<HTMLCanvasElement>('#relief')!
+    this.#canvas = canvas
+    this.#tip = root.querySelector('#hover-tip')!
+    this.#needle = root.querySelector('#needle')!
+    this.overlay = new Overlay(this.camera, root.querySelector('#type')!, root.querySelector('#locator')!)
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' })
+    if (gl) {
+      this.world = new Diorama(canvas, gl)
+      canvas.addEventListener('webglcontextrestored', () => this.request(), { signal: this.#abort.signal })
+    } else root.classList.add('flat')
+    this.#bind()
+    this.resize()
+    this.#resize = new ResizeObserver(() => this.resize())
+    this.#resize.observe(root)
+    if (initial.layers.control) this.world?.control(initial.frame.control)
+    cancelAnimationFrame(this.#busy)
+    this.#draw(performance.now())
+    document.fonts.ready.then(() => this.request(false))
+  }
+  dispose() {
+    this.#abort.abort()
+    this.#resize.disconnect()
+    cancelAnimationFrame(this.#busy)
+    this.world?.renderer.dispose()
+  }
+  resize() {
+    const width = this.#root.clientWidth, height = this.#root.clientHeight
+    const panel = this.#root.querySelector<HTMLElement>('#drawer')
+    const mobile = width < 760 && height > 500
+    const header = this.#root.querySelector('header')!.clientHeight
+    const bottom = this.#root.querySelector('footer')!.clientHeight
+    const occupied = mobile && panel ? height - panel.offsetTop : bottom
+    const inset = !mobile && panel ? panel.offsetWidth + 20 : 0
+    const cam = this.camera
+    if (width === cam.width && height === cam.height && header === cam.top && inset === cam.left && occupied === cam.bottom) return
+    cam.resize(width, height, inset, header, occupied)
+    if (this.#home) cam.set(cam.home(this.#scenario))
+    else if (this.#wide) cam.set(cam.theater())
+    else if (this.#view.focus.unit && this.#view.focus.hex && cam.pose.span < 13 && !cam.flight)
+      cam.set(cam.focus(this.#view.focus.hex))
+    else if (!cam.flight) cam.set(cam.pose)
+    const dpi = Math.min(devicePixelRatio, 2.5)
+    this.overlay.resize(dpi)
+    this.world?.resize(cam, Math.min(dpi, 2, Math.sqrt(3280000 / (width * height))))
+    this.request()
+  }
+
+  sync(view: View) {
+    const old = this.#view
+    this.#view = view
+    this.resize()
+    if (view.layers.control && (!old.layers.control || old.frame !== view.frame)) this.world?.control(view.frame.control)
+    if (view.frame !== old.frame) {
+      this.#transition = undefined
+      this.#clearHover()
+    }
+    if (view.pieces !== old.pieces || view.layers !== old.layers || view.order !== old.order ||
+      view.focus.hex !== old.focus.hex || view.focus.unit !== old.focus.unit) this.request()
+  }
+  request(geometry = true) {
+    this.#dirty ||= geometry
+    if (!this.#busy) this.#busy = requestAnimationFrame(this.#draw)
+  }
+  #draw = (now: number) => {
+    this.#busy = 0
+    const cam = this.camera, { pieces, frame, layers, focus, order } = this.#view
+    const moved = cam.tick(now)
+    let progress = 1
+    if (this.#transition) {
+      progress = ease(bound((now - this.#transition.start) / this.#transition.duration, 0, 1))
+      if (progress === 1) this.#transition = undefined
+      this.#dirty = true
+    }
+    if (moved || this.#dirty) {
+      this.#needle.style.transform = 'rotate(' + cam.pose.bearing + 'deg)'
+      this.world?.draw(cam, pieces, layers, order, progress, focus.hex)
+      this.#dirty = false
+    }
+    this.overlay.draw(pieces, layers, order, focus, this.#hover, progress, this.world ? undefined : frame.control)
+    if (cam.flight || this.#transition) this.request()
+  }
+
+  fly(to: Partial<Pose>, duration = 700) {
+    this.#home = this.#wide = false
+    this.camera.fly(to, this.#view.reduced ? 0 : duration)
+    this.#clearHover()
+    this.request()
+  }
+  home() {
+    this.fly(this.camera.home(this.#scenario), 780)
+    this.#home = true
+  }
+  theater() {
+    this.fly(this.camera.theater(), 920)
+    this.#wide = true
+  }
+  inspect(hex: string, macro: boolean) {
+    if (!onBoard(hex)) return
+    const next = this.camera.focus(hex, macro)
+    if (macro) {
+      const side = this.#view.pieces.find(p=>p.hex===hex && (!this.#view.focus.unit || p.unit?.id===this.#view.focus.unit))?.side
+      Object.assign(next, { bearing: (side==='axis'?38:-38)+yawOffset(hex)*180/Math.PI })
+    }
+    this.fly(next, macro ? 850 : 660)
+  }
+  locate(hex: string) {
+    if (onBoard(hex)) this.fly({ ...this.camera.focus(hex, false), span: 16 })
+  }
+  direct(path: string[], speed: number, animate = true) {
+    if (!path.length) return
+    const ms = Math.min(850, 890 / speed)
+    this.fly(this.camera.frame(path), ms)
+    if (animate && !this.#view.reduced) {
+      this.#transition = { start: performance.now() + ms * .59, duration: Math.min(980, 1050 / speed) }
+    }
+  }
+  navigate(direction: string) {
+    const c = this.camera, to = c.flight?.to ?? c.pose
+    if (direction === 'home') return this.home()
+    if (direction === 'theater') return this.theater()
+    if (direction === 'north') return this.fly({ bearing: 0 }, 430)
+    const zoom = direction === 'in' || direction === 'out'
+    if (zoom) this.fly({ ...to, span: to.span * (direction === 'in' ? .65 : 1.54) }, 330)
+    else if (direction === 'tilt') this.fly({ ...to, pitch: to.pitch > 63 ? 34 : 81 }, 480)
+    else if (direction === 'left' || direction === 'right')
+      this.fly({ ...to, bearing: to.bearing + (direction === 'left' ? 25 : -25) }, 355)
+  }
+  #take() {
+    this.#home = this.#wide = false
+    this.#manual()
+    this.camera.flight = undefined
+    this.#clearHover()
+  }
+  #clearHover() {
+    this.#tip.hidden = true
+    this.#canvas.classList.remove('over')
+    if (this.#hover) { this.#hover = null; this.request(false) }
+  }
+  #tooltip(p: Pixel, hit: Hit | null) {
+    if (!hit || this.camera.flight) return this.#clearHover()
+    const { piece, hex } = hit, name = locationName(hex)
+    const tip = this.#tip
+    this.#hover = hex
+    const who = piece?.unit?.name ?? (piece ? piece.kind === 'depot' ? 'Supply' :
+      piece.kind === 'fighter' ? 'Aircraft' : piece.kind === 'ship' ? 'Fleet' : 'Ground' : '')
+    tip.replaceChildren()
+    const badge = document.createElement('strong')
+    badge.textContent = piece ? who : name
+    if (piece) badge.className = piece.side
+    tip.append(badge)
+    const rest = document.createElement('span')
+    rest.textContent = [piece ? sideName[piece.side] : '', name !== hex ? hex : '', piece ? name : '',
+      piece && piece.count > 1 ? piece.count + (piece.kind === 'fighter' ? ' aircraft' : piece.kind === 'ship' ? ' ships' : ' in stack') : '',
+      !piece && this.#view.frame.control[hex] ? sideName[this.#view.frame.control[hex]] + ' control' : ''].filter(Boolean).join(' · ')
+    if (rest.textContent) tip.append(rest)
+    tip.hidden = false
+    tip.style.left = bound(p.x + 16, 9, this.camera.width - tip.offsetWidth - 9) + 'px'
+    tip.style.top = bound(p.y - tip.offsetHeight - 15, 7, this.camera.height - tip.offsetHeight - 7) + 'px'
+    this.#canvas.classList.toggle('over', !!piece)
+    this.request(false)
+  }
+  #bind() {
+    const canvas = this.#canvas, cam = this.camera, refs = this.#contacts
+    const options = { signal: this.#abort.signal }
+    function local(e: MouseEvent, node: HTMLElement): Pixel {
+      const r = node.getBoundingClientRect()
+      return { x: e.clientX - r.x, y: e.clientY - r.y }
+    }
+    canvas.addEventListener('contextmenu', e => e.preventDefault(), options)
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault()
+      this.#take()
+      const delta = e.deltaY * (e.deltaMode === 1 ? 18 : 1)
+      cam.zoom(Math.exp(bound(delta * (e.ctrlKey ? .012 : .0022), -.53, .53)), local(e, canvas))
+      this.request()
+    }, { ...options, passive: false })
+    canvas.addEventListener('pointerdown', e => {
+      const p = local(e, canvas)
+      if (refs.size === 0) this.#gesture = { start: p, rotate: e.button !== 0 || e.altKey || e.shiftKey, moved: false }
+      else if (this.#gesture) this.#gesture.moved = true
+      refs.set(e.pointerId, { ...p, id: e.pointerId })
+      this.#clearHover()
+      canvas.setPointerCapture(e.pointerId)
+    }, options)
+    canvas.addEventListener('pointermove', e => {
+      const p = local(e, canvas), last = refs.get(e.pointerId), g = this.#gesture
+      if (!g || !last) {
+        if (e.pointerType !== 'touch') this.#tooltip(p, this.overlay.pick(p))
+        return
+      }
+      if (!g.moved && Math.hypot(g.start.x - p.x, g.start.y - p.y) < 4) return
+      if (!g.moved || refs.size > 1 && !canvas.classList.contains('dragging')) this.#take()
+      g.moved = true
+      canvas.classList.add('dragging')
+      const other = [...refs.values()].find(q => q.id !== e.pointerId)
+      if (other) {
+        const old = Math.hypot(last.x - other.x, last.y - other.y)
+        const now = Math.hypot(p.x - other.x, p.y - other.y)
+        const a = Math.atan2(last.y - other.y, last.x - other.x) - Math.atan2(p.y - other.y, p.x - other.x)
+        const delta = Math.atan2(Math.sin(a), Math.cos(a)) * 180 / Math.PI
+        if (now > 15 && old > 15) {
+          cam.zoom(old / now, { x: (other.x + p.x) / 2, y: (other.y + p.y) / 2 })
+          cam.set({ bearing: cam.pose.bearing - delta, pitch: cam.pose.pitch + (p.y - last.y) * .121 })
+        }
+      } else if (g.rotate) {
+        cam.set({ bearing: cam.pose.bearing - (p.x - last.x) * .31, pitch: cam.pose.pitch + (p.y - last.y) * .256 })
+      } else cam.pan(last, p)
+      refs.set(e.pointerId, { ...p, id: e.pointerId })
+      this.request()
+    }, options)
+    const done = (e: PointerEvent) => {
+      const g = this.#gesture
+      if (!refs.delete(e.pointerId) || refs.size) return
+      canvas.classList.remove('dragging')
+      this.#gesture = undefined
+      if (!g?.moved && !g?.rotate && e.type === 'pointerup') this.#pick(this.overlay.pick(local(e, canvas)))
+    }
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(name, done, options)
+    canvas.addEventListener('pointerleave', () => this.#clearHover(), options)
+    const inset = this.overlay.navigator.canvas
+    const jump = (e: PointerEvent) => {
+      const p = local(e, inset)
+      const target = this.overlay.navigator.point(p.x, p.y)
+      this.fly({ ...target, span: bound(cam.pose.span, 11, 60), pitch: 52 }, e.type === 'pointerdown' ? 560 : 90)
+    }
+    inset.addEventListener('pointerdown', e => {
+      this.#take()
+      inset.setPointerCapture(e.pointerId)
+      jump(e)
+    }, options)
+    inset.addEventListener('pointermove', e => { if (inset.hasPointerCapture(e.pointerId)) jump(e) }, options)
+  }
+}

@@ -11,6 +11,7 @@
     "check": "tsc --noEmit",
     "test": "node --test --test-concurrency=3 tests/*.test.ts",
     "build": "node tools/build.ts",
+    "viewer": "node tools/build-viewer.ts",
     "cna": "node src/cli.ts",
     "bots": "node src/cli.ts play",
     "replay": "node src/cli.ts replay",
@@ -25,8 +26,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@fontsource-variable/karla": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.2",
+    "@fontsource/ibm-plex-mono": "^6.0.2",
+    "@fontsource/source-serif-4": "^6.0.3",
     "@types/node": "^24.19.5",
+    "@types/three": "^0.188.0",
     "esbuild": "^0.27.7",
+    "preact": "^11.3.0",
+    "three": "^0.188.0",
     "typescript": "^5.9.3"
   },
   "exports": "./src/index.ts"
