@@ -22,3 +22,29 @@ export function copyGame(s: Game): Game {
   }
   return copy(s) as Game
 }
+
+/** Detach an explicitly granted view of plain game data. Match a JSON wire
+ * round trip: repeated rows are independent, absent object fields disappear,
+ * array holes become null and negative zero becomes zero. */
+export function copyView<T>(data: T): T {
+  function copy(value: unknown): unknown {
+    if (typeof value === 'number') return Number.isFinite(value) ? value || 0 : null
+    if (value === null || typeof value !== 'object') return value
+    if (Array.isArray(value)) {
+      const a = new Array(value.length)
+      for (let i = 0; i < value.length; i++) a[i] = copy(value[i]) ?? null
+      return a
+    }
+    const result: Record<string, unknown> = {}
+    for (const key of Object.keys(value)) {
+      const item = (value as Record<string, unknown>)[key]
+      if (item === undefined) continue
+      const child = copy(item)
+      if (key === '__proto__')
+        Object.defineProperty(result, key, { value: child, writable: true, enumerable: true, configurable: true })
+      else result[key] = child
+    }
+    return result
+  }
+  return copy(data) as T
+}

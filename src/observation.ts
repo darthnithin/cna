@@ -2,6 +2,7 @@
  * The agent boundary, §§3.6, 4.25. Build from explicit grants. Never send the
  * Game, the random stream, or an unfiltered world or register to a commander.
  */
+import { copyView } from './copy.ts'
 import { other, type Game, type Side, type Unit } from './model.ts'
 import { check } from './rules.ts'
 import { capacity } from './rules/air.ts'
@@ -21,10 +22,16 @@ import { shippingView } from './play/shipping.ts'
 import { boardIndex } from './world/board.ts'
 import { cells } from './world/map.ts'
 
-const select = <T>(record: Record<string, T>, include: (id: string, row: T) => boolean): Record<string, T> =>
-  Object.fromEntries(Object.entries(record).filter(([id, row]) => include(id, row)))
-const project = <T, U>(record: Record<string, T>, show: (row: T, id: string) => U): Record<string, U> =>
-  Object.fromEntries(Object.entries(record).map(([id, row]) => [id, show(row, id)]))
+function select<T>(record: Record<string, T>, include: (id: string, row: T) => boolean) {
+  const result: Record<string, T> = Object.create(null)
+  for (const id of Object.keys(record)) if (include(id, record[id])) result[id] = record[id]
+  return result
+}
+function project<T, U>(record: Record<string, T>, show: (row: T, id: string) => U) {
+  const result: Record<string, U> = Object.create(null)
+  for (const id of Object.keys(record)) result[id] = show(record[id], id)
+  return result
+}
 const unique = (values: string[]) => [...new Set(values)].sort()
 const atSea = (s: Game) => new Set(Object.values(s.registers.fleet.ships).map(v => v.passenger).filter(Boolean))
 const onMap = (at: string) => cells.has(at)
@@ -359,8 +366,8 @@ function airView(s: Game, actor: Side, owns: (id: string) => boolean) {
   }
 }
 
-/** Public clock and board, plus one side's ledgers. The JSON round-trip both
- * detaches the response from the engine and matches the view sent over stdin. */
+/** Public clock and board, plus one side's ledgers. Return detached
+ * data with the same value semantics as the view sent over stdin. */
 export function observe(s: Game, actor: Side) {
   check(actor === 'axis' || actor === 'cw', 'A player view requires a side')
   check(s.world, 'A player view requires a deployed game')
@@ -394,7 +401,7 @@ export function observe(s: Game, actor: Side) {
       recon: reconView(s, actor), shipping: shippingView(s, actor),
     },
   }
-  return JSON.parse(JSON.stringify(view)) as typeof view
+  return copyView(view)
 }
 
 export type Observation = ReturnType<typeof observe>

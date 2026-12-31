@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { copyGame } from '../src/copy.ts'
+import { copyGame, copyView } from '../src/copy.ts'
 import { createMatch, stateHash } from '../src/index.ts'
 
 test('private drafts preserve game serialization, shared aircraft rows and detached nested values', () => {
@@ -24,4 +24,18 @@ test('private drafts preserve game serialization, shared aircraft rows and detac
   after.registers.air.maltaUses[1] = 3
   after.world!.control.A1201 = 'cw'
   assert.deepEqual(source, before)
+})
+
+test('view copies match JSON values and detach even duplicate grants independently', () => {
+  const row = { amount: -0, optional: undefined, fields: [NaN, Infinity, undefined, -Infinity] }
+  delete row.fields[0]
+  const view = { first: row, second: row, record: JSON.parse('{"__proto__":{"side":"cw"}}') }
+  const exposed = copyView(view)
+  assert.deepEqual(exposed, JSON.parse(JSON.stringify(view)))
+  assert.notEqual(exposed.first, exposed.second)
+  assert.notEqual(exposed.first.fields, exposed.second.fields)
+  assert.notEqual(exposed.record.__proto__, view.record.__proto__)
+  exposed.first.amount = 22
+  assert.equal(exposed.second.amount, 0)
+  assert.equal(row.amount, -0)
 })
