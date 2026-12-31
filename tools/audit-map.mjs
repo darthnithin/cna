@@ -258,7 +258,7 @@ for (const row of malta) {
 // does not replace the underlying terrain unless it is a major city.
 const terrain = {
   clear: 'A1913 A2802 A5230 B3715 B5804 C0718 C0919 C1715 C3922 D2903 D3714 E2418 E3106 E3211 E3212 E3410 E3717',
-  gravel: 'A0101 B3917 C4507',
+  gravel: 'A0101 B3917 C4501',
   rough: 'B5809 C4617 D3419 D3616',
   mountain: 'B5718 B5813', vegetation:'B5501 B5601 B5602 B5703',
   desert: 'B0513 C0217 E3818', delta:'E3614 E3716',
@@ -273,6 +273,19 @@ for (const [type, group] of Object.entries(terrain)) for (const id of words(grou
   sample.add(id)
   eq(cell(id).terrain, type, id)
 }
+// Independent second reading of the printed interiors of every imported
+// rock/gravel hex. Keep tracks and the stippled relief on the hexsides.
+const bare = words('A1720 C0431 C0532 C0914 C4312 C4412 C4414 C4505 C4507 C4512 C4513 C4514 D2008 D2713 D2833 D2918 D3322 D3611 E1908')
+const gravelReadings = {}
+for (const [id, source] of land) if (source.terrain === 'gravel') {
+  const expected = bare.includes(id) ? 'clear' : 'gravel'
+  eq(cell(id).terrain, expected, id)
+  if (expected === 'clear') ok(neighbors(id).some(h =>
+    edge(id,h).features.some(t => t === 'slope' || t === 'ridge')), id)
+  gravelReadings[id[0]] = (gravelReadings[id[0]] ?? 0) + 1
+  sample.add(id)
+}
+eq(gravelReadings, { A:232, B:178, C:14, D:37, E:2 })
 for (const id of words('C0817 C0918')) eq(cell(id).settlement, null, id)
 for (const id of words('B0513 C0127 C0130 C0224 C0233 C0716 C0718 C0919')) eq(cell(id).settlement, 'oasis', id)
 // Account for every changed terrain, settlement or coastal flag, including
@@ -292,6 +305,7 @@ for (const [id,source] of land) {
 }
 for (const ids of Object.values(diffsByField)) ids.sort()
 eq(diffsByField, {
+  'terrain gravel clear': bare,
   'terrain sea clear': words('A1913 A2802 A5230 B5804 E3106 E3410 E3717'),
   'terrain sea vegetation': words('B5601 B5703'),
   'terrain sea rough': ['D3616'],

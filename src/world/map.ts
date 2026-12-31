@@ -125,6 +125,13 @@ const coastalGround = new Map<string, Terrain>([
   ['D3616', 'rough'], ['E3102', 'marsh'], ['E3106', 'clear'],
   ['E3410', 'clear'], ['E3717', 'clear'],
 ])
+// The printed terrain key distinguishes the hollow stones of rock/gravel
+// from the stippled edges of a slope or ridge. Only the latter are present
+// in these hexes. Preserve the side features and price the interiors as clear.
+const clearInteriors = new Set([
+  'A1720', 'C0431', 'C0532', 'C0914', 'C4312', 'C4412', 'C4414', 'C4505', 'C4507',
+  'C4512', 'C4513', 'C4514', 'D2008', 'D2713', 'D2833', 'D2918', 'D3322', 'D3611', 'E1908',
+])
 // Inland neighbors behind the corrected coastal strips and the Idku lagoon.
 const inland = new Set([
   'A1812', 'A5131', 'B5502', 'B5603', 'B5705', 'C4617', 'D3516',
@@ -149,7 +156,7 @@ function buildGrid() {
     // Rows increase northward. On all six sheets odd rows are half a hex west.
     const q = offset + column - Math.ceil(row / 2)
     const label = labels.get(id)
-    const ground = coastalGround.get(id) ?? terrainNames[terrain]
+    const ground = clearInteriors.has(id) ? 'clear' : coastalGround.get(id) ?? terrainNames[terrain]
     const settlement = settlementAt(id, symbol, label?.id)
     index.set(id, Object.freeze({
       id, sheet, row, column, q, terrain: ground, settlement,

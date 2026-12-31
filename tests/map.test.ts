@@ -16,7 +16,7 @@ test('the irregular grid contains exactly the printed hexes, including water and
   }
   assert.deepEqual(sheets, { A: 994, B: 1959, C: 1520, D: 1240, E: 1297, M: 63 })
   assert.deepEqual(terrain, {
-    clear: 4199, desert: 677, rough: 656, gravel: 463, sea: 335, delta: 325,
+    clear: 4218, desert: 677, rough: 656, gravel: 444, sea: 335, delta: 325,
     marsh: 267, mountain: 107, swamp: 25, city: 11, vegetation: 8,
   })
   assert.equal(cell('M0500').terrain, 'sea')
@@ -31,6 +31,16 @@ test('the irregular grid contains exactly the printed hexes, including water and
     assert.equal(distance(invalid, invalid), Infinity)
     assert.throws(() => edge('A0101', invalid), RangeError)
   }
+})
+
+test('§8.37 rock fields have hollow stones, while the stippling at a ridge or slope is a side symbol', () => {
+  for (const [id, feature, count] of [
+    ['A1720','slope',5], ['C4507','ridge',4], ['D2008','slope',2], ['E1908','slope',4],
+  ] as const) {
+    assert.equal(cell(id).terrain,'clear')
+    assert.equal(neighbors(id).filter(h => edge(id,h).features.includes(feature)).length,count)
+  }
+  for (const id of ['A0101','B3917','C4501','D0632','E0701']) assert.equal(cell(id).terrain,'gravel')
 })
 
 test('all 20,724 edges are reciprocal and cover exactly the four sets of seam pairs', () => {

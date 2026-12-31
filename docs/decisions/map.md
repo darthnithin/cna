@@ -32,3 +32,16 @@ These are local interpretations. The cited M records identify the relevant exist
 - **Road Distance Table, §56.26, R-002.** The [map audit](../audit/map.md) checks all 45 printed pairs. With every dashed road completed and any city hex available as an endpoint, ten shortest paths match the chart and the other 35 are one to six hexes shorter. Some routes bypass Bardia or reach another hex of a multi-hex city first. The chart leaves the exact waypoints unspecified. Movement and supply use the actual connected crossings, construction status and chosen endpoints. No artificial costs or detours are added to reproduce the differences.
 
 [The regression tests](../../tests/map.test.ts) cover all 7,073 cells, all 20,724 neighbor pairs and every joined seam. The coast-road test checks printed continuity, including unfinished stretches. Current construction, weather, control, ZOCs, stacking and supply belong to the game state.
+
+## Rock and gravel
+
+**§§8.35, 8.37, E-031, R-002.** Neither the September map correction nor E-031 reclassifies these cells. R-002 resolves stray road markings. It gives no threshold for mixed terrain. The [printed terrain key on sheet A](https://www.spigames.net/PDFv10/CNA_Maps.pdf#page=1) distinguishes hollow orange stones within a hex from solid brown and dotted bands along slopes and ridges. The following interiors have the bands alone. Use clear ground and retain all relief, direction, tracks, roads and rails on the sides.
+
+| Sheet | Clear interiors originally marked as gravel |
+| --- | --- |
+| A | A1720 |
+| C | C0431, C0532, C0914, C4312, C4412, C4414, C4505, C4507, C4512, C4513, C4514 |
+| D | D2008, D2713, D2833, D2918, D3322, D3611 |
+| E | E1908 |
+
+This reduces the underlying breakdown charge from six to four before applying routes and side effects. The base movement cost remains two. For genuinely mixed areas where the printed symbol is present, retain the indexed reading unless there is direct contrary evidence. M-020–028 provide examples of judgments at terrain boundaries. See the [second scan review](../audit/map.md#printed-gravel-review).

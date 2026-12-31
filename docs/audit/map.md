@@ -1,8 +1,22 @@
 # Board data cross-check
 
-The downloaded map reproduces all **936 upstream map corrections**. Comparing the board with SPI's maps and the supplied rules also exposed **11 mixed land and water hexes, three misplaced named markers and 47 crossings** where this engine now differs from the download. The [map decisions](../decisions/map.md) list the adjustments. The original [six JSON files](../../data/map/) remain available for comparison.
+The downloaded map reproduces all **936 upstream map corrections**. Comparing the board with SPI's maps and the supplied rules also exposed **11 mixed land and water hexes, 19 clear interiors labeled as gravel, three misplaced named markers and 47 crossings** where this engine now differs from the download. The [map decisions](../decisions/map.md) list the adjustments. The original [six JSON files](../../data/map/) remain available for comparison.
 
-The topology checks cover every cell and side record. The comparison accounts for every local change to terrain (11), coastal access (24), settlement type (22) and crossing data (47). A cell can have more than one change. The scan checks sample 75 terrain cells, 74 crossings and seven uphill endpoints, including all 47 changed crossings. These are targeted readings of likely trouble spots. They cannot establish the error rate in the rest of the printed terrain.
+The topology checks cover every cell and side record. The comparison accounts for every local change to terrain (30), coastal access (24), settlement type (22) and crossing data (47). A cell can have more than one change. The scan checks cover 535 distinct terrain cells, 74 crossings and seven uphill endpoints, including all 47 changed crossings. These are targeted readings of likely trouble spots. They cannot establish the error rate in the rest of the printed terrain.
+
+## Printed gravel review
+
+The figure of 535 includes **all 463 imported gravel entries**. The first review of 75 examples had accepted C4507 as gravel. Inspecting its surroundings at higher magnification showed a ridge on four sides and a clear interior. A second review compared all gravel entries with the Rock/Gravel and Slope symbols on the sheet A terrain key. Sheet A has 231 of 232 confirmed, B 178 of 178, C 3 of 14, D 31 of 37 and E 1 of 2. The [map decisions](../decisions/map.md#rock-and-gravel) name the 19 changes, including C4507.
+
+For repeatable inspection, the table gives cell centers in upright PDF points on the scan identified below. Set `i = column - 1` and add 0.5 to i on even rows. Set `j = row - 1`. Start at 0101 and add i east steps and j north steps. A 58-point square centered on that position shows the hex and its edges. I fitted these coordinates to the printed grid lines. A color screen at all 7,010 mainland centers helped identify candidates. Mixed colors near roads, water or relief are insufficient evidence for changing a classification. The screen cannot establish a complete visual match.
+
+| Sheet | Center of 0101 | East step | North step |
+| --- | --- | --- | --- |
+| A | 49.38, 2438.78 | 45.247, 0.015 | −0.012, −38.840 |
+| B | 35.20, 2436.68 | 45.305, 0.016 | 0.014, −38.821 |
+| C | 25.00, 2432.52 | 45.241, 0.056 | 0.034, −38.814 |
+| D | 26.07, 2437.11 | 45.239, 0.017 | −0.011, −38.852 |
+| E | 36.55, 2433.75 | 45.289, −0.017 | 0.006, −38.827 |
 
 ## Sources and repeatability
 
