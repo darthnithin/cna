@@ -1,6 +1,6 @@
 # Campaign engine roadmap
 
-The independent comparison starts after standalone verification. The 3D viewer can progress in parallel because it reads verified game logs. Validate it against the corrected engine before benchmarking stronger bots. Keep the evidence and any unresolved rulings alongside the code so someone else can repeat each result.
+All eight printed games have completed under two scripted commanders. The independent Brevity comparison found a combat sequencing bug. Both published replays and all 40 standalone checks now use the correction. The 3D viewer is being verified against the new logs before the bot tournament.
 
 ## 1. Standalone game engine — verified
 
@@ -9,7 +9,7 @@ The independent comparison starts after standalone verification. The 3D viewer c
 - [x] Check the CC0 data against the supplied rulebook and printed material. Compare the separate September 1979 correction sheet with the indexed errata. Record source IDs and judgments in the [decision log](DECISIONS.md).
 - [x] Drive a complete scenario from setup to scoring with two [scripted commanders](src/bots.ts). Replay the [saved orders and dice](examples/last-chance.json) to an identical full state, including both private ledgers, using the source and built CLI. Test rejections and altered receipts.
 - [x] Inspect both players' visible records at every setup and throughout the example. Keep host diagnostics and private snapshots out of the player protocol.
-- [x] Exercise discretionary setup and interacting procedures. Run all eight games with active commanders and replay them to identical private states. The [333-stage campaign](examples/campaign.json.gz) records 33,856 orders and 12,060 rolls.
+- [x] Exercise discretionary setup and interacting procedures. Run all eight games with active commanders and replay them to identical private states. The [333-stage campaign](examples/campaign.json.gz) records 33,839 orders and 7,893 rolls.
 - [x] Complete all 32 scenario and mode combinations and compare both published examples with the packaged CLI byte for byte. [Verification results](docs/verification.md) include limitations, repeatable commands and the [reference digests](docs/verification.json).
 
 See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md). The default-policy matrix checks compulsory procedures. Active games exercise player strategy and optional orders.
@@ -19,16 +19,16 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 - [x] Reduce copying during long games with rollback checkpoints and reuse of exactly validated moves. Exercise rejections after multiple rolls and compare the next decisions with replay.
 - [ ] Profile active play and replay. Aim for 5× faster active play against the original implementation. Measure the checkpoint version separately. Require identical decisions, dice, scores and game state on the same data before integrating changes.
 
-## 2. Independent Operation Brevity comparison — in progress
+## 2. Independent Operation Brevity comparison — verified for nine plans
 
-- [ ] After the standalone checks, pin the revision of [memoriesadrift/cna-engine](https://github.com/memoriesadrift/cna-engine). Use the same [training scenario](data/scenarios/operation-brevity.json) in both implementations.
-- [ ] Normalize the opening position, unit identities and units of measure. Drive both sides with the same orders and die faces. Log rejected orders and differences in roll consumption.
-- [ ] Compare intermediate states, losses, movement, control and scoring. For every divergence, check the errata, indexed rulings, scenario sheet and printed rules. Record which behavior is justified and why.
-- [ ] Correct confirmed errors, turn discrepancies into regression cases and rerun the comparisons until any remaining differences have explicit judgments.
+- [x] Pin [memoriesadrift/cna-engine](https://github.com/memoriesadrift/cna-engine/tree/b3130f57c94f67cc0ab520ac61ca51a94c983d02) and check that both use the same [training scenario](data/scenarios/operation-brevity.json).
+- [x] Drive 75 paired games with [shared orders](tools/brevity/orders.ts) and exact die faces. Verify each engine’s native replay. Both rejected the same two illegal moves and consumed the same 333 rolls.
+- [x] Compare 1,743 positions and 41,757 unit readings. Check errata and rulings before judging differences. All controls and scores matched. [B1–B8](docs/decisions/brevity.md#independent-engine-check) explain the remaining differences in state and procedure.
+- [x] [Correct the assault sequence](docs/decisions/combat.md#roll-order-for-close-assault), repeat the [independent comparison](docs/brevity-comparison.md) and preserve the [receipts](docs/brevity.json) and [offline regression tests](tests/brevity-comparison.test.ts).
 
 ## 3. 3D campaign viewer — in progress in parallel
 
-- [ ] Render the real board, terrain, key routes and positions from a recorded campaign. Deliver a portable viewer that works offline.
+- [x] Render the real board, terrain, key routes and positions from a recorded campaign. Deliver a portable viewer that works offline.
 - [ ] Make time navigable by turn, stage and action. Support inspection of units, movement, combat and supply without changing the replay. Distinguish the two player perspectives from an omniscient postgame view.
 - [ ] Check selected positions and the final score against engine snapshots. Verify navigation, legibility and rendering on the target machine.
 
