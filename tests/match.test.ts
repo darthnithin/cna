@@ -161,6 +161,19 @@ test('validation caches only the exact order, detaches nested choices and expire
   assert.equal(m.hash,after)
 })
 
+test('a prepared order must match the in-process numeric values as well as the wire representation', () => {
+  const m = createMatch({ scenario:'last-chance', mode:'full' })
+  const truck = 'truck:axis:convoy:0:medium:0'
+  const cargo = { fuel:-0, ammo:20, water:200, stores:45 }
+  const order = { actor:'axis' as const, name:'setup.load', data:{ truck, cargo } }
+  assert.deepEqual(m.validate(order), {ok:true})
+  cargo.fuel = 0
+  m.submit(order)
+  const state = m.snapshot()
+  assert.equal(state.registers.transport.trucks[truck].cargo.fuel, 0)
+  assert.deepStrictEqual(state, replay(m.log()).snapshot())
+})
+
 test('an invalid order after many rolls restores the complete board, receipts and future random stream', () => {
   const log = JSON.parse(readFileSync(new URL('../examples/last-chance.json',import.meta.url),'utf8'))
   const m = createMatch(log.options)

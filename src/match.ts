@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import {
   actionSchema, choices, configSchema, interrupt, nextPlayer, runAction, startGame,
@@ -24,6 +25,12 @@ const logSchema = z.strictObject({
 export type GameLog = z.output<typeof logSchema>
 export type LogEntry = GameLog['actions'][number]
 export type Decision = Omit<Action, 'actor'>
+// Insertion order can affect a rule iterating a record, while JSON alone
+// cannot distinguish -0 from 0 in a detached in-process snapshot.
+function sameOrder(a: ParsedAction, b: ParsedAction) {
+  return a.actor === b.actor && a.name === b.name &&
+    isDeepStrictEqual(a.data, b.data) && JSON.stringify(a.data) === JSON.stringify(b.data)
+}
 function checkDice(actual: number[], expected: number[]) {
   check(actual.length === expected.length && actual.every((d, i) => d === expected[i]), 'Recorded dice differ from generated rolls')
 }
@@ -72,7 +79,7 @@ export class Match {
   // Bound rollback work to the last 31 receipts. A validated order already
   // owns a detached board and leaves the former one as a free checkpoint.
   #checkpoint?: { revision: number, state: Game }
-  #prepared?: { json: string, state: Game }
+  #prepared?: { action: ParsedAction, state: Game }
 
   constructor(config: Config = {}) {
     this.#options = configSchema.parse(config)
@@ -94,11 +101,10 @@ export class Match {
   validate(action: unknown): { ok: true } | { ok: false, error: string } {
     try {
       const a = actionSchema.parse(action)
-      const json = JSON.stringify(a)
-      if (this.#prepared?.json !== json) {
+      if (!this.#prepared || !sameOrder(this.#prepared.action, a)) {
         const state = structuredClone(this.#state)
         runAction(state, a)
-        this.#prepared = { json, state }
+        this.#prepared = { action: a, state }
       }
       return { ok: true }
     } catch (e) {
@@ -109,7 +115,7 @@ export class Match {
   #commit(a: ParsedAction) {
     const prepared = this.#prepared
     this.#prepared = undefined
-    if (prepared && prepared.json === JSON.stringify(a)) {
+    if (prepared && sameOrder(prepared.action, a)) {
       this.#checkpoint = { revision: this.length, state: this.#state }
       this.#state = prepared.state
       return
