@@ -1,6 +1,6 @@
 # Campaign engine roadmap
 
-All eight printed games have completed under two scripted commanders. The independent Brevity comparison found a combat sequencing bug. Both published replays and all 40 standalone checks now use the correction. The 3D viewer is being verified against the new logs before the bot tournament.
+All eight printed games have completed under two scripted commanders. The independent Brevity comparison found a combat sequencing bug. Both published replays and all 44 standalone checks now use the correction. The optimized engine has passed the same checks. The 3D viewer is being verified against the new logs before the bot tournament.
 
 ## 1. Standalone game engine — verified
 
@@ -11,12 +11,14 @@ All eight printed games have completed under two scripted commanders. The indepe
 - [x] Inspect both players' visible records at every setup and throughout the example. Keep host diagnostics and private snapshots out of the player protocol.
 - [x] Exercise discretionary setup and interacting procedures. Run all eight games with active commanders and replay them to identical private states. The [333-stage campaign](examples/campaign.json.gz) records 33,839 orders and 7,893 rolls.
 - [x] Complete all 32 scenario and mode combinations and compare both published examples with the packaged CLI byte for byte. [Verification results](docs/verification.md) include limitations, repeatable commands and the [reference digests](docs/verification.json).
+- [x] Test contested openings for the three eligible starts and a second 333-stage campaign in air mode with earned aces.
 
 See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md). The default-policy matrix checks compulsory procedures. Active games exercise player strategy and optional orders.
 
 ### Performance — in progress in parallel
 
 - [x] Reduce copying during long games with rollback checkpoints and reuse of exactly validated moves. Exercise rejections after multiple rolls and compare the next decisions with replay.
+- [x] Integrate the performance changes, correct the Oasis roster exchange and [verify all 44 games and 77 Brevity pairs](docs/verification.md#retesting-the-faster-engine).
 - [ ] Profile active play and replay. Aim for 5× faster active play against the original implementation. Measure the checkpoint version separately. Require identical decisions, dice, scores and game state on the same data before integrating changes.
 
 ## 2. Independent Operation Brevity comparison — verified for eleven plans
@@ -29,7 +31,7 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 ## 3. 3D campaign viewer — in progress in parallel
 
 - [x] Render the real board, terrain, key routes and positions from a recorded campaign. Deliver a portable viewer that works offline.
-- [ ] Make time navigable by turn, stage and action. Support inspection of units, movement, combat and supply without changing the replay. Distinguish the two player perspectives from an omniscient postgame view.
+- [x] Make time navigable by turn, stage and action. Support inspection of units, movement, combat and supply without changing the replay. Distinguish the two player perspectives from an omniscient postgame view.
 - [ ] Check selected positions and the final score against engine snapshots. Verify navigation, legibility and rendering on the target machine.
 
 ## 4. Improve a playing bot — queued

@@ -50,6 +50,12 @@ Each of the three eligible starts was also played in full mode with a contested 
 
 Seed 1942 in `air` mode uses abstract supply, detailed air operations and the optional §40.18 earned-aces rule. The commanders reached the end of 111.3 after 333 stages, 29,383 orders and 22,807 rolls. Both play and replay gave an Axis victory, 2,933–978 under §64.76, with identical private state. Several settings changed from the main campaign, so the difference in score cannot be attributed to the ace rule. The [air combat tests](../tests/aircombat.test.ts) separately exercise earned status.
 
+## Retesting the faster engine
+
+I compared the games recorded immediately before the performance merge (9c5c994) with the integrated engine. The 12 active games reproduced their original compressed logs byte for byte, including 113,323 accepted orders. All 32 default runs matched their pinned receipts. The [Brevity comparison](brevity-comparison.md) also reproduced all 77 two-engine transcripts. The source and packaged CLI each reproduced the 333-stage campaign’s serialized private state. The terminal digest is `850775875731985c47e28a2ad175b1819e02d917aae16c293c19e4c3bf1f44e4`.
+
+The first integration test caught a §63.41 setup failure. Exchanging companies of the 300th Oasis Battalion edited an indexed roster directly. [The exchange](../src/play/deployment.ts) now detaches the unit table and the attachment list first. The [deployment test](../tests/deployment.test.ts) exercises repeated exchanges and checks the resulting replay. The scripted game logs alone would have missed this optional action.
+
 ## Repeat the checks
 
 Use Node.js 24 or later. The short example is included in the standard suite. The full campaign, replay and matrix commands take longer. The `--check` option compares each rerun with its published receipt. If a rule or data correction changes an outcome, investigate the first difference before updating these receipts.
