@@ -8,7 +8,7 @@ import {
   type Action, type Config, type ParsedAction, type ResolvedConfig,
 } from './gameplay.ts'
 import { phases, type Game, type Side } from './model.ts'
-import { observe, type ViewRegister } from './observation.ts'
+import { playerView } from './observation.ts'
 import { movementProbe } from './play/movement.ts'
 import { commands, plays } from './play/registry.ts'
 import { diceSince } from './random.ts'
@@ -183,11 +183,7 @@ export class Match {
       side: actor,
       status: () => input(this.#current, actor),
       /** The clock and map plus all ledgers, or just the named ledgers. */
-      view: <K extends ViewRegister = ViewRegister>(include?: readonly K[]) => {
-        // Read the caller's selection before taking a committed position.
-        const names = include && [...include]
-        return observe(this.#current, actor, names)
-      },
+      view: playerView(() => this.#current, actor),
       moves: (id: string) => {
         if (this.actor !== actor || interrupt(this.#current) || !['movement','reaction','trucks'].includes(this.phase)) return []
         if (revision !== this.length || position !== this.#current) {

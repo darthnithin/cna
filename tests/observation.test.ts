@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { emptyStock, modes, scenarios, sides, type Game, type Side, type UnitKind } from '../src/model.ts'
-import { observe } from '../src/observation.ts'
+import { observe, type Observation, type ViewRegister } from '../src/observation.ts'
 import { createMatch, replay, type Match } from '../src/match.ts'
 import { playBots } from '../src/bots.ts'
 import { act, fixture } from '../src/testing.ts'
@@ -47,6 +47,14 @@ test('ledger selections only narrow an ordinary detached player view, in grant o
   const game = createMatch({ scenario: 'last-chance', mode: 'full' })
   for (const side of sides) {
     const port = game.port(side), full = port.view()
+    const original: ReturnType<typeof port.view> = full
+    const complete: Observation = original
+    const keys: ViewRegister[] = ['movement']
+    const dynamic = port.view(keys)
+    assert.deepEqual(dynamic.registers.movement, complete.registers.movement)
+    // @ts-expect-error A dynamic selection cannot promise the complete set.
+    const partial: Observation = dynamic
+    assert.equal(partial.registers.forces, undefined)
     const subset = port.view(['movement', 'forces', 'movement'])
     const { forces, movement } = full.registers
     assert.equal(JSON.stringify(subset), JSON.stringify({ ...full, registers: { forces, movement } }))

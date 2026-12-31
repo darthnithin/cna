@@ -395,10 +395,22 @@ function registerGrants(s: Game, actor: Side, owns: (id: string) => boolean) {
 
 type Grants = ReturnType<typeof registerGrants>
 export type ViewRegister = keyof Grants
+type Ledgers = { [P in ViewRegister]: ReturnType<Grants[P]> }
+// A literal tuple guarantees its named ledgers. A dynamic list (even a
+// one-element tuple containing a union) may omit any individual ledger.
+type NamesKey<List, Key> = List extends readonly [infer Head, ...infer Tail]
+  ? [Head] extends [Key] ? true : NamesKey<Tail, Key> : false
+type Selection<List extends readonly ViewRegister[] | undefined> = List extends readonly ViewRegister[]
+  ? Partial<Pick<Ledgers, List[number]>> & {
+      [P in List[number] as NamesKey<List, P> extends true ? P : never]: Ledgers[P]
+    }
+  : Ledgers
 
 /** Public clock and board, plus one side's ledgers. Return detached
  * data with the same value semantics as the view sent over stdin. */
-export function observe<K extends ViewRegister = ViewRegister>(s: Game, actor: Side, include?: readonly K[]) {
+export function observe<const List extends readonly ViewRegister[] | undefined = undefined>(
+  s: Game, actor: Side, include?: List,
+) {
   check(actor === 'axis' || actor === 'cw', 'A player view requires a side')
   check(s.world, 'A player view requires a deployed game')
   const owns = (id: string) => s.units[id]?.side === actor
@@ -406,8 +418,8 @@ export function observe<K extends ViewRegister = ViewRegister>(s: Game, actor: S
   // Enumerate only the existing grants, in protocol order. Caller-supplied
   // names cannot select a private register or arbitrary game property.
   const names = Object.keys(grants) as ViewRegister[]
-  const registers = Object.fromEntries(names.filter(k => !include || include.includes(k as K))
-    .map(k => [k, grants[k]()])) as { [P in K]: ReturnType<Grants[P]> }
+  const registers = Object.fromEntries(names.filter(k => !include || include.includes(k))
+    .map(k => [k, grants[k]()])) as Selection<List>
   const view = {
     actor, scenario: s.scenario, mode: s.mode, air: s.air, logistics: s.logistics,
     turn: s.turn, stage: s.stage, phase: s.phase, initiative: s.initiative, first: s.first,
@@ -424,4 +436,16 @@ export function observe<K extends ViewRegister = ViewRegister>(s: Game, actor: S
   return copyView(view)
 }
 
-export type Observation = ReturnType<typeof observe>
+export type Observation = ReturnType<typeof observe<undefined>>
+
+/** Read the caller's selection before taking a committed position. Keep
+ * the no-argument overload last for existing ReturnType<Port['view']> users. */
+export function playerView(current: () => Game, actor: Side) {
+  function view<const List extends readonly ViewRegister[] | undefined>(include: List): ReturnType<typeof observe<List>>
+  function view(): Observation
+  function view(include?: readonly ViewRegister[]) {
+    const names = include && [...include]
+    return observe(current(), actor, names)
+  }
+  return view
+}
