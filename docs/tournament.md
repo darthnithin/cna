@@ -34,3 +34,11 @@ node tools/tournament.ts --scenario brevity --seed 1979 --challenger scripted --
 The [runner](../tools/tournament.ts) prints one JSON line per game and one summary. Both sides follow the original script in this control. Expect identical logs, opposite scores and different timings. Use distinct output directories for different experiments. The two compressed logs can be opened with the normal replay command. Treat them as private until the match is over.
 
 Repeat `--scenario` or `--seed` to combine development trials. Omit `--scenario` to play every start. The named samples use the fixed seeds above. Each receipt records host measurements after scoring, including objectives, the order mix and the number of on-map counters with strength and an explicit water or stores shortage at the end. It does not reconstruct earlier shortages from final stocks.
+
+## Development runs
+
+The first challenger, `maneuver`, changes marching orders only. It ranks the scenario's objectives, protects sole garrisons and searches the printed routes with extra cost near visible enemy counters. The host checks the resulting orders, including actual expenses, unknown hazards and interruptions. The original policy still makes every other choice.
+
+It won all six Brevity games over the three development seeds. In the more demanding test of Graziani, Italian, Tobruk, Crusader, Last Chance and Long Retreat at seed 1979 it scored four wins, four draws and four losses. All 12 games replayed, totaling 36,207 orders. The result was level with the reference even though the challenger moved farther. In Crusader it occupied objectives but scored no points. In Long Retreat it brought a large formation to Mersa Matruh without enough usable supplies for the garrison. This motivated a separate supply policy.
+
+The initial run stopped on a compulsory [probe charge](decisions/combat.md#a-probe-and-a-full-assault-from-the-same-hex). Both policies were rerun from setup after the engine correction. All 77 shared Brevity transcripts remained identical to the earlier comparison.
