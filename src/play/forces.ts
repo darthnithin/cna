@@ -226,7 +226,7 @@ const request = choice('plan', z.strictObject({
   }
 })
 
-function validTarget(s: Game, item: Pick<Lot,'kind'|'model'|'side'>, u: Unit): boolean {
+function validTarget(s: Game, item: Pick<Lot,'kind'|'model'|'side'> & { captured?: boolean }, u: Unit): boolean {
   const f = book(s), p = strength(s,u.id)
   if (u.side !== item.side || isReplacement(s,u) || f.forfeited.includes(u.id) || p?.specialty === 'construction') return false
   if (u.maxToe === 0 && u.status === 'active' && item.kind === 'infantry') return false
@@ -244,7 +244,7 @@ function validTarget(s: Game, item: Pick<Lot,'kind'|'model'|'side'>, u: Unit): b
       const gun = weapons.get(item.model)?.class
       if (fixedArtillery(u)) return gun === 'anti-air'
       if (special === 'heavyWeapons') return !ramcke(s,u)
-      if (u.kind !== 'gun') return !!p?.atLimit && gun === 'anti-tank'
+      if (u.kind !== 'gun') return !!p?.atLimit && gun === 'anti-tank' && !(u.side === 'axis' && item.captured)
       if (special === 'antiTank') return gun === 'anti-tank'
       if (special === 'antiAir') return gun === 'anti-air'
       if (special === 'airborneGun') return ['weapon:it:paraart','weapon:de:7-5-cm-ig18-light-infantry-gun'].includes(item.model)
@@ -658,7 +658,8 @@ const replacements: Play[] = [
   choice('augment',z.strictObject({ unit:id, lot:id, quantity:positive.max(6) }), (s,actor,d) => {
     const u = unit(s,d.unit,actor), l = replacement(s,d.lot,actor)
     const w = weapons.get(l.model)
-    check(w?.class === 'anti-tank' && !l.captured, '§§19.8–9 Native anti-tank gun required')
+    check(w?.class === 'anti-tank', '§§19.8–9 Anti-tank gun required')
+    check(actor === 'cw' || !l.captured, '§19.86 Native anti-tank gun required for an Axis battery')
     const p = ancestors(s,u)
     for (const v of Object.values(s.units)) {
       if (v.side !== actor || v.status !== 'active' || strength(s,v.id)?.specialty !== 'antiTank') continue

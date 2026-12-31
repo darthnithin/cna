@@ -41,6 +41,7 @@ declare module '../model.ts' {
 const choice = z.strictObject({
   unit: id, target: hex, anti: count.default(0), close: count.default(0),
   guns: count.default(0), reassign: count.default(0), models: components.optional(),
+  gunModels: z.array(id).min(1).max(6).optional().describe('One auxiliary anti-tank model per point firing'),
 })
 type Choice = z.output<typeof choice>
 const plan = z.strictObject({

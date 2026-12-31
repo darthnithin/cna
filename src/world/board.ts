@@ -9,6 +9,7 @@ import { routePrice, type Step } from '../rules/movement.ts'
 import { freeSupply } from '../rules/recon.ts'
 import { unlimitedBase } from '../rules/supply.ts'
 import { counterBlocks, weaponBlock } from '../setup/oa.ts'
+import { gunLots } from '../auxiliary.ts'
 import { adjacent, cell, cells, edge, isLand, neighbors, type Edge } from './map.ts'
 
 declare module '../model.ts' {
@@ -236,7 +237,7 @@ function defense(s: Game, u: Unit): { ordinary: number, secondary: number } {
   if (s.registers.oa?.[u.id]) {
     const blocks = counterBlocks(s, u)
     const guns = s.registers.forces.guns[u.id]
-    if (guns?.quantity) blocks.push(weaponBlock(s, u, guns.model, guns.quantity))
+    if (guns?.quantity) for (const {model,points} of gunLots(guns)) blocks.push(weaponBlock(s, u, model, points))
     for (const b of blocks) {
       if (u.kind === 'hq' && b.type === 'tank') continue // §3.35
       add(b.points, b.defense, b.parenthesized, b.type === 'anti-tank')

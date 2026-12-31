@@ -318,18 +318,29 @@ function aggregate(list:CounterBlock[]):CombatProfile {
     flak:list.every(b=>b.flak), heavyInfantry:list.some(b=>b.heavyInfantry), halftrack:list.some(b=>b.halftrack),
   }
 }
+export function gunRatings(model: string) {
+  const w = models.get(model)
+  check(w?.class === 'anti-tank', '§19.9 Invalid anti-tank model')
+  const {antiArmor, protection, vulnerability} = ratings(w)
+  return {antiArmor, protection, vulnerability}
+}
+
 /** Compact compatibility view for procedures operating on a complete counter.
  * Call counterBlocks when allocating particular weapons or selecting losses. */
 export function counterProfile(s:Game, u:Unit):CombatProfile {
   if (!s.registers.oa?.[u.id]) return s.registers.combat.profiles[u.id]
   const p = aggregate(counterBlocks(s,u))
   const guns = s.registers.forces.guns[u.id]
-  if (guns) {
-    const w = models.get(guns.model)
-    if (w) {
-      const {antiArmor,protection,vulnerability} = ratings(w)
-      Object.assign(p,{augmented:{antiArmor,protection,vulnerability}})
+  if (guns && models.has(guns.model)) {
+    const augmented = gunRatings(guns.model)
+    // For availability checks a mixed battery can project either capability.
+    // Actual attacks and losses use each participating model separately.
+    if (guns.secondModel) {
+      const other = gunRatings(guns.secondModel)
+      augmented.antiArmor = Math.max(augmented.antiArmor, other.antiArmor)
+      augmented.protection = Math.max(augmented.protection, other.protection)
     }
+    Object.assign(p,{augmented})
   }
   return p
 }

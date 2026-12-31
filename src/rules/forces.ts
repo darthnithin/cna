@@ -1,6 +1,7 @@
 /** Formation links, training and replacements. The authoritative play pack
  * derives counter data, production, supplies and itineraries before dispatch. */
 import { z } from 'zod'
+import type { AuxiliaryGuns } from '../auxiliary.ts'
 import { emptyStock, other, type Game, type Moment, type Side, type Stage, type Unit } from '../model.ts'
 import { check, count, hex, id, order, positive, RuleError, unit, type RulePack } from '../rules.ts'
 import { effectiveCPA, lose, makeUnit, spend, unitSchema } from '../units.ts'
@@ -98,7 +99,7 @@ type Forces = {
   withdrawals: Withdrawal[]
   rebuild: Record<string, number>
   upgraded: string[]
-  guns: Record<string,{ quantity: number, model: string, baseCpa: number }>
+  guns: Record<string,AuxiliaryGuns>
   pools: Record<string, Pool>
   lots: Record<string, Lot>
   releaseTripoli: boolean
@@ -467,9 +468,15 @@ export function settleAssignments(s: Game) {
 }
 
 /** §§19.86, 19.98. Separate weapons never increase the host's TOE. */
-export function loseGuns(s: Game, u: Unit, n: number) {
+export function loseGuns(s: Game, u: Unit, n: number, model?: string) {
   const guns = book(s).guns[u.id]
   check(guns && Number.isSafeInteger(n) && n >= 0 && n <= guns.quantity, '§19.86 Invalid auxiliary gun loss')
+  check(!model || (model === guns.model || model === guns.secondModel) && (!guns.secondModel || n <= 1),
+    '§19.94 Invalid auxiliary gun model')
+  if (n && guns.secondModel) {
+    if (model !== guns.secondModel) guns.model = guns.secondModel
+    delete guns.secondModel
+  }
   guns.quantity -= n
   if (guns.quantity > 0) return
   if (u.kind === 'hq') u.cpa = guns.baseCpa
@@ -1172,7 +1179,7 @@ const replacements = [
   }),
   order('forces.augment', 'reorganization', 'both', '19.8–9', z.strictObject({
     unit: id, lot: id, quantity: positive.max(6), cpa: count.optional(),
-    eligibleAT: z.literal(true).describe('Native AT guns and all other applicable anti-tank units at the required strength'),
+    eligibleAT: z.literal(true).describe('Eligible AT guns and all other applicable anti-tank units at the required strength'),
   }), (s, actor, d) => {
     const u = unit(s,d.unit,actor), l = lot(s,d.lot,actor)
     const guns = book(s).guns, held = guns[u.id]?.quantity ?? 0
@@ -1187,7 +1194,11 @@ const replacements = [
     } else check(s.turn >= 75 && level(s,u) === 'battalion', '§19.91 Commonwealth AT augmentation starts on turn 75')
     consume(s,l,u,'gun',d.quantity)
     chargeAbsorption(s,u,d.quantity)
-    guns[u.id] = { quantity: held + d.quantity, model: l.model, baseCpa }
+    if (held && guns[u.id].model !== l.model) {
+      check(actor === 'cw' && held === 1 && d.quantity === 1, '§19.94 Two points in a mixed battalion')
+      guns[u.id].quantity++
+      guns[u.id].secondModel = l.model
+    } else guns[u.id] = { quantity: held + d.quantity, model: l.model, baseCpa }
   }),
 ]
 

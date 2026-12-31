@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { gunLots } from '../auxiliary.ts'
 import {
   emptyStock, organization, phases, supplies,
   type Actor, type Depot, type Game, type Side, type Stock, type Supply, type Unit,
@@ -296,7 +297,7 @@ function blocks(s: Game, u: Unit): CounterBlock[] {
   if (!s.registers.oa?.[u.id]) return []
   const list = counterBlocks(s, u)
   const guns = s.registers.forces.guns[u.id]
-  if (guns?.quantity) list.push(weaponBlock(s, u, guns.model, guns.quantity))
+  if (guns?.quantity) for (const {model,points} of gunLots(guns)) list.push(weaponBlock(s, u, model, points))
   return list
 }
 

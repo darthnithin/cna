@@ -4,7 +4,8 @@ import { act, advance, fixture } from '../src/testing.ts'
 import { transition } from '../src/engine.ts'
 import { catalog } from '../src/calendar.ts'
 import { forces as commands } from '../src/play/forces.ts'
-import { addCounter } from '../src/setup/oa.ts'
+import { addCounter, counterProfile } from '../src/setup/oa.ts'
+import { surrenderUnit } from '../src/rules/prisoners.ts'
 import { occupied, stackLoad } from '../src/world/board.ts'
 import { endStage, lose, makeUnit } from '../src/units.ts'
 import type { Game, Side, UnitKind } from '../src/model.ts'
@@ -671,6 +672,32 @@ test('§19.7 and German O/A Kampfgruppen require a German core and release guns 
   s=command(s,'axis','group',{members:['I2']})
   s=command(s,'axis','group',{members:['I3']})
   assert.throws(()=>command(s,'axis','group',{members:['I4']}),/two Italian/)
+})
+
+test('§§19.86, 19.94–98 and R-152 retain two Commonwealth gun models through augmentation and capture', () => {
+  let s = board()
+  s.turn = 75
+  s.phase = 'reorganization'
+  const u = addCounter(s,'unit:cw:1-krrc','E1829')
+  assert.equal(f(s).profiles[u.id].atLimit,2)
+  const issue = (model: string, captured: boolean) => {
+    const lot = receiveRepaired(s,'cw',u.hex,'gun',model,1,false,captured)
+    f(s).lots[lot].target = u.id
+    s = command(s,'cw','augment',{unit:u.id,lot,quantity:1})
+  }
+  const first = 'weapon:cw:2-pounder', second = 'weapon:de:marder-iii-sp'
+  issue(first,false)
+  issue(second,true)
+  assert.deepEqual(f(s).guns[u.id],{model:first,quantity:2,secondModel:second,baseCpa:u.cpa})
+  assert.equal(s.units[u.id].cpa,u.cpa)
+  assert.equal(s.units[u.id].toe,u.toe)
+  assert.equal(counterProfile(s,s.units[u.id]).augmented?.protection,2)
+  const trial = structuredClone(s)
+  assert.throws(() => issue(first,false),/no space/)
+  surrenderUnit(trial,trial.units[u.id])
+  assert.equal(f(trial).guns[u.id],undefined)
+  const taken = Object.values(f(trial).lots).filter(l => l.side === 'axis' && l.kind === 'gun')
+  assert.deepEqual(taken.map(l=>[l.model,l.quantity]),[[first,1],[second,1]])
 })
 
 test('§20.77 planned infantry upgrades merge compatible stages, skipping training but never increasing TOE', () => {

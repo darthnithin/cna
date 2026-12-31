@@ -61,3 +61,9 @@ For a Commonwealth catalog request in GT 35, the officer selects a quantity, arr
 ```
 
 Use the owner-visible lot and unit IDs with `forces.designate`, `forces.trainLot`, `forces.deliver` and `forces.absorb`. The final quantity is the desired TOE gain. The replacement conversion determines what is spent. A delivery departing from an Axis holding box uses `forces.transit` until it reaches the map.
+
+## Mixed auxiliary anti-tank guns
+
+The September sheet and [errata index](../../data/errata/INDEX.md) supply no exception to §§19.86 or 19.91–98. [R-152](https://github.com/memoriesadrift/cna/blob/7806771d14d85d92ab0642af46b005781e5dd864/rulings/R-152.md) limits the captured anti-tank gun prohibition to Axis ad hoc batteries. [R-123](https://github.com/memoriesadrift/cna/blob/7806771d14d85d92ab0642af46b005781e5dd864/rulings/R-123.md) treats a battalion's absorbed guns as part of its transport load.
+
+The single-model condition in §19.86 also names the Axis. I apply it to the Axis only. Under §§19.92–95 a Commonwealth battalion with printed CPA 10+ and eligible ratings can carry two points from different trained lots, including captured equipment. Keep the first model on the ledger when the next one arrives. Both follow the battalion's movement allowance without adding organic infantry strength. Keep separate values for firing, armor exposure, supply, control, losses and recapture. For unqualified destruction of a single gun, use acquisition order. The example in [the force tests](../../tests/forces.test.ts) follows a 2-pounder and captured Marder through the same battalion.

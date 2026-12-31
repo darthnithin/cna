@@ -8,7 +8,8 @@ import { check, count, die, hex, id, order, positive, unit, type RulePack } from
 import { changeCohesion, effectiveCPA, lose, spend } from '../units.ts'
 import { roll as rollDie } from '../random.ts'
 import { isCombat } from '../world/board.ts'
-import { counterBlocks, landBarrageLimit, removeCounterPoints } from '../setup/oa.ts'
+import { counterBlocks, gunRatings, landBarrageLimit, removeCounterPoints } from '../setup/oa.ts'
+import { gunLots } from '../auxiliary.ts'
 import * as charts from '../charts.ts'
 import { destroyPlane, grounded } from './air.ts'
 import { bombardment } from './aircombat.ts'
@@ -68,6 +69,7 @@ export const components = z.array(z.strictObject({
 })).min(1).max(100)
 const allocation = z.strictObject({
   unit: id, target: hex, anti: count.default(0), close: count.default(0), guns: count.default(0),
+  gunModels: z.array(id).min(1).max(6).optional(),
   source: id.optional(), reassign: count.default(0), models: components.optional(),
   // The map supplies these facts for each approach. Numeric shifts apply only
   // once per hex when resolving an attack, not once per contributing unit.
@@ -567,6 +569,25 @@ function reservation(s: Game, actor: Side, list: Allocation[]): Game {
   } }
 }
 
+// Auxiliary guns are outside the host's organic TOE. Reserve explicit choices
+// across all targets before filling unspecified assignments in order.
+function allocateGuns(s: Game, u: Unit, orders: Allocation[]) {
+  const guns = s.registers.forces.guns[u.id]
+  if (!guns?.secondModel && !orders.some(f => f.gunModels)) return
+  check(guns, '§19.9 No auxiliary guns')
+  const available = gunLots(guns).flatMap(g => Array<string>(g.points).fill(g.model))
+    .sort((a,b) => gunRatings(b).antiArmor - gunRatings(a).antiArmor)
+  for (const f of orders) if (f.gunModels) {
+    check(f.gunModels.length === f.guns, '§19.9 Name each firing gun once')
+    for (const model of f.gunModels) {
+      const i = available.indexOf(model)
+      check(i >= 0, '§19.9 Auxiliary gun not available')
+      available.splice(i, 1)
+    }
+  }
+  for (const f of orders) if (f.guns && !f.gunModels) f.gunModels = available.splice(0, f.guns)
+}
+
 // Each model may fire or assault once per TOE point. Reserve named choices
 // first. For omitted models allocate the best available weapons to each role.
 function allocateModels(s: Game, u: Unit, orders: Allocation[]) {
@@ -672,7 +693,11 @@ function validate(s: Game, actor: Side, list: Allocation[]) {
     check(!(f.close || f.reassign) || !p.parenthesized || !local.some(x => !x.parenthesized && (x.attack || x.defense)),
       '§15.17 Parenthesized assault rating is unavailable')
   }
-  for (const key of used.keys()) allocateModels(s, s.units[key], list.filter(f => f.unit === key))
+  for (const key of used.keys()) {
+    const entries = list.filter(f => f.unit === key)
+    allocateModels(s, s.units[key], entries)
+    allocateGuns(s, s.units[key], entries)
+  }
   for (const at of unique(list.map(f => f.target))) {
     const own = list.filter(f => f.target === at)
     check(2 * sum(own, f => f.reassign) <= sum(own, f => f.anti),
@@ -710,7 +735,12 @@ export function armorTargets(s: Game, at: string, side: Side): ArmorLoss[] {
   const pool: ArmorLoss[] = []
   for (const f of fields(s, at, side)) {
     const p = stats(s, s.units[f.unit])
-    if (!f.noAntiFire && p.augmented?.protection && f.guns) pool.push({ unit: f.unit, role: 'guns', toe: f.guns })
+    if (!f.noAntiFire && p.augmented?.protection && f.guns) {
+      if (f.gunModels) {
+        for (const model of unique(f.gunModels)) if (gunRatings(model).protection)
+          pool.push({ unit: f.unit, role: 'guns', model, toe: f.gunModels.filter(m => m === model).length })
+      } else pool.push({ unit: f.unit, role: 'guns', toe: f.guns })
+    }
     if (f.models && !f.noAntiFire) {
       for (const m of assignedBlocks(s, f)) if (m.p.protection) {
         for (const role of ['anti', 'close'] as const) if (m[role])
@@ -734,7 +764,7 @@ export function armorTargets(s: Game, at: string, side: Side): ArmorLoss[] {
 
 export function armorProtection(s: Game, l: ArmorLoss) {
   const u = s.units[l.unit], p = stats(s, u)
-  if (l.role === 'guns') return p.augmented!.protection
+  if (l.role === 'guns') return l.model ? gunRatings(l.model).protection : p.augmented!.protection
   return l.model ? counterBlocks(s, u).find(m => m.model === l.model)!.protection : p.protection
 }
 
@@ -804,6 +834,7 @@ function reveal(s: Game) {
     if (attackers.every(f => f.noAntiFire)) {
       for (const f of fields(s, at, defender)) {
         f.anti = f.guns = 0
+        delete f.gunModels
         for (const m of f.models ?? []) m.anti = 0
       }
     }
@@ -844,7 +875,8 @@ function rollArmor(s: Game, d: z.output<typeof armorFire>) {
     const raw = Math.round(sum(fields(s, at, side), f => {
       const p = stats(s, s.units[f.unit])
       const organic = f.models ? sum(assignedBlocks(s, f), m => m.anti * m.p.antiArmor) : f.anti * p.antiArmor
-      return organic + f.guns * (p.augmented?.antiArmor ?? 0)
+      return organic + (f.gunModels ? sum(f.gunModels, model => gunRatings(model).antiArmor)
+        : f.guns * (p.augmented?.antiArmor ?? 0))
     }))
     const blocked = side === defender && d.downEscarpment
     check(!raw || blocked || dice, '§14.6 A paired roll is required for each firing side')
@@ -886,10 +918,13 @@ function applyArmor(s: Game) {
     if (l.role !== 'retreated') {
       const f = b.forces.find(x => x.target === hit.target && x.unit === l.unit)!
       f[l.role] -= l.toe
+      if (l.role === 'guns' && l.model && f.gunModels) {
+        for (let i = 0; i < l.toe; i++) f.gunModels.splice(f.gunModels.indexOf(l.model), 1)
+      }
       if (l.model && l.role !== 'guns') f.models!.find(m => m.model === l.model)![l.role] -= l.toe
     }
     if (l.role === 'guns') {
-      loseGuns(s, u, l.toe)
+      loseGuns(s, u, l.toe, l.model)
       continue
     }
     const halftrack = stats(s, u).halftrack
@@ -1161,8 +1196,11 @@ function casualties(s: Game, result: Assault, side: Side, extra: number, priorit
     const anti = b.forces.some(x => x.unit === u.id && x.anti)
     const extra = s.registers.forces.guns[u.id]
     if (extra && p.augmented && (front || overrun)) {
-      const firing = b.forces.some(x => x.unit === u.id && x.guns)
-      guns.push({ u, weight: firing ? 2 : p.augmented.vulnerability, n: extra.quantity, auxiliary: true, model: extra.model })
+      for (const {model,points} of gunLots(extra)) {
+        const firing = b.forces.some(x => x.unit === u.id && x.guns && (!x.gunModels || x.gunModels.includes(model)))
+        const vulnerability = extra.secondModel ? gunRatings(model).vulnerability : p.augmented.vulnerability
+        guns.push({ u, weight: firing ? 2 : vulnerability, n: points, auxiliary: true, model })
+      }
     }
     const pieces = counterBlocks(s, u)
     const rows = pieces.length > 1 || allocation?.models
@@ -1213,14 +1251,15 @@ function casualties(s: Game, result: Assault, side: Side, extra: number, priorit
   let vulnerability = Math.ceil(losses / 2)
   for (const row of byPriority(guns, priority)) {
     if (!vulnerability) break
-    const available = row.auxiliary ? s.registers.forces.guns[row.u.id]?.quantity ?? 0
+    const auxiliary = s.registers.forces.guns[row.u.id]
+    const available = row.auxiliary ? (auxiliary && gunLots(auxiliary).find(g => g.model === row.model)?.points) ?? 0
       : row.model ? counterBlocks(s, row.u).find(m => m.model === row.model)?.points ?? 0 : row.u.toe
     const n = Math.min(available, Math.ceil(vulnerability / row.weight))
     if (!n) continue
     const taken = charts.rawLoss(n, captured, true)
     if (row.auxiliary) {
       if (taken) recordCapture(s, { ...row.u, kind: 'gun', toe: available }, taken, at, row.model)
-      loseGuns(s, row.u, n)
+      loseGuns(s, row.u, n, row.model)
     } else takeLoss(s, row.u, n, at, taken, row.model)
     lost += n
     vulnerability = Math.max(0, vulnerability - n * row.weight)

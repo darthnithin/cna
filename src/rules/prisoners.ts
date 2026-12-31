@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { gunLots } from '../auxiliary.ts'
 import { emptyStock, other, phases, sides, supplies, type Game, type Side, type Stock, type Unit } from '../model.ts'
 import { check, die, hex, id, order, positive, unit, weatherAt, type RulePack } from '../rules.ts'
 import { counterBlocks } from '../setup/oa.ts'
@@ -7,7 +8,7 @@ import { isCombat, stackLimit, stackValue } from '../world/board.ts'
 import { isLand } from '../world/map.ts'
 import { replacementStack } from './breakdown.ts'
 import { airSite } from './engineering.ts'
-import { forfeit, isReplacement, receiveRepaired, repatriate } from './forces.ts'
+import { forfeit, isReplacement, loseGuns, receiveRepaired, repatriate } from './forces.ts'
 import { advanceTransit, checkStack, cost, distance, fighters, routeStepSchema, satisfy } from './movement.ts'
 import { addDepot, assertCapacity, availableStock, captureAt, convertCaptured, dumpRoom, siteAt, unlimitedBase } from './supply.ts'
 import { attachedTrucks, carryPeople, convoyProfile, firstLine, forfeitCargo, requireSeats, truckLoss, truckType } from './transport.ts'
@@ -282,8 +283,9 @@ export function surrenderUnit(s: Game, victim: Unit, at = victim.hex) {
   }
   const guns = s.registers.forces.guns[victim.id]
   if (guns?.quantity) {
-    takeEquipment(s, other(victim.side), at, 'gun', guns.model, guns.quantity, victim.italian)
-    delete s.registers.forces.guns[victim.id]
+    for (const { model, points } of gunLots(guns))
+      takeEquipment(s, other(victim.side), at, 'gun', model, points, victim.italian)
+    loseGuns(s, victim, guns.quantity)
   }
   // §3.36 counts HQ staff even on a zero-TOE frame. Losing the organic
   // weapons alone in combat never captures the staff (§§3.34–35).
@@ -344,11 +346,8 @@ function destroy(s: Game, stack: Unit[], plan: z.infer<typeof destruction>, truc
     const u = s.units[row.unit]
     const n = Math.min(row.points, lost)
     if (n && trucks) truckLoss(s, u, n, u.hex, true)
-    if (row.augmentation) {
-      const guns = s.registers.forces.guns[u.id]
-      guns.quantity -= n
-      if (!guns.quantity) delete s.registers.forces.guns[u.id]
-    } else lose(u, n)
+    if (row.augmentation) loseGuns(s, u, n)
+    else lose(u, n)
     lost -= n
   }
 }

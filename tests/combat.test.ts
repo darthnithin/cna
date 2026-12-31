@@ -127,6 +127,32 @@ test('§13 retreat before assault checks adjacency and break costs, then exclude
   assert.throws(() => force(s, 'cw', { unit: 'withdraw', target: 'C', close: 1 }), /withdrawn/)
 })
 
+test('§§14.26, 19.94 mixed guns fire by model and only the self-propelled gun can absorb armor damage', () => {
+  let s = start(tank('t','axis',3),foot('d','cw',4))
+  s = until(position(position(s,'t',panzer),'d',rifle),'forcePlan')
+  const model = 'weapon:cw:17-pounder', secondModel = 'weapon:cw:sp-6-pounder'
+  s.registers.forces.guns.d = {model,secondModel,baseCpa:10,quantity:2}
+  s.registers.combat.profiles.d.augmented = {antiArmor:13,vulnerability:2,protection:1}
+  s = force(s,'axis',{unit:'t',anti:2})
+  assert.throws(() => force(s,'cw',{unit:'d',guns:2,gunModels:[model,model]}),/not available/)
+  assert.throws(() => force(s,'cw',{unit:'d',guns:1,gunModels:[model,secondModel]}),/each firing gun/)
+  const chosen = force(s,'cw',{unit:'d',guns:1,gunModels:[secondModel]})
+  assert.deepEqual(chosen.registers.combat.forces.at(-1)?.gunModels,[secondModel])
+  s = force(s,'cw',{unit:'d',guns:2})
+  assert.deepEqual(s.registers.combat.forces.at(-1)?.gunModels,[model,secondModel])
+  s = advance(s)
+  s = act(s,'combat.antiArmor','referee',{target:'B',attacker:[5,5],defender:[5,5]})
+  // 13 + 7 = 20 raw => 2 actual. Treating both guns as 17-pdr would yield 7 damage instead of 5.
+  assert.equal(s.registers.combat.damage.find(h=>h.victim==='axis')?.points,5)
+  const loss = (model: string) => act(s,'combat.armorLoss','cw',{target:'B',losses:[{unit:'d',role:'guns',toe:1,model}]})
+  assert.throws(() => loss(model),/absorb/)
+  s = loss(secondModel)
+  s = act(s,'combat.armorLoss','axis',{target:'B',losses:[{unit:'t',role:'anti',toe:2}]})
+  s = advance(s)
+  assert.deepEqual(s.registers.forces.guns.d,{model,baseCpa:10,quantity:1})
+  assert.equal(s.units.d.toe,4)
+})
+
 test('§14 paired anti-armor fire does not remove firepower until both losses are allocated', () => {
   let s = start(tank('t', 'axis', 2), tank('d', 'cw', 2))
   s = until(position(position(s, 't', panzer), 'd', panzer), 'forcePlan')
