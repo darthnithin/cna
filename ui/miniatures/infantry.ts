@@ -106,7 +106,7 @@ export function infantry(m: Sculpt, p: Paint, variant = '') {
     m.oval(p.canvas,10.5,172,0,16.3,12.6,16.2,14)
     for(let i=0;i<4;i++) {
       const band = rim(162+i*4.2,10.3,16.1-i*.25,15.7-i*.41)
-      for(const v of band)v[1]+=v[2]*(i%2?.19:-.19)+.13*v[0]
+      for(const v of band)v[1]+=v[2]*(i%2 ? 0.19:-.19)+.13*v[0]
       const wrap=band.map(([x,y,z]):Point=>[x,y+4.7,z])
       m.loft(i%2?p.body:p.webbing,[band,wrap])
     }

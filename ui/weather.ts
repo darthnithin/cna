@@ -9,12 +9,13 @@ export const weatherNames = { normal: 'Clear', hot: 'Hot', rain: 'Rain', sand: '
 // q+r/2 = .5, and the last eastern center is 165.5 on the offset grid.
 export const sheetWidth = 33 * Math.sqrt(3)
 export const sheetEdge = -82.75 * Math.sqrt(3)
-export const sheetCenter = (id: Sheet) => sheetEdge + (sheets.indexOf(id) + .5) * sheetWidth
+export const sheetCenter = (id: Sheet) => sheetEdge + (sheets.indexOf(id) + 0.5) * sheetWidth
 
 function noiseMap() {
-  const n = 128, data = new Uint8Array(n * n * 4)
-  for (let i=0; i<data.length; i++) data[i] = Math.floor(hash(i,817)*256)
-  const map = new THREE.DataTexture(data,n,n)
+  const n = 128,
+    data = new Uint8Array(n * n * 4)
+  for (let i = 0; i < data.length; i++) data[i] = Math.floor(hash(i, 817) * 256)
+  const map = new THREE.DataTexture(data, n, n)
   map.name = 'Weather • turbulence'
   map.wrapS = map.wrapT = THREE.RepeatWrapping
   map.magFilter = map.minFilter = THREE.LinearFilter
@@ -26,18 +27,22 @@ function noiseMap() {
  * parallax against two layers above the relief. No animation timer runs
  * when paused. Both the sheet and the condition come from the frame. */
 export class Atmosphere {
-  readonly #codes = sheets.map(()=>new THREE.Vector3())
+  readonly #codes = sheets.map(() => new THREE.Vector3())
   readonly #screen = new THREE.Vector2()
-  readonly veil = new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
-    uniforms:{
-      wind:{value:noiseMap()},
-      weather:{value:this.#codes},
-      pixels:{value:this.#screen},
-      span:{value:sheetWidth},
-      west:{value:sheetEdge},
-    },
-    depthTest:false,depthWrite:false,transparent:true,
-    vertexShader:`
+  readonly veil = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        wind: { value: noiseMap() },
+        weather: { value: this.#codes },
+        pixels: { value: this.#screen },
+        span: { value: sheetWidth },
+        west: { value: sheetEdge },
+      },
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      vertexShader: `
       varying vec3 ray;
       varying vec2 v;
       void main(){
@@ -47,7 +52,7 @@ export class Atmosphere {
         gl_Position=vec4(position.xy,0.,1.);
       }
     `,
-    fragmentShader:`
+      fragmentShader: `
       uniform sampler2D wind;
       uniform vec3 weather[5];
       uniform vec2 pixels;
@@ -85,19 +90,20 @@ export class Atmosphere {
         #include <colorspace_fragment>
       }
     `,
-  }))
-  constructor(){
-    this.veil.frustumCulled=false
-    this.veil.renderOrder=12
-    this.veil.name='Weather over the joined sheets'
+    })
+  )
+  constructor() {
+    this.veil.frustumCulled = false
+    this.veil.renderOrder = 12
+    this.veil.name = 'Weather over the joined sheets'
   }
-  set(weather:Frame['weather'],enabled:boolean,width:number,height:number){
-    this.veil.visible=enabled && sheets.some(key=>weather[key]!=='normal')
+  set(weather: Frame['weather'], enabled: boolean, width: number, height: number) {
+    this.veil.visible = enabled && sheets.some(key => weather[key] !== 'normal')
     if (!this.veil.visible) return
-    this.#screen.set(width,height)
-    for (const [i,key] of sheets.entries()){
-      const w=weather[key]
-      this.#codes[i].set(+(w==='hot'),+(w==='sand'),+(w==='rain'))
+    this.#screen.set(width, height)
+    for (const [i, key] of sheets.entries()) {
+      const w = weather[key]
+      this.#codes[i].set(+(w === 'hot'), +(w === 'sand'), +(w === 'rain'))
     }
   }
 }

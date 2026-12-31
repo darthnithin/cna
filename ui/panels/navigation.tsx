@@ -112,7 +112,7 @@ export function Search({ p }: Props) {
       const rank = q ? score(id,locationName(id)) : 1
       if (!rank) continue
       const cell=cells.get(id)!
-      result.push({name:locationName(id),rank:rank+(q?.1:0),sub:id+' · '+terrainName[cell.terrain],action:()=>p.selectHex(id)})
+      result.push({name:locationName(id),rank:rank+(q ? 0.1:0),sub:id+' · '+terrainName[cell.terrain],action:()=>p.selectHex(id)})
     }
     if (type==='units' || type==='all') for (const u of frame.units) {
       const n=u.masked ? 0 : archive.ordered(u.id,p.side)

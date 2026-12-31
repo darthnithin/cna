@@ -327,7 +327,7 @@ export class Overlay {
     } else if (px < 100) {
       const x = cam.pose.x, z = cam.pose.z
       if (x > -83 && x < 136 && z < 8) {
-        const sea = cam.ground(cam.centerX + (cam.width - cam.left) * (cam.width<620?.034:.142),
+        const sea = cam.ground(cam.centerX + (cam.width - cam.left) * (cam.width<620 ? 0.034:.142),
           cam.top + (cam.height - cam.top - cam.bottom) * .103)
         if (sea.z < z && sea.z < -8 && Math.abs(cam.pose.bearing % 360) < 61)
           write('Mediterranean Sea', sea.x, sea.z, '#ddffff91', cam.width < 620 ? 13 : 17, 2.2, -.035)

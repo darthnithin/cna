@@ -251,18 +251,18 @@ export function artillery(m: Sculpt, p: Paint, variant = '') {
     for (const z of [.467, 1.145]) m.rod(p.iron, shield(s * z, 1.076, .661), shield(s * z, 1.076, .736), .048, 6)
   }
   m.box(p.body, .566, .816, 0, .181, .437, .779)
-  const bore = (x: number, off = 0): Point => [x, 1.495 + (antitank?.066:.225) * x + off, 0]
+  const bore = (x: number, off = 0): Point => [x, 1.495 + (antitank ? 0.066:.225) * x + off, 0]
   m.rod(p.iron, bore(-1.43), bore(.851), .253, 10, .18)
   m.box(p.iron, -1.246, 1.228, 0, .526, .48, .593, .067, .05)
   m.rod(p.brass, bore(-1.588), bore(-1.484), .168)
   m.rod(p.shadow, bore(-1.036, -.317), bore(1.521, -.317), .138)
   m.rod(p.nickel, bore(1.521, -.317), bore(1.848, -.317), .097)
   const end=antitank?4.171:variant.includes('howitzer')?2.671:3.658
-  m.rod(p.body, bore(.819), bore(end-.053), antitank?.118:.162, 10, antitank?.067:.117)
+  m.rod(p.body, bore(.819), bore(end-.053), antitank ? 0.118:.162, 10, antitank ? 0.067:.117)
   m.rod(p.light, bore(.914), bore(1.105), .211)
   const brake=/pak-38|17-pounder|lefh18/.test(variant)
-  m.rod(p.iron, bore(end-(brake?.41:.147)), bore(end),brake?.149:antitank?.073:.124,10)
-  m.rod(p.soot, bore(end-.013), bore(end+.016),antitank?.046:.087)
+  m.rod(p.iron, bore(end-(brake ? 0.41:.147)), bore(end),brake ? 0.149:antitank ? 0.073:.124,10)
+  m.rod(p.soot, bore(end-.013), bore(end+.016),antitank ? 0.046:.087)
   if(brake) for(const x of [end-.309,end-.14]) m.rod(p.soot,[x,bore(x)[1],-.154],[x,bore(x)[1],.154],.045)
   m.rod(p.iron, [-.863, 1.444, .081], [-.863, 1.444, .915], .076)
   m.rod(p.brass, [-.863, 1.444, .871], [-.863, 1.444, .929], .208, 10)
@@ -273,7 +273,7 @@ export function artillery(m: Sculpt, p: Paint, variant = '') {
 function antiAircraft(m:Sculpt,p:Paint,id:string) {
   const heavy=id.startsWith('heavy') || id==='i-heavy', german=id.includes('88mm')
   const arm=heavy?2.598:1.716
-  const level=heavy?1.721:1.316, r=heavy?.126:.068, end=heavy?4.382:2.753
+  const level=heavy?1.721:1.316, r=heavy ? 0.126:.068, end=heavy?4.382:2.753
   // Fixed center jack, folding cruciform outriggers and leveling feet.
   for(const s of sides) {
     for(const [a,b] of [[1,0],[0,1]]) {
@@ -312,9 +312,9 @@ function antiAircraft(m:Sculpt,p:Paint,id:string) {
       m.rod(p.steel,[-.207,1.47,z],[.602,1.91,z*1.8],.062)
     }
   }
-  const slope=heavy?.382:.617
+  const slope=heavy ? 0.382:.617
   const pt=(d:number,offset=0):Point=>[d,level+d*slope+offset,0]
-  m.beam(p.shadow,pt(-1.18),pt(.45),heavy?.51:.376,heavy?.435:.341)
+  m.beam(p.shadow,pt(-1.18),pt(.45),heavy ? 0.51:.376,heavy ? 0.435:.341)
   m.rod(p.brass,pt(-1.231),pt(-1.177),r*1.281)
   m.rod(p.iron,pt(-.88),pt(1.607),r*1.372,12,r*1.067)
   m.rod(p.body,pt(.637),pt(end),r*1.233,12,r*.851)

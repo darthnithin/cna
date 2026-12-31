@@ -44,7 +44,7 @@ function propeller(m:Sculpt,p:Paint,x:number,y:number,z:number,r:number,count:nu
 function engine(m:Sculpt,p:Paint,z:number,y:number,x:number,r:number,radial:boolean,n:number,body:number,cap:number) {
   const pt=(at:number):Point=>[x+r*at,y,z]
   m.rod(body,pt(-3.38),pt(-1.67),r*.57,12,r)
-  m.rod(body,pt(-1.69),pt(-.062),r,12,r*(radial?.97:.69))
+  m.rod(body,pt(-1.69),pt(-.062),r,12,r*(radial ? 0.97:.69))
   if (radial) {
     m.rod(p.shadow,pt(-.164),pt(.013),r,12,r*.949)
     m.rod(skin.ink,pt(.005),pt(.036),r*.846,12)
@@ -81,7 +81,7 @@ function tail(m:Sculpt,p:Paint,idx:string,root:number,y:number,split:boolean,r:n
     m.beam(p.shadow,[root-.316*r,y+.048*r,s*.22*r],[root-.186*r,y+.041*r,s*end],.022*r,.026*r)
   }
   for (const z of split?[-1.251*r,1.251*r]:[0]) {
-    const a=split?.836:1
+    const a=split ? 0.836:1
     const fin:Profile=[[-.59,-.095],[-.506,.794],[-.358,.991],[-.144,1.043],[.101,.895],[.702,.068]]
     m.loft(base,[-.047,.047].map(d=>broadside(z+d*r,fin.map(([u,v])=>[root+u*r,y+v*a*r]))))
     if (split) m.oval(base,root-.051*r,y-.081*r,z,.487*r,.39*r,.049*r)
@@ -143,12 +143,12 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
   const camo=naval?0x485557:p.cw?skin.earth:p.nation==='it'?skin.olive:0x887347
   const sky=naval?0xc5cec3:skin.sky
   const cap=p.cw?skin.red:p.nation==='it'?skin.ivory:0xce982d
-  const [beam,h]=bf110?[.402,.467]:big?[boat?.536:.48,boat?.712:.56]:[bi?.389:.402,bi?.47:.487]
+  const [beam,h]=bf110?[.402,.467]:big?[boat ? 0.536:.48,boat ? 0.712:.56]:[bi ? 0.389:.402,bi ? 0.47:.487]
   const aft=bf110?-5.663:big? -4.96 : bi ? -3.32:-3.736
   const nose=beau?2.706:bf110?3.513:big?3.72:radial?2.128:long?2.928:2.612
   const f=big?1.234:1
   const tint=p.cw?camo:skin.ivory
-  const tip=twinFighter?.416:big && !tri ? .12 : radial?.935: .557
+  const tip=twinFighter ? 0.416:big && !tri ? .12 : radial ? 0.935: .557
   // A national recognition band encircles the rear fuselage.
   m.loft(body,[
     [aft,.189,.069,.073],[aft*.93,.191,.137,.178],[aft*.712,.173,beam*.554,h*.652],
@@ -162,10 +162,10 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
     [nose*.48,-h*.561,beam*.765,h*.509],[nose*.86,-h*.492,beam*.676,h*.394],
   ].map(frame))
   const span=heavy?7.28:big?6.317:bi?4.47:stuka?4.67:4.214
-  const wingY=parasol?.814:glider?1.53:boat?.57:bi?-.27:twinFighter?-.208:big?.076:-.218
+  const wingY=parasol ? 0.814:glider?1.53:boat ? 0.57:bi?-.27:twinFighter?-.208:big ? 0.076:-.218
   const engines=heavy?[1.746,3.664]:twin||tri?[1.76]:[]
   const wingRoot=bi?1.445:big?2.79:2.246
-  const wingCenter=big?.302:bi?.119:.245
+  const wingCenter=big ? 0.302:bi ? 0.119:.245
   function wing(s:number,upper:boolean) {
     const y0=upper?1.091:wingY
     const spanZ=bi&&!upper&&id.startsWith('c-r-42')?span*.745:span
@@ -173,7 +173,7 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
       bi || boat || parasol ? .053*t : .418*t)
     const station=(t:number,shrink:number,sweep:number) => {
       const za=t*spanZ, chord=wingRoot*shrink
-      const x=wingCenter+(upper?.261:0)+sweep
+      const x=wingCenter+(upper ? 0.261:0)+sweep
       const back=x-chord*.5, front=x+chord*.5, y=height(t), thickness=.089*chord
       return broadside(s*za,[[back,y],[back+.187*chord,y+.677*thickness],[x+.15*chord,y+thickness],
         [front-.041*chord,y+.564*thickness],[front,y],[front-.193*chord,y-.408*thickness],[back+.199*chord,y-.218*thickness]])
@@ -184,10 +184,10 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
     const stations=points.map(([z,k,x])=>station(z,k,x))
     m.loft(body,stations,[body,camo,body,body,camo,camo])
     for(let j=2;j<5;j++) m.beam(p.shadow,stations[j][1],stations[j+1][1],.018,.018)
-    const t=.777, k=(bi?.378:big?.471:round?.43:.367)
+    const t=.777, k=(bi ? 0.378:big ? 0.471:round ? 0.43:.367)
     if(upper||!bi) {
-      const z=t*spanZ,x=wingCenter+(upper?.261:0)+(round?.159:.026)
-      const depth=bi?.983:round?.672:.62
+      const z=t*spanZ,x=wingCenter+(upper ? 0.261:0)+(round ? 0.159:.026)
+      const depth=bi ? 0.983:round ? 0.672:.62
       const plane=height(t)+.088*wingRoot*depth+.021
       marking(m,p,[x,plane,s*z],(height(t+.01)-height(t))/.02/spanZ*s,k)
     }
@@ -198,7 +198,7 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
     wing(s,false)
     if (bi) {
       wing(s,true)
-      const ss=id.startsWith('c-r-42')?.757:1
+      const ss=id.startsWith('c-r-42') ? 0.757:1
       for(const d of [.657,.803]){
         const a:Point=[-.32,-.162,s*span*d*ss], b:Point=[.722,-.167,s*span*d*ss]
         const c:Point=[-.171,1.105,s*span*d], f:Point=[.926,1.11,s*span*d]
@@ -228,22 +228,22 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
       m.rod(p.shadow,[.667,-1.133,z+s*.107],[.667,-1.133,z+s*.132],.123,10)
     }
     if (floats||boat) {
-      const z=s*(boat?span*.714:big?1.82:1.077), k=boat?.526:big?1.261:1
+      const z=s*(boat?span*.714:big?1.82:1.077), k=boat ? 0.526:big?1.261:1
       const y=boat?-.982:-1.334
       m.loft(sky,[[-2.347,.158,.034,.05],[-.43,.039,.184,.207],[1.499,.059,.181,.214],[2.273,.201,.037,.04]]
         .map(([x,d,w,h])=>frame([x*k,y+d*k,w*k,h*k]).map(([u,v,q])=>[u,v,q+z])))
-      for(const a of [-.546,1.238]) m.rod(p.iron,[a,boat?wingY:big?.036:-.366,boat?z:z*.761],[a*.923,y+.094,z],.047)
+      for(const a of [-.546,1.238]) m.rod(p.iron,[a,boat?wingY:big ? 0.036:-.366,boat?z:z*.761],[a*.923,y+.094,z],.047)
     }
     if (!big&&!radial) for(let i=0;i<6;i++){
       const x=nose*(.539+.055*i)
       m.rod(p.iron,[x,.112,s*.328],[x-.071,.096,s*.457],.052,6)
     }
     if (big) {
-      for(const dz of engines) engine(m,p,s*dz,wingY+(twinFighter?.209:-.126),bf110?2.908:beau?2.384:dz>3?1.631:2.08,heavy?.431:bf110?.416:.526,
+      for(const dz of engines) engine(m,p,s*dz,wingY+(twinFighter ? 0.209:-.126),bf110?2.908:beau?2.384:dz>3?1.631:2.08,heavy ? 0.431:bf110 ? 0.416:.526,
         !/^(bf-110|he-111|ju-88)/.test(id),3,body,cap)
       if(twinFighter){
         const z=s*1.76
-        m.rod(body,[-.72,-.156,z],[1.764,0,z],.233,12,bf110?.388:.478)
+        m.rod(body,[-.72,-.156,z],[1.764,0,z],.233,12,bf110 ? 0.388:.478)
         if(bf110) {
           m.box(body,1.786,-.368,z,.86,.24,.417,.077,.042)
           m.box(skin.ink,2.187,-.361,z,.11,.102,.354,.014)
@@ -265,7 +265,7 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
     }
   }
   if (glider) engine(m,p,0,1.799,1.765,.499,true,3,body,cap)
-  else if (radial||tri) engine(m,p,0,0,nose+.057,radial?.525:.456,true,bi&&p.cw?2:3,body,cap)
+  else if (radial||tri) engine(m,p,0,0,nose+.057,radial ? 0.525:.456,true,bi&&p.cw?2:3,body,cap)
   else if (!big) {
     m.rod(p.iron,[nose-.173,0,0],[nose+.217,0,0],.122)
     propeller(m,p,nose+.134,0,0,1.269,bi?2:3,cap)
@@ -275,8 +275,8 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
     m.box(body,x,-.46,0,1.019,.421,.601,.129,.066)
     m.box(p.iron,x+.517,-.493,0,.044,.191,.446,.019)
   }
-  const forward=bf110?.776:beau?1.384:big ? (tri?1.486:2.156) : bi?-.501:-.296
-  glazing(m,p,forward,h*.774,stuka||parasol||bf110?2.65:big?1.764:1.636,(bf110?.371:.489)*f,beam*.855,open)
+  const forward=bf110 ? 0.776:beau?1.384:big ? (tri?1.486:2.156) : bi?-.501:-.296
+  glazing(m,p,forward,h*.774,stuka||parasol||bf110?2.65:big?1.764:1.636,(bf110 ? 0.371:.489)*f,beam*.855,open)
   if(tri&&id.startsWith('s-m-79')) m.oval(body,.662,.647,0,1.074,.294,.371)
   if(big&&!tri&&!glider&&!twinFighter){
     m.drum(p.shadow,heavy?-1.7:-1.6,h*.845,0,.256,.117)

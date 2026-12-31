@@ -49,7 +49,7 @@ function rolls(m:Sculpt,p:Paint) {
 function armoredHull(m:Sculpt,p:Paint) {
   const italian=p.nation==='it'
   const mid=italian?1.47:1.179, top=italian?1.816:1.527
-  const c=italian?.428:.262
+  const c=italian ? 0.428:.262
   const hull = (y:number,x:number,w:number,d:number,r:number)=>horizontal(y,plan(x,0,w,d,r))
   m.loft(p.body,[
     hull(.423,0,3.496,1.199,.137),
@@ -66,7 +66,7 @@ function armoredHull(m:Sculpt,p:Paint) {
     m.box(p.light,-.452+s*.16,mid-.067,s*.959,.231,.045,.037)
     m.rod(p.iron,[1.787,1.167,s*.921],[1.934,1.198,s*.921],.132)
     m.rod(p.cream,[1.924,1.198,s*.921],[1.958,1.207,s*.921],.104)
-    if(italian || s<0) wheel(m,p,italian?.194:0,.832,s*.993,.438,.185)
+    if(italian || s<0) wheel(m,p,italian ? 0.194:0,.832,s*.993,.438,.185)
     else {
       m.box(p.cream,0,1.312,s*.945,.386,.109,.053)
       m.box(p.cream,0,1.312,s*.945,.109,.386,.053)
@@ -74,7 +74,7 @@ function armoredHull(m:Sculpt,p:Paint) {
       m.box(p.iron,0,1.312,s*.981,.058,.391,.033)
     }
   }
-  const x=italian?.1:.28
+  const x=italian ? 0.1:.28
   m.drum(p.shadow,x,top+.042,0,.637,.092,.648,12)
   if (italian) {
     m.loft(p.body,[
@@ -112,7 +112,7 @@ function armoredHull(m:Sculpt,p:Paint) {
 }
 
 export function scout(m:Sculpt,p:Paint) {
-  const r=p.cw?.479:.456
+  const r=p.cw ? 0.479:.456
   for(const x of p.cw?[-1.592,1.42]:[-1.467,1.448]) {
     m.rod(p.iron,[x,r,-.994],[x,r,.994],.098)
     m.box(p.iron,x,.701,0,1.164,.163,1.706)

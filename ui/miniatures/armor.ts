@@ -87,7 +87,7 @@ function churchillHull(m: Sculpt, p: Paint) {
     }
     m.box(p.shadow,-.05,1.082,side,5.468,1.052,.08,.027)
     for(let i=-5;i<=5;i++){
-      const x=i*.49,rise=Math.abs(i)===5?.102:0
+      const x=i*.49,rise=Math.abs(i)===5 ? 0.102:0
       m.box(p.iron,x,.58+rise,side,.225,.477,.1)
       m.rod(p.steel,[x,.285+rise,side-.031*s],[x,.285+rise,side+.035*s],.227,12)
       m.rod(p.shadow,[x,.285+rise,side+.032*s],[x,.285+rise,side+.063*s],.165,10)
@@ -447,8 +447,8 @@ export function gunCarrier(m:Sculpt,p:Paint,id:string) {
   const spec:Spec=marder?['panzer',4.61,2.14,1.42,4,2.738]:records[base]
   const [,l,w,h]=spec
   chassis(m,p,spec,base)
-  const x=(priest?.061:marder || small?-.152:-.017)*l
-  const length=small||marder?.401*l:l*.551
+  const x=(priest ? 0.061:marder || small?-.152:-.017)*l
+  const length=small||marder ? 0.401*l:l*.551
   const width=w*.791,half=width/2
   const y=h+.587
   m.box(p.iron,x,h+.027,0,length,.107,width,.098)
@@ -464,7 +464,7 @@ export function gunCarrier(m:Sculpt,p:Paint,id:string) {
     }
   } else {
     // Open fighting compartment and flared gun shield.
-    const low=priest?.64:.161
+    const low=priest ? 0.64:.161
     for(const s of sides) {
       const z=s*half
       const plate:Profile=[[-length*.5+x,h],[x+length*.483,h],[x+length*.403,h+1.168],
@@ -488,5 +488,5 @@ export function gunCarrier(m:Sculpt,p:Paint,id:string) {
   }
   const front=x+length*.435
   m.box(p.shadow,front,y,0,.483,.583,.731,.056)
-  cannon(m,p,front+.206,y+.054,0,marder?2.781:small?1.618:bishop?1.912:2.302,small?.063:.104,marder||priest)
+  cannon(m,p,front+.206,y+.054,0,marder?2.781:small?1.618:bishop?1.912:2.302,small ? 0.063:.104,marder||priest)
 }

@@ -12,7 +12,7 @@ const sculptors = { tank: armor, truck, artillery, infantry, fighter, ship, depo
 export type MiniatureKind = keyof typeof sculptors
 export type { Nation }
 const geometry = new Map<string, BufferGeometry>()
-const enamel = new MeshStandardMaterial({ vertexColors: true, metalness: .13, roughness: .69 })
+const enamel = new MeshStandardMaterial({ vertexColors: true, metalness: 0.13, roughness: 0.69 })
 enamel.name = 'Painted metal'
 
 /**
@@ -32,9 +32,13 @@ export function miniature(kind: MiniatureKind, side: 'cw' | 'axis', variant = ''
     const colors = paint(side, nation)
     sculptors[kind](model, colors, variant)
     shape = model.geometry()
-    if (kind==='ship') {
-      const type=shipType(variant)
-      shape.scale(1, type==='BB'?.789:.724, type==='BB'?.831:type==='DD'?.547:type==='coast'?1:.624)
+    if (kind === 'ship') {
+      const type = shipType(variant)
+      shape.scale(
+        1,
+        type === 'BB' ? 0.789 : 0.724,
+        type === 'BB' ? 0.831 : type === 'DD' ? 0.547 : type === 'coast' ? 1 : 0.624
+      )
     }
     shape.name = key
     geometry.set(key, shape)

@@ -62,7 +62,7 @@ export function ship(m: Sculpt, p: Paint, name='') {
 
   // Group the major mounts along the recognition manual's silhouettes.
   function turret(x: number, y: number, dir: number) {
-    const k=capital?1:aa?.679:destroyer?.656:.813
+    const k=capital?1:aa ? 0.679:destroyer ? 0.656:.813
     m.drum(p.shadow, x, y + .145, 0, .422*k, .29, .417*k, 12)
     m.loft(p.body, [
       horizontal(y + .209, plan(x, 0, .881*k, .886*k, .14)),
@@ -71,7 +71,7 @@ export function ship(m: Sculpt, p: Paint, name='') {
     ], [p.body, p.light])
     m.box(p.accent, x - .136 * dir, y + .643, 0, .189, .03, .57)
     for (const s of triple?[-1,0,1]:sides) {
-      const bore = (d: number): Point => [x + d * dir*k, y + .409 + (aa?.36:.104) * d, .156 * s*k]
+      const bore = (d: number): Point => [x + d * dir*k, y + .409 + (aa ? 0.36:.104) * d, .156 * s*k]
       m.rod(p.shadow, bore(.261), bore(.675), .112*k, 8, .086*k)
       m.rod(p.iron, bore(.651), bore(1.413), .066*k, 8, .057*k)
       m.rod(p.light, bore(.732), bore(.855), .076*k, 6)

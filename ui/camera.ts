@@ -170,7 +170,7 @@ export class Camera {
         const across=Math.abs(Math.cos(b)*dx-Math.sin(b)*dz)
         const depth=Math.sin(b)*dx+Math.cos(b)*dz
         if (across>.96 || depth<=0) continue
-        const h=height[q.kind]*(q.split?.59:1)+elevation(q.hex)-floor
+        const h=height[q.kind]*(q.split ? 0.59:1)+elevation(q.hex)-floor
         const clearance=Math.atan2(h,depth-.32)/rad
         pitch=Math.max(pitch,Math.min(42,clearance)-Math.max(0,across-.59)*20)
       }
@@ -181,7 +181,7 @@ export class Camera {
         bearing=heading+angle
       }
     }
-    return { ...pose, x, z, bearing, y:floor+.133+height[subject.kind]*(subject.split?.21:.383) }
+    return { ...pose, x, z, bearing, y:floor+.133+height[subject.kind]*(subject.split ? 0.21:.383) }
   }
   frame(path: string[]) {
     const points = path.map(center)

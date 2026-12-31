@@ -13,25 +13,30 @@ export class Portrait {
     colorSpace: THREE.SRGBColorSpace,
     samples: 2,
   })
-  readonly #projection = new THREE.OrthographicCamera(-1,1,1,-1,0,1)
+  readonly #projection = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   readonly #values = {
-    source:{value:this.#target.texture},
-    depth:{value:this.#target.depthTexture},
-    pixel:{value:new THREE.Vector2()},
-    planes:{value:new THREE.Vector2()},
-    focus:{value:0}, aperture:{value:0}, radius:{value:0},
+    source: { value: this.#target.texture },
+    depth: { value: this.#target.depthTexture },
+    pixel: { value: new THREE.Vector2() },
+    planes: { value: new THREE.Vector2() },
+    focus: { value: 0 },
+    aperture: { value: 0 },
+    radius: { value: 0 },
   }
-  readonly #pass = new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
-    uniforms:this.#values,
-    depthTest:false, depthWrite:false,
-    vertexShader:`
+  readonly #pass = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: this.#values,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: `
       varying vec2 v;
       void main(){
         v=uv;
         gl_Position=vec4(position.xy,0.,1.);
       }
     `,
-    fragmentShader:`
+      fragmentShader: `
       varying vec2 v;
       uniform sampler2D source;
       uniform sampler2D depth;
@@ -80,24 +85,27 @@ export class Portrait {
         #include <colorspace_fragment>
       }
     `,
-  }))
+    })
+  )
   draw(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: Camera) {
-    const w = renderer.domElement.width, h = renderer.domElement.height
-    const scale = Math.min(1,Math.sqrt(2560000/(w*h)))
+    const w = renderer.domElement.width,
+      h = renderer.domElement.height
+    const scale = Math.min(1, Math.sqrt(2560000 / (w * h)))
     const target = this.#target
-    target.setSize(Math.max(1,Math.floor(w*scale)),Math.max(1,Math.floor(h*scale)))
-    const u=this.#values, eye = camera.eye
-    u.planes.value.set(eye.near,eye.far)
-    u.pixel.value.set(1/target.width,1/target.height)
-    u.focus.value=camera.pose.span/(2*Math.tan(eye.fov*Math.PI/360))
-    u.radius.value=Math.min(15.5, target.height*.0107)
-    u.aperture.value=bound((camera.pixels-92)/133,0,1)
+    target.setSize(Math.max(1, Math.floor(w * scale)), Math.max(1, Math.floor(h * scale)))
+    const u = this.#values,
+      eye = camera.eye
+    u.planes.value.set(eye.near, eye.far)
+    u.pixel.value.set(1 / target.width, 1 / target.height)
+    u.focus.value = camera.pose.span / (2 * Math.tan((eye.fov * Math.PI) / 360))
+    u.radius.value = Math.min(15.5, target.height * 0.0107)
+    u.aperture.value = bound((camera.pixels - 92) / 133, 0, 1)
     renderer.setRenderTarget(target)
-    renderer.render(scene,eye)
+    renderer.render(scene, eye)
     renderer.setRenderTarget(null)
-    renderer.render(this.#pass,this.#projection)
+    renderer.render(this.#pass, this.#projection)
   }
-  dispose(){
+  dispose() {
     this.#target.dispose()
     this.#pass.material.dispose()
     this.#pass.geometry.dispose()
