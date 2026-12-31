@@ -19,7 +19,8 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 
 - [x] Reduce copying during long games with rollback checkpoints and reuse of exactly validated moves. Exercise rejections after multiple rolls and compare the next decisions with replay.
 - [x] Integrate the performance changes, correct the Oasis roster exchange and [verify all 44 games and 77 Brevity pairs](docs/verification.md#retesting-the-faster-engine).
-- [ ] Profile active play and replay. Aim for 5× faster active play against the original implementation. Measure the checkpoint version separately. Require identical decisions, dice, scores and game state on the same data before integrating changes.
+- [x] Repeat the [corrected-map comparison](docs/performance-current.md) against the checkpoint version. Median campaign play took 94.15 seconds instead of 567.03 seconds. All 24 campaign and short-game timings matched the published orders, rolls and final states.
+- [ ] Finish repeated measurements against the original implementation on its own frozen data. Aim for 5× faster active play. Require identical decisions, dice, scores and game state.
 
 ## 2. Independent Operation Brevity comparison — verified for eleven plans
 
@@ -41,6 +42,6 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 - [x] Fix [evaluation seeds and scoring](docs/tournament.md) before tuning the challenger.
 - [x] Build a [reproducible tournament harness](tools/tournament.ts) with side swaps, independent replay checks and separate tuning and holdout seeds.
 - [x] Preserve the original script as the baseline. Give all contenders the same player-facing information and legal-order interface.
-- [ ] Measure where it loses ground or runs short of supply. Improve decisions iteratively, including movement, objectives, combat and logistics.
+- [x] [Measure lost ground and supply shortfalls](docs/tournament.md#development-runs). Improve movement, objective selection, combat, logistics and endgame decisions. Run a full campaign with the improved commander on both sides.
 - [ ] Play paired matches with each contender on each side. Fix the scenario and seed within each pair. Keep evaluation positions separate from tuning positions and report wins, draws, scores, illegal orders and runtime.
 - [ ] Rerun the strongest policies with fresh seeds, validate their logs and retain measured improvements with replay examples. Record the limits of the evaluation.
