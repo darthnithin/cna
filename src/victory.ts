@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { catalog, index as stageIndex } from './calendar.ts'
 import type { ScenarioId, Side } from './model.ts'
 import { count, id, positive, RuleError, side } from './rules.ts'
 
@@ -40,7 +41,7 @@ function places<T extends Table>(table: T) {
 }
 
 const counts = z.strictObject({ axis: count, cw: count })
-const date = z.strictObject({ turn: z.int().min(1).max(111), stage: z.int().min(1).max(3) })
+const date = z.strictObject({ turn: z.int().min(1).max(catalog.campaign.end.turn), stage: z.literal([1, 2, 3]) })
 const withdrawal = z.strictObject({
   unit: id.describe('ID of one voluntarily withdrawn Commonwealth battalion or equivalent'),
   kind: z.enum(['infantry', 'armor', 'artillery', 'anti-tank']),
@@ -51,7 +52,6 @@ const withdrawal = z.strictObject({
   path: ['toe'], message: '§64.75 requires 75% to 100% of maximum TOE strength',
 })
 type Withdrawal = z.output<typeof withdrawal>
-const stageIndex = (d: Withdrawal['out']) => (d.turn - 1) * 3 + d.stage - 1
 
 function campaignFacts(start: Withdrawal['out']) {
   return z.strictObject({
@@ -79,33 +79,32 @@ function campaignFacts(start: Withdrawal['out']) {
 
 const schemas = {
   graziani: z.strictObject({
-    control: control(graziani, '§60.81 requires supplied combat units. Trace Axis city objectives to map D, others to Tobruk. Trace Commonwealth objectives to Cairo or Alexandria.'),
+    control: control(graziani, '§60.81 / R-110 / R-119. Trace Axis city objectives to map D, others to Tobruk. Trace Commonwealth objectives to Cairo or Alexandria. Only combat units block or lift control.'),
   }),
   italian: z.strictObject({
-    control: control(places(italian), '§60.82 requires a non-parenthesized close assault rating and a one-turn trace to a dump or city connected to Cairo or Tripoli.'),
-    axisHasSupply: z.boolean().describe('At least one Italian combat unit on the map can trace a supply line'),
-  }).refine(f => f.axisHasSupply || !Object.values(f.control).includes('axis'), {
-    path: ['control'], message: '§60.82 an unsupplied Italian army cannot claim supplied objectives',
+    control: control(places(italian), '§60.82 / R-186. Require a non-parenthesized close assault rating. Use the logistics supply test or the abstract route to Nofilia or Cairo.'),
+    axisHasSupply: z.boolean().describe('R-185. At least one Italian combat unit on the map can trace a route to Nofilia at scenario end.'),
   }),
   tobruk: z.strictObject({
-    control: control(tobruk, '§61.8 uses possession at the end of the scenario.'),
-    egyptianTowns: counts.describe('Number of distinct Egyptian cities or villages held by each side'),
+    control: control(tobruk, '§61.8 / R-101. Possession at the end of the scenario, regardless of supply.'),
+    egyptianTowns: counts.describe('R-187. Count entire Egyptian villages or major cities. Either Alexandria hex counts once. Exclude oases and birs. Only the Axis needs this count.'),
   }),
   crusader: z.strictObject({
-    control: control(places(crusader), '§62.8 requires a combat unit, one month of supplies and one week of ammo. Halfaya Pass requires both hexes.'),
+    control: control(places(crusader), '§62.8 / R-186. One month of supplies and one week of ammo, or §32.16 supply access in abstract play. Halfaya Pass requires both hexes.'),
   }),
   'last-chance': z.strictObject({
     axisBrigadeInAlexandria: z.boolean().describe('A brigade-equivalent or larger in any Alexandria hex, regardless of supply'),
-    axisToeOnE: count, cwToeOnD: count,
+    axisToeOnE: count.describe('R-183. Axis land TOE on E, including HQs and guns, excluding loose broken-down points.'),
+    cwToeOnD: count.describe('R-183. Commonwealth land TOE on D, including HQs and guns, excluding loose broken-down points.'),
     cwSpecialToeOnD: count.describe('Layforce and SAS points included in cwToeOnD'),
   }).refine(f => f.cwSpecialToeOnD <= f.cwToeOnD, {
     path: ['cwSpecialToeOnD'], message: '§63.91 Layforce and SAS cannot exceed the Commonwealth total on D',
   }),
   'long-retreat': z.strictObject({
-    control: control(places(retreat), '§63.92 requires every occupying combat unit to have a week of stores, ammo for two rounds and fuel for 20 CP.'),
+    control: control(places(retreat), '§63.92 / R-186. Each combat unit needs a week of stores, two rounds of ammo and fuel for 20 CP, or §32.16 supply access in abstract play.'),
   }),
-  campaign: campaignFacts({ turn: 1, stage: 1 }),
-  fox: campaignFacts({ turn: 26, stage: 3 }),
+  campaign: campaignFacts(catalog.campaign.start),
+  fox: campaignFacts(catalog.fox.start),
 } satisfies Record<ScenarioId, z.ZodType>
 
 export type VictoryFacts<S extends ScenarioId> = z.output<(typeof schemas)[S]>
@@ -115,7 +114,7 @@ export function factsSchema<S extends ScenarioId>(scenario: S): (typeof schemas)
   return schemas[scenario]
 }
 
-/** A fresh, editable ballot. Null or omitted locations have no qualifying holder. */
+/** Isolated test fixture. Game scoring computes these facts from board state. */
 export function exampleFacts<S extends ScenarioId>(scenario: S): VictoryFacts<S> {
   const schema = factsSchema(scenario)
   const ballot: Record<string, unknown> = {}
@@ -164,19 +163,20 @@ function scoreGraziani({ control: held }: VictoryFacts<'graziani'>): Verdict {
 }
 
 function scoreTobruk({ control: held, egyptianTowns }: VictoryFacts<'tobruk'>): Verdict {
-  const sweep = (side: Side) => tobruk.every(place => held[place] === side) && egyptianTowns[side] >= 2
+  // R-101 and R-187. The Egyptian objective applies only to the Axis.
+  const sweep = (side: Side) => tobruk.every(place => held[place] === side)
   if (held.tobruk === 'axis') {
-    const level = sweep('axis') ? 'strategic' : held.bardia === 'axis' ? 'decisive' : 'victory'
+    const level = sweep('axis') && egyptianTowns.axis >= 2 ? 'strategic' : held.bardia === 'axis' ? 'decisive' : 'tactical'
     return { winner: 'axis', level, rule: '61.8' }
   }
-  return { winner: 'cw', level: sweep('cw') ? 'smashing' : 'victory', rule: '61.8' }
+  return { winner: 'cw', level: sweep('cw') ? 'smashing' : 'tactical', rule: '61.8' }
 }
 
 function withdrawalPoints(withdrawals: Withdrawal[]): number {
   const weeks = new Map<string, number>()
   let points = 0
   for (const { unit, out, returned } of withdrawals) {
-    const elapsed = (returned ? stageIndex(returned) : 111 * 3) - stageIndex(out)
+    const elapsed = (returned ? stageIndex(returned) : stageIndex(catalog.campaign.end) + 1) - stageIndex(out)
     weeks.set(unit, (weeks.get(unit) ?? 0) + Math.floor(elapsed / 3))
     if (returned) points -= 2
   }
@@ -190,21 +190,22 @@ function scoreCampaign(facts: VictoryFacts<'campaign'>): Verdict {
   points.cw += facts.unusedReplacements.cw + withdrawalPoints(facts.withdrawals)
   const high = Math.max(points.axis, points.cw)
   const low = Math.min(points.axis, points.cw)
-  // Only positive points can win a ratio comparison. Keep any return penalties in the report.
+  // R-109. Only positive points can win a ratio comparison. Keep any return penalties in the report.
   if (high <= 0) return { winner: 'draw', level: 'draw', points, rule: '64.76' }
   // Closed upper bounds, including exact half points.
   const level = low <= 0 || 2 * high > 5 * low ? 'smashing' : 2 * high > 3 * low ? 'decisive' : 'marginal'
   return compare('64.76', points, level)
 }
 
-/** Score final tabletop facts. Campaign instant victories are handled during play. */
+/** Score facts derived from the final board. Campaign instant victories are handled during play. */
 export function score(scenario: ScenarioId, facts: unknown): Verdict {
   switch (scenario) {
     case 'graziani': return scoreGraziani(schemas.graziani.parse(facts))
     case 'italian': {
       const { control, axisHasSupply } = schemas.italian.parse(facts)
+      // R-185. The final cut-off test takes priority over the geographic score.
       if (!axisHasSupply) return { winner: 'cw', level: 'strategic', rule: '60.82' }
-      return compare('60.82', geography(italian, control), 'victory')
+      return compare('60.82', geography(italian, control), 'tactical')
     }
     case 'tobruk': return scoreTobruk(schemas.tobruk.parse(facts))
     case 'crusader': {
@@ -219,7 +220,8 @@ export function score(scenario: ScenarioId, facts: unknown): Verdict {
     }
     case 'long-retreat': {
       const points = geography(retreat, schemas['long-retreat'].parse(facts).control)
-      const level = points.axis >= 10 ? 'strategic' : points.axis >= 4 ? 'substantive' : points.axis ? 'marginal' : 'victory'
+      // R-184. This is an Axis-only tally. Zero gives the Commonwealth a tactical win.
+      const level = points.axis >= 10 ? 'strategic' : points.axis >= 4 ? 'substantive' : points.axis ? 'marginal' : 'tactical'
       return { winner: points.axis ? 'axis' : 'cw', level, rule: '63.92', points }
     }
     case 'campaign':

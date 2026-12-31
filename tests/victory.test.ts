@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { z } from 'zod'
 import { scenarios, type ScenarioId, type Side } from '../src/model.ts'
+import { scenarioData } from '../src/setup/scenario.ts'
 import { exampleFacts, factsSchema, score, type VictoryFacts } from '../src/victory.ts'
 
 const holds = (side: Side, ...cities: string[]) => Object.fromEntries(cities.map(city => [city, side]))
@@ -41,28 +42,32 @@ test('§60.81 evaluates both sets of objectives separately, then compares the be
   assert.equal(score('graziani', { control: { tobruk: 'cw', mersaMatruh: 'axis', siwa: 'axis' } }).winner, 'cw')
 })
 
-test('§60.82 uses the correct side columns and checks the Italian supply exception', () => {
+test('§60.82 / R-185 both sides win tactically on points, an Italian cut-off overrides the score', () => {
   const control = { mersaMatruh: 'axis', tobruk: 'cw', derna: 'cw', benghazi: 'cw' }
   assert.deepEqual(score('italian', { control, axisHasSupply: true }), {
-    winner: 'cw', level: 'victory', points: { axis: 100, cw: 105 }, rule: '60.82',
+    winner: 'cw', level: 'tactical', points: { axis: 100, cw: 105 }, rule: '60.82',
   })
-  assert.deepEqual(score('italian', { control: {}, axisHasSupply: false }), { winner: 'cw', level: 'strategic', rule: '60.82' })
-  assert.throws(() => score('italian', { control, axisHasSupply: false }), /unsupplied/)
+  const lead = { mersaMatruh: 'axis', tobruk: 'cw' }
+  assert.deepEqual(score('italian', { control: lead, axisHasSupply: true }), {
+    winner: 'axis', level: 'tactical', points: { axis: 100, cw: 25 }, rule: '60.82',
+  })
+  assert.equal(score('italian', { control: { siwa: 'axis', giarabub: 'cw' }, axisHasSupply: true }).winner, 'draw')
+  for (const control of [{}, lead]) {
+    assert.deepEqual(score('italian', { control, axisHasSupply: false }), { winner: 'cw', level: 'strategic', rule: '60.82' })
+  }
 })
 
-test('§61.8 Tobruk alone wins, Bardia upgrades it, a sweep requires two Egyptian towns', () => {
-  for (const side of ['axis', 'cw'] as const) {
-    const ballot = exampleFacts('tobruk')
-    ballot.control.tobruk = side
-    assert.deepEqual(score('tobruk', ballot), { winner: side, level: 'victory', rule: '61.8' })
-    ballot.control.bardia = side
-    ballot.control.benghazi = side
-    ballot.egyptianTowns[side] = 1
-    assert.equal(score('tobruk', ballot).level, side === 'axis' ? 'decisive' : 'victory')
-    ballot.egyptianTowns[side]++
-    assert.equal(score('tobruk', ballot).level, side === 'axis' ? 'strategic' : 'smashing')
-  }
-  assert.equal(score('tobruk', exampleFacts('tobruk')).winner, 'cw')
+test('§61.8 / R-101 / R-187 only the Axis strategic objective requires Egyptian towns', () => {
+  const race = (control: object, axis = 0, cw = 0) => score('tobruk', { control, egyptianTowns: { axis, cw } })
+  const all = (side: Side) => holds(side, 'tobruk', 'bardia', 'benghazi')
+  assert.deepEqual(race({ tobruk: 'axis' }), { winner: 'axis', level: 'tactical', rule: '61.8' })
+  assert.equal(race({ tobruk: 'axis', bardia: 'axis' }, 2).level, 'decisive')
+  assert.equal(race(all('axis'), 1, 3).level, 'decisive')
+  assert.equal(race(all('axis'), 2).level, 'strategic')
+  assert.equal(race(all('axis'), 3).level, 'strategic')
+  assert.deepEqual(race({ bardia: 'axis', benghazi: 'axis' }, 3), { winner: 'cw', level: 'tactical', rule: '61.8' })
+  assert.equal(race({ tobruk: 'cw', bardia: 'cw' }, 0, 2).level, 'tactical')
+  assert.deepEqual(race(all('cw')), { winner: 'cw', level: 'smashing', rule: '61.8' })
 })
 
 test('§62.8 Crusader uses point differences and counts Bardia as three for the Commonwealth', () => {
@@ -93,17 +98,35 @@ test('§63.91 Last Chance excludes Layforce and SAS, and Alexandria overrides TO
   }
 })
 
-test('§63.92 every subset of the seven Long Retreat objectives scores the correct level', () => {
+test('§63.92 / R-184 all Long Retreat subsets including the Commonwealth tactical win on zero', () => {
   const cities = ['mersaMatruh', 'bardia', 'tobruk', 'derna', 'benghazi', 'elAgheila', 'marbleArch']
   const weights = [1, 3, 5, 2, 3, 1, 1]
   for (let subset = 0; subset < 128; subset++) {
     const inSubset = (_: unknown, i: number) => subset & (1 << i)
     const total = weights.filter(inSubset).reduce((a, b) => a + b, 0)
     const control = holds('axis', ...cities.filter(inSubset))
-    const level = total === 0 ? 'victory' : total <= 3 ? 'marginal' : total <= 9 ? 'substantive' : 'strategic'
+    const level = total === 0 ? 'tactical' : total <= 3 ? 'marginal' : total <= 9 ? 'substantive' : 'strategic'
     assert.deepEqual(score('long-retreat', { control }), {
       winner: total ? 'axis' : 'cw', level, rule: '63.92', points: { axis: total, cw: 0 },
     })
+  }
+})
+
+test('every single-objective score matches both columns of the CC0 scenario records', () => {
+  type Row = { place?: string, hexes?: string[], axis: number, cw: number }
+  for (const scenario of ['italian', 'crusader', 'long-retreat', 'campaign', 'fox'] as const) {
+    const base = exampleFacts(scenario)
+    const rows: Row[] = scenarioData(scenario).victory.points
+    assert.equal(rows.length, Object.keys(base.control).length)
+    for (const row of rows) {
+      const id = row.place === 'agedabia' ? 'agadabia' : row.place?.replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase())
+      const key = id ?? 'halfayaPass'
+      if (!id) assert.deepEqual(row.hexes, ['C3922'])
+      for (const side of ['axis', 'cw'] as const) {
+        const result = score(scenario, { ...base, control: { [key]: side } })
+        assert.deepEqual(result.points, { axis: 0, cw: 0, [side]: row[side] })
+      }
+    }
   }
 })
 
@@ -138,11 +161,19 @@ test('§64.75 earns half a point per completed week, caps at three per unit and 
   assert.equal(campaignWith({ ...tour, out: { turn: 111, stage: 1 } }).points?.cw, 0.5)
   assert.equal(campaignWith({ ...tour, returned: { turn: 2, stage: 2 } }).points?.cw, -1.5)
   assert.equal(campaignWith({ ...tour, returned: { turn: 2, stage: 2 } }).winner, 'draw')
-  const first = { ...tour, returned: { turn: 7, stage: 1 } }
-  const second = { ...tour, out: { turn: 31, stage: 1 } }
+  const first: Tour = { ...tour, returned: { turn: 7, stage: 1 } }
+  const second: Tour = { ...tour, out: { turn: 31, stage: 1 } }
   assert.equal(campaignWith(second, first).points?.cw, 1)
   assert.equal(campaignWith(first, { ...second, unit: '2 RTR' }).points?.cw, 4)
   assert.throws(() => campaignWith(first, { ...tour, out: { turn: 30, stage: 3 } }), /six months/)
+})
+
+test('§64.76 / R-109 a positive total against a negative one wins, preserving the return penalty', () => {
+  const withdrawals = [{ ...tour, returned: { turn: 2, stage: 2 } }]
+  const facts = { ...exampleFacts('campaign'), withdrawals, unusedReplacements: { axis: 1, cw: 0 } }
+  assert.deepEqual(score('campaign', facts), {
+    winner: 'axis', level: 'smashing', points: { axis: 1, cw: -1.5 }, rule: '64.76',
+  })
 })
 
 test('§64.75 rejects illegal units, timing, duplicate withdrawals and dates outside the campaign', () => {

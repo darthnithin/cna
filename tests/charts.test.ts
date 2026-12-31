@@ -1,13 +1,27 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
+import { table } from '../src/setup/scenario.ts'
 import {
   actual, adjustedMorale, antiArmor, assault, barrage, combinedArms, moraleModifier,
   prisoners, rawLoss, sizeShift, superiority, type Roll, type Target,
 } from '../src/charts.ts'
 
 const rolls = Array.from({ length: 36 }, (_, index): Roll => [1 + Math.floor(index / 6), 1 + index % 6])
-const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
-const bands = [-11, -8, -6, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 7, 9, 11, 14, 17]
+type Interval = { from: number, to: number } | null
+const reading = ([a, b]: Roll) => 10 * a + b
+const includes = (range: Interval, roll: number) => range && range.from <= roll && roll <= range.to
+
+// Interpret the printed intervals directly, independently of the compressed
+// breakpoints in src/charts.ts. Only explicitly ruled gaps may be empty.
+function match(entries: Record<string, Interval>, roll: number, gap?: string) {
+  const found = Object.keys(entries).filter(key => includes(entries[key], roll))
+  if (gap !== undefined) {
+    assert.deepEqual(found, [])
+    return gap
+  }
+  assert.equal(found.length, 1, 'Expected exactly one interval at ' + roll)
+  return found[0]
+}
 
 test('§11.3 totals raw strength once and rounds halves upwards', () => {
   assert.equal(actual(4), 0)
@@ -16,26 +30,24 @@ test('§11.3 totals raw strength once and rounds halves upwards', () => {
   assert.equal(actual(27 + 81), 11)
 })
 
-test('§12.6 loss and pin totals over every d66 in each barrage column', () => {
-  function totals(target: Target) {
-    const columns = Array.from({ length: 9 }, (_, i) => rolls.map(dice => barrage(2 * i + 1, target, dice)))
-    return {
-      losses: columns.map(column => sum(column.map(result => result.loss))),
-      pins: columns.map(column => column.filter(result => result.pinned).length),
+test('§12.6 compares every barrage column and class against each ordered roll', () => {
+  const chart = table('barrage-results')
+  type Row = { class: Target, column: string, result: string, dice: Interval }
+  const rows: Row[] = chart.rows
+  assert.equal(chart.columns.length, 9)
+  for (const target of ['infantry', 'armor', 'gun', 'truck'] as const) {
+    for (const { id, min, max } of chart.columns) {
+      const cells = rows.filter(row => row.class === target && row.column === id)
+      for (const dice of rolls) {
+        const hits = cells.filter(row => includes(row.dice, reading(dice)))
+        assert.equal(hits.length, 1)
+        const result = hits[0].result
+        const loss = result === 'lose-2' ? 2 : result === 'lose-1' ? 1 : 0
+        const pinned = result === 'pinned' || (loss > 0 && (target === 'armor' || target === 'infantry'))
+        for (const n of [min, max ?? 30]) assert.deepEqual(barrage(n, target, dice), { loss, pinned })
+      }
     }
   }
-  assert.deepEqual(totals('infantry'), {
-    losses: [0, 0, 1, 2, 5, 14, 21, 28, 30], pins: [9, 14, 17, 20, 26, 30, 36, 36, 36],
-  })
-  assert.deepEqual(totals('armor'), {
-    losses: [0, 0, 0, 0, 0, 0, 3, 4, 8], pins: [4, 8, 13, 18, 23, 28, 32, 36, 36],
-  })
-  assert.deepEqual(totals('gun'), {
-    losses: [5, 8, 12, 18, 24, 30, 40, 44, 54], pins: Array(9).fill(0),
-  })
-  assert.deepEqual(totals('truck'), {
-    losses: [0, 2, 4, 6, 10, 12, 17, 21, 27], pins: Array(9).fill(0),
-  })
 })
 
 test('§12.34 shifts are by column, disappear below the chart and spare no trucks', () => {
@@ -47,19 +59,26 @@ test('§12.34 shifts are by column, disappear below the chart and spare no truck
   assert.deepEqual(barrage(30, 'infantry', [5, 6], -1), { loss: 1, pinned: true })
 })
 
-test('§14.6 damage totals and one-row phasing penalty, including rollover', () => {
-  const sums = Array.from({ length: 17 }, (_, strength) =>
-    sum(rolls.map(dice => antiArmor(strength, dice, false))))
-  assert.deepEqual(sums, [14, 60, 104, 152, 206, 260, 318, 376, 434, 492, 552, 614, 676, 748, 812, 878, 952])
-  for (let strength = 0; strength <= 16; strength++) {
-    for (const [i, dice] of rolls.entries()) {
-      const previous = rolls[Math.max(i - 2, 0)]
-      assert.equal(antiArmor(strength, dice, true), antiArmor(strength, previous, false))
+test('§14.6 compares every damage cell including the row penalty and R-015 terrain shifts', () => {
+  const { rows, columns } = table('anti-armour-results')
+  assert.equal(rows.length, 18)
+  assert.equal(columns.length, 17)
+  for (const [i, dice] of rolls.entries()) {
+    const row = Math.floor(i / 2)
+    for (const [strength, { id }] of columns.entries()) {
+      const reply = rows[row].damage[id] ?? 0
+      assert.equal(antiArmor(strength, dice, false), reply)
+      assert.equal(antiArmor(strength, dice, false, -2), reply)
+      for (const shift of [0, -1, -2, -4]) {
+        const column = columns[Math.max(0, strength + shift)].id
+        const expected = rows[Math.max(0, row - 1)].damage[column] ?? 0
+        assert.equal(antiArmor(strength, dice, true, shift), expected)
+      }
     }
   }
   assert.equal(antiArmor(5, [3, 5], false), 7)
-  assert.equal(antiArmor(1, [6, 6], false, -2), 2)
-  assert.equal(antiArmor(23, [6, 6], false, -1), 30)
+  assert.equal(antiArmor(1, [6, 6], true, -2), 1)
+  assert.equal(antiArmor(23, [6, 6], true, -1), 29)
 })
 
 test('§§15.4–5 combined arms, two-to-one superiority and organizational size', () => {
@@ -72,6 +91,15 @@ test('§§15.4–5 combined arms, two-to-one superiority and organizational size
   assert.deepEqual([0, 1, 2, 3, 5].map(size => sizeShift(5, size)), [8, 4, 2, 1, 0])
   assert.deepEqual([0, 1, 2, 3, 5].map(size => sizeShift(size, 3)), [-4, -2, 0, 0, 1])
   assert.equal(sizeShift(0, 1), -2)
+  const sizes: Record<string, number[]> = {
+    division: [5], 'brigade-3': [3], 'brigade-2': [2], brigade: [2, 3], battalion: [1], company: [0],
+  }
+  for (const { larger, smaller, shift } of table('assault-size-shifts').rows) {
+    for (const a of sizes[larger]) for (const d of sizes[smaller]) {
+      assert.equal(sizeShift(a, d), shift)
+      assert.equal(sizeShift(d, a), shift === 0 ? 0 : -shift)
+    }
+  }
 })
 
 test('§15.73 uses sequence for loss and sum for capture, engagement and retreat', () => {
@@ -102,37 +130,43 @@ test('§15.79 shifts move between bands, including the first overrun and endpoin
   assert.equal(shifted(1, 20).differential, 17)
 })
 
-test('§15.79 corrected +4 defender interval and the +2 gap', () => {
+test('§15.79 E-008 corrects +4 and R-023 resolves the +2 defender gap', () => {
+  const chart = table('close-assault-results')
+  assert.deepEqual(chart.losses.defender[10]['+4'], { from: 34, to: 45 })
+  assert.deepEqual(chart.known_gaps, [{ side: 'defender', column: '+2', readings: [34, 35, 36] }])
   const defense = (d: number, dice: Roll) => assault(d, [1, 1], dice).defender
   assert.equal(defense(4, [3, 3]), 15)
   assert.equal(defense(4, [3, 4]), 10)
   assert.equal(defense(4, [4, 5]), 10)
   assert.equal(defense(4, [4, 6]), 5)
-  for (const die of [4, 5, 6]) assert.equal(defense(2, [3, die]), 10)
+  assert.equal(defense(2, [3, 3]), 10)
+  for (const die of [4, 5, 6]) assert.equal(defense(2, [3, die]), 5)
   assert.equal(defense(2, [4, 1]), 5)
 })
 
-test('§15.79 aggregate losses and extra effects across all 23,328 paired outcomes', () => {
-  const totals = bands.map(d => {
-    const results = rolls.flatMap(a => rolls.map(b => assault(d, a, b)))
-    assert.ok(results.every(r => r.differential === d && !(r.engaged && r.retreat)))
-    return {
-      attacker: sum(results.map(r => r.attacker)) / 36,
-      defender: sum(results.map(r => r.defender)) / 36,
-      aCapt: results.filter(r => r.attackerCaptured).length / 36,
-      dCapt: results.filter(r => r.defenderCaptured).length / 36,
-      engagement: results.filter(r => r.engaged).length,
-      retreat: results.filter(r => r.retreat).length / 36,
-      retreatHexes: sum(results.map(r => r.retreat)) / 36,
+test('§15.79 compares all 23,328 paired outcomes against the corrected chart', () => {
+  const { columns, losses, sums } = table('close-assault-results')
+  assert.equal(columns.length, 18)
+  for (const { id, overrun } of columns) {
+    const rates = (side: 'attacker' | 'defender') => {
+      const intervals = Object.fromEntries(Object.keys(losses[side]).map(rate => [rate, losses[side][rate][id]]))
+      return rolls.map(dice => {
+        const roll = reading(dice)
+        const gap = side === 'defender' && id === '+2' && [34, 35, 36].includes(roll)
+        return Number(match(intervals, roll, gap ? '5' : undefined))
+      })
     }
-  })
-  assert.deepEqual(totals.map(t => t.attacker), [930, 795, 700, 555, 460, 365, 310, 280, 250, 220, 200, 185, 140, 120, 100, 90, 50, 40])
-  assert.deepEqual(totals.map(t => t.defender), [35, 50, 75, 95, 145, 175, 215, 250, 255, 285, 320, 380, 460, 575, 695, 770, 980, 1060])
-  assert.deepEqual(totals.map(t => t.aCapt), [21, 15, 10, 6, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-  assert.deepEqual(totals.map(t => t.dCapt), [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 3, 3, 6, 6, 10, 15, 21, 26])
-  assert.deepEqual(totals.map(t => t.retreatHexes), [0, 0, 0, 0, 3, 4, 5, 9, 12, 15, 22, 24, 23, 24, 29, 33, 41, 41])
-  const engagedCounts = [6, 5, 3, 1, 3, 5, 6, 8, 9, 10, 13, 12, 8, 6, 9, 0, 0, 0]
-  for (const [i, total] of totals.entries()) assert.equal(total.engagement, engagedCounts[i] * (36 - total.retreat))
+    const attack = rates('attacker'), defense = rates('defender')
+    const has = (key: string, [a, b]: Roll) => sums[key][id]?.includes(a + b) ?? false
+    for (const [i, a] of rolls.entries()) for (const [j, b] of rolls.entries()) {
+      const retreat = [1, 2, 3].find(n => has('retreat_' + n, b)) ?? 0
+      assert.deepEqual(assault(Number(id), a, b), {
+        differential: Number(id), attacker: attack[i], defender: defense[j], overrun, retreat,
+        attackerCaptured: has('capture_attacker', a), defenderCaptured: has('capture_defender', b),
+        engaged: !retreat && has('engaged', a),
+      }, 'Column ' + id + ', dice ' + reading(a) + ' vs ' + reading(b))
+    }
+  }
 })
 
 test('§§15.83, 15.89 round raw casualties separately from prisoners', () => {
@@ -141,16 +175,22 @@ test('§§15.83, 15.89 round raw casualties separately from prisoners', () => {
   assert.equal(rawLoss(70, 15, true), 11)
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(die => prisoners(10, die)), [1, 3, 4, 5, 5, 8])
   assert.equal(prisoners(100, 3), 33)
+  for (const { die, percent } of table('prisoners-captured').rows) {
+    for (let value = die.from; value <= die.to; value++) assert.equal(prisoners(100, value), percent)
+  }
 })
 
-test('§17.4 all morale rolls and the missing roll 56 at −4 cohesion', () => {
-  const outcomes = Array.from({ length: 26 }, (_, row) => rolls.map(dice => moraleModifier(8 - row, dice)))
-  assert.deepEqual(outcomes.map(row => sum(row.map(m => m === 'surrender' ? 0 : m))), [
-    107, 90, 67, 58, 47, 32, 20, 12, 0, -9, -18, -28, -44, -61, -80, -85, -86, -84, -85, -77, -75, -64, -54, -47, -28, 0,
-  ])
-  assert.deepEqual(outcomes.map(row => row.filter(m => m === 'surrender').length), [
-    ...Array(15).fill(0), 3, 5, 7, 9, 12, 14, 18, 21, 24, 29, 36,
-  ])
+test('§17.4 compares all morale rolls and fills only R-024 at −4 cohesion', () => {
+  const chart = table('morale-modifier')
+  assert.equal(chart.rows.length, 26)
+  assert.deepEqual(chart.known_gaps, [{ level: -4, readings: [56] }])
+  for (const { level, modifier } of chart.rows) {
+    for (const dice of rolls) {
+      const roll = reading(dice)
+      const expected = match(modifier, roll, level === -4 && roll === 56 ? '-2' : undefined)
+      assert.equal(moraleModifier(level, dice), expected === 'surrender' ? expected : Number(expected))
+    }
+  }
   assert.equal(moraleModifier(-4, [5, 6]), -2)
   assert.equal(moraleModifier(-4, [6, 1]), -3)
 })

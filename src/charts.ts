@@ -90,9 +90,10 @@ const damage: readonly (readonly [minimum: number, ...increases: number[]])[] = 
   [22, 15, 23, 31, 35, 43, 51, 53, 55, 61, 63],
 ]
 
-/** §14.6. Zero actual points means 1–4 raw. With no fire, do not roll. */
+/** §14.6. Zero actual points means 1–4 raw. With no fire, do not roll.
+ * R-015 limits terrain shifts to the phasing side's fire. */
 export function antiArmor(strength: number, dice: Roll, phasing: boolean, shift = 0) {
-  const column = Math.max(0, shifted(points(strength), shift, 16))
+  const column = Math.max(0, shifted(points(strength), phasing ? shift : 0, 16))
   // Each printed row contains a pair of sequential rolls, e.g. 21/22.
   // The phasing penalty moves up a whole row, wrapping from 21 to 15.
   const roll = d66(dice)
@@ -162,9 +163,9 @@ const defending: readonly LossLimits[] = [
   [0, 0, 0, 0, 11, 16, 26, 46],
   [0, 0, 0, 0, 12, 23, 32, 51],
   [0, 0, 0, 0, 13, 22, 33, 51],
-  [0, 0, 0, 11, 13, 23, 36, 52], // Gap at +2, see decisions/charts.md
+  [0, 0, 0, 11, 13, 23, 33, 52], // R-023 gives 5% on 34–36 at +2
   [0, 0, 0, 11, 14, 25, 42, 54],
-  [0, 0, 0, 12, 16, 33, 45, 56], // September 1979, §15.79
+  [0, 0, 0, 12, 16, 33, 45, 56], // E-008 corrects +4 to 10% on 34–45
   [0, 0, 11, 14, 23, 36, 54, 62],
   [0, 11, 14, 22, 31, 45, 61, 64],
   [0, 12, 16, 26, 41, 56, 63, 65],
@@ -240,7 +241,8 @@ const moraleBands: readonly (readonly [best: number, ...limits: number[]])[] = [
   [4, 26, 46, 65], [4, 16, 36, 56], [4, 12, 25, 36], [4, 11, 21, 33, 65],
   [3, 14, 31, 56], [3, 13, 21, 44], [2, 12, 36], [1, 26],
   [1, 11, 65], [0, 54, 65], [0, 46, 56], [0, 42, 46],
-  [0, 33, 41, 56], [0, 23, 32, 46], [0, 12, 25, 36, 63], [0, 11, 16, 33, 51, 63],
+  [0, 33, 41, 56], // R-024 includes 56 in the −2 modifier at −4 cohesion
+  [0, 23, 32, 46], [0, 12, 25, 36, 63], [0, 11, 16, 33, 51, 63],
   [-1, 13, 31, 44, 61], [-1, 11, 26, 41, 55], [-2, 21, 34, 53], [-2, 14, 33, 46],
   [-2, 11, 26, 44], [-2, 11, 21, 36], [-3, 16, 33], [-3, 11, 26], [-4, 21], [-5],
 ]

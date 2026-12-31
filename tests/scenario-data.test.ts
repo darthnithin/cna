@@ -21,6 +21,10 @@ test('all printed starts inherit forces, preserve both sides and match both turn
   }
   assert.notDeepEqual(scenarioData('long-retreat').sides.axis.reinforcements, scenarioData('last-chance').sides.axis.reinforcements)
   assert.ok(scenarioData('fox').sources.includes('CNA1979:64.54'))
+  for (const start of ['tobruk', 'fox'] as const) for (const dump of scenarioData(start).sides.axis.supply.slice(0,2)) {
+    assert.ok(dump.placement.hexes.includes('A1913'))
+    assert.equal(dump.placement.hexes.length, 45)
+  }
 })
 
 test('E-035 inserts two rows without destroying adjacent arrivals or the corrected return', () => {
@@ -52,4 +56,5 @@ test('all remaining machine-readable amendments, plus two scan-only ratings', ()
   assert.equal(table('air-bombardment').groups[5].targets[1], 'flak-destruction') // E-056
   assert.equal(ac.find((r: any) => r.id === 'aircraft:cw:gladiator-mk-ii').fuel, 1)
   assert.equal(table('weapon-systems').rows.find((r: any) => r.id === 'weapon:de:marder-iii-sp').cpa, 25)
+  assert.equal(table('printed-flak').rows.find((r: any) => r.box === 'tripoli').aa_points, 26)
 })

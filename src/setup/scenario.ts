@@ -55,6 +55,7 @@ export function table(name: string): any {
     // SPI September 1979, §§4.44a and 4.49. Neither is a JSON overlay.
     if (name === 'weapon-systems') data.rows.find((r: any) => r.id === 'weapon:de:marder-iii-sp').cpa = 25
     if (name === 'aircraft-characteristics') data.rows.find((r: any) => r.id === 'aircraft:cw:gladiator-mk-ii').fuel = 1
+    if (name === 'printed-flak') data.rows.find((r: any) => r.box === 'tripoli').aa_points = 26 // Map A, R-111
     if (name === 'terrain-effects') data.footnotes['2'] =
       '§8.44 Light trucks, recce and motorcycle infantry may cross off-road. Other vehicles require a road or track. No motorized or AFV assault into a salt marsh.'
     tables.set(name, freeze(data))
@@ -70,6 +71,12 @@ function resolve(name: string, seen = new Set<string>()): any {
   const raw = read('scenarios', name)
   const base = raw.extends ? resolve(raw.extends.replace(/^scenario:/, ''), seen) : {}
   const merged = { ...base, ...raw }
+  if (name === 'rommels-arrival') {
+    // R-136, §61.4. Map A restores the omitted road through A1913.
+    for (const dump of merged.sides.axis.supply.slice(0, 2)) {
+      dump.placement.hexes = [...new Set([...dump.placement.hexes, 'A1913'])].sort()
+    }
+  }
   if (base.sides && raw.sides) {
     // §63.47 replaces reinforcements but keeps the same opening forces.
     merged.sides = {}
