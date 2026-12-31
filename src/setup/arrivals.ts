@@ -10,7 +10,7 @@ import { receiveRepaired } from '../rules/forces.ts'
 import { portInfo, useReplacementSP } from '../rules/shipping.ts'
 import { addTrucks, assignTrucks, configure, truckLoss } from '../rules/transport.ts'
 import { lose } from '../units.ts'
-import { controlled, isCombat, occupied, recordOccupation, stackLimit, stackLoad, stackValue } from '../world/board.ts'
+import { boardIndex, controlled, isCombat, occupied, recordOccupation, stackLimit, stackLoad, stackValue } from '../world/board.ts'
 import { cell, cells, place } from '../world/map.ts'
 import { addCounter, addEquipment, counterAvailable, counterBlocks, oaCounter, oaCounters, removeCounterPoints, type CounterOverride } from './oa.ts'
 import { scenarioData, table } from './scenario.ts'
@@ -273,10 +273,15 @@ function options(s: Game, entry: Landing, id: string): CounterOverride {
 
 function land(s: Game, entry: Landing, used: string[]): boolean {
   const { side, counters, id, trucks } = entry
+  const initial = side === 'cw' ? boardIndex(s) : undefined
   const candidates = (side === 'axis' ? ['Tripoli'] :
     entry.australians || counters.includes('unit:cw:a') ? alexandria : entry.returning ? bases : cairo)
-    .filter(hex => side === 'axis' || !controlled(s, hex, 'axis'))
+    .filter(hex => !initial?.controlled(hex, 'axis'))
   if (!candidates.length) return false
+  // Existing occupants stay put during placement. Append each successful
+  // group once, but recompute load against live locations, organization and
+  // replacement lots on each attempt (including after a group splits).
+  const cities = initial ? candidates.map(hex => ({ hex, here: initial.occupied(hex, side) })) : []
   const landed: Unit[] = []
   for (const key of counters) {
     if (entry.returning && entry.turn === 31 && oaCounter(key).parent === trainingBrigade) continue
@@ -319,11 +324,12 @@ function land(s: Game, entry: Landing, used: string[]): boolean {
     // hexes where possible (4.43a). Check actual, post-motorisation SP.
     for (const u of landed) u.hex = 'landing'
     const put = (group: Unit[]): boolean => {
-      const choices = candidates.map(hex => ({ hex, load: stackValue(s, hex, side) }))
+      const choices = cities.map(({ hex, here }) => ({ hex, here, load: stackLoad(s, hex, here, side).points }))
         .sort((a, b) => Number(used.includes(a.hex)) - Number(used.includes(b.hex)) || a.load - b.load)
-      const placed = choices.some(({ hex }) => {
+      const placed = choices.some(({ hex, here }) => {
         for (const u of group) u.hex = hex
-        if (stackValue(s, hex, side) > stackLimit(hex)) return false
+        if (stackLoad(s, hex, here.concat(group), side).points > stackLimit(hex)) return false
+        here.push(...group)
         used.push(hex)
         return true
       })
@@ -350,8 +356,10 @@ function land(s: Game, entry: Landing, used: string[]): boolean {
   }
   link(s, landed)
   if (side === 'axis') for (const u of landed) ledger(s).incoming[u.id] = trucksHere.map(v => v.id)
+  const checked = new Set<string>()
   for (const u of landed) if (side === 'cw') {
-    if (stackValue(s, u.hex, side) > stackLimit(u.hex)) return false
+    if (!checked.has(u.hex) && stackValue(s, u.hex, side) > stackLimit(u.hex)) return false
+    checked.add(u.hex)
     recordOccupation(s, u.hex, side, isCombat(s, u))
   }
   return true
@@ -425,7 +433,11 @@ export function arrivals(s: Game): void {
       ledger(s).pending.push(entry)
       continue
     }
-    const draft = copyGame(s), chosen = used.slice()
+    // Land placements add counters, equipment and first-line transport.
+    // They never commission or update aircraft. The special Tiger delivery
+    // goes through general order dispatch and gets a fully detached draft.
+    const draft = entry.counters.length ? copyGame(s, { readOnly: [s.registers.air] }) : copyGame(s)
+    const chosen = used.slice()
     const ok = !entry.counters.length ? tiger(draft) : land(draft, entry, chosen)
     if (ok) {
       Object.assign(s, draft)

@@ -3,9 +3,11 @@ import type { Game } from './model.ts'
 /** Internal game state is plain records, arrays and primitives. Copy this
  * graph directly for transactional drafts. Keep shared rows shared (e.g.
  * aircraft capabilities), preserve missing keys, undefined and signed zero.
- * No cache or reference to the source board escapes the copy. */
-export function copyGame(s: Game): Game {
+ * A caller can explicitly retain a read-only subtree for a narrow trial.
+ * Transaction checkpoints always detach the entire graph. */
+export function copyGame(s: Game, options?: { readOnly: readonly object[] }): Game {
   const seen = new Map<object, object>()
+  if (options) for (const row of options.readOnly) seen.set(row, row)
   function copy(value: object): object {
     const found = seen.get(value)
     if (found) return found
