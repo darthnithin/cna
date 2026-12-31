@@ -737,6 +737,29 @@ export function checkForce(s: Game, actor: Side, data: unknown) {
   validate(reservation(s, actor, list), actor, list)
 }
 
+/** Allocate automatic defenders in priority order. Each defends its own hex
+ * once, cannot switch roles and incurs no offensive CP or water charges.
+ * The only shared constraint is the running ammunition ledger, including
+ * company half-rounding. The caller still submits the complete sealed plan. */
+export function reserveDefenders(s: Game, actor: Side, committed: unknown[], candidates: { unit: string }[]) {
+  check(actor !== s.phasing, '§14.12 Expected the defending side')
+  const list = force.parse({ assignments: committed }).assignments.map(f => ({ ...f, side: actor }))
+  const remaining = new Set(candidates.map(f => f.unit))
+  for (const f of list) remaining.delete(f.unit)
+  let ledger = reservation(s, actor, [...list, ...candidates])
+  validate(ledger, actor, list)
+  return (entry: unknown) => {
+    const f = { ...allocation.parse(entry), side: actor }
+    check(remaining.has(f.unit) && !f.reassign, '§14.26 Expected a new, unswitched defender')
+    // A single draw is atomic. Isolate a two-role attempt in case the
+    // close-assault debit fails after the guns have taken their share.
+    const next = f.close && (f.anti || f.guns) ? reservation(ledger, actor, [f]) : ledger
+    validate(next, actor, [f])
+    remaining.delete(f.unit)
+    ledger = next
+  }
+}
+
 function assign(s: Game, actor: Side, d: z.output<typeof force>) {
   const b = book(s), list = d.assignments.map(f => ({ ...f, side: actor }))
   validate(reservation(s, actor, list), actor, list)

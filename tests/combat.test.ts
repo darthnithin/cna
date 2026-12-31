@@ -8,6 +8,7 @@ import { combat as worldCombat, barrageTargets, checkDeclaredAssault } from '../
 import { addCounter, counterBlocks } from '../src/setup/oa.ts'
 import { edge } from '../src/world/map.ts'
 import { makeUnit } from '../src/units.ts'
+import { checkForce, reserveDefenders } from '../src/rules/combat.ts'
 import { addTrucks, assignTrucks } from '../src/rules/transport.ts'
 import type { Game, Side, Unit, UnitKind } from '../src/model.ts'
 
@@ -574,6 +575,59 @@ test('World §§32.21–22 short-range and fast defenders share two traces in se
   assert.equal(opening.depots.E2805.stock.ammo, 0)
   assert.deepEqual(opening.registers.combat.debited, ['attacker', 'slow', 'fast'])
   assert.equal(resolveTo(opening, 'release').fought.cw, true)
+})
+
+test('World §§14–15 automatic defense retries guns, unsupported ratings and partial shares in strength order', () => {
+  const target = 'C3309'
+  let s = mapped([foot('a', 'axis', 6, 'C3308'), foot('weak', 'cw', 3, target),
+    foot('strong', 'cw', 4, target), foot('restricted', 'cw', 2, target)])
+  s = resolveTo(s, 'forcePlan')
+  for (const u of Object.values(s.units)) if (u.side === 'cw') u.stock.ammo = 0
+  s.depots.shared = { id: 'shared', hex: target, kind: 'dump', side: 'cw', stock: { fuel: 0, ammo: 6, water: 0, stores: 0 } }
+  const p = s.registers.combat.profiles
+  p.restricted.parenthesized = true
+  p.weak.defense = 5
+  p.strong.augmented = { antiArmor: 13, vulnerability: 2, protection: 1 }
+  s.registers.forces.guns.strong = { model: 'weapon:cw:17-pounder', baseCpa: 10, quantity: 1 }
+  s = play(s, 'force', 'axis', { assignments: [{ unit: 'a', target, close: 6 }] })
+  worldCombat.auto!(s)
+  const defense = s.registers.combat.forces.filter(f => f.side === 'cw')
+  assert.deepEqual(defense.map(f => [f.unit, f.close, f.guns]), [['strong', 4, 0], ['weak', 2, 0]])
+  assert.equal(s.depots.shared.stock.ammo, 6)
+  assert.equal(resolveTo(s, 'release').depots.shared.stock.ammo, 0)
+})
+
+test('§§14, 32 successive defensive reservations agree with full validation of each prefix in both supply modes', () => {
+  const target = 'C3309'
+  const ids = ['ordered', 'first', 'second', 'third', 'fourth']
+  for (const logistics of [false, true]) {
+    const s = resolveTo(mapped(ids.map(id => foot(id, 'cw', 4, target))), 'forcePlan')
+    s.mode = logistics ? 'full' : 'air'
+    s.logistics = logistics
+    for (const u of Object.values(s.units)) {
+      u.stock.ammo = 0
+      u.stacking = 0.5
+    }
+    s.depots.shared = { id: 'shared', hex: target, kind: logistics ? 'dump' : 'regular', side: 'cw',
+      stock: { fuel: 0, ammo: logistics ? 7 : 2, water: 0, stores: 0 } }
+    const before = structuredClone(s)
+    const prefix = [{ unit: ids[0], target, close: 2 }]
+    const reserve = reserveDefenders(s, 'cw', prefix, ids.map(unit => ({ unit })))
+    for (const unit of ids.slice(1)) for (const close of [4, 2, 1]) {
+      const f = { unit, target, close }
+      const full = () => checkForce(s, 'cw', { assignments: [...prefix, f] })
+      try { full() } catch {
+        assert.throws(full, /insufficient accessible ammo/)
+        assert.throws(() => reserve(f), /insufficient accessible ammo/)
+        continue
+      }
+      reserve(f)
+      prefix.push(f)
+      break
+    }
+    assert.ok(prefix.length > 1 && prefix.length < ids.length)
+    assert.deepEqual(s, before)
+  }
 })
 
 test('World E-050 and R-177 dry German j and Italian t cannot initiate either mounted assault', () => {

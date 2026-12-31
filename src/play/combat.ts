@@ -4,7 +4,9 @@ import { other, sides, type Game, type Side, type Unit } from '../model.ts'
 import { pair, roll } from '../random.ts'
 import { issue } from '../registry.ts'
 import { RuleError, check, count, hex, id, positive, unit } from '../rules.ts'
-import { armorProtection, armorTargets, barrageGuns, checkBarrage, checkForce, components, type ArmorLoss } from '../rules/combat.ts'
+import {
+  armorProtection, armorTargets, barrageGuns, checkBarrage, checkForce, components, reserveDefenders, type ArmorLoss,
+} from '../rules/combat.ts'
 import { retreatTogether } from '../rules/command.ts'
 import { fortLevel, generalEngineer } from '../rules/engineering.ts'
 import { canBombard, layforcePassage } from '../rules/fleet.ts'
@@ -291,10 +293,10 @@ export const retreat = play('combat.retreat', 'retreat', 'opponent', '13', z.str
   resolveWear(s)
 })
 
-function assign(s: Game, actor: Side, entries: Choice[], dryRun = false) {
+function assignmentFor(s: Game, actor: Side) {
   const board = boardIndex(s)
   const hostile = (at: string) => board.occupied(at, other(actor)).some(u => live(s, u) && book(s).profiles[u.id])
-  const assignments = entries.map(f => {
+  return (f: Choice) => {
     const u = unit(s, f.unit, actor)
     check(live(s, u) && book(s).profiles[u.id], '§11 No available combat unit')
     if (actor !== s.phasing) {
@@ -305,7 +307,11 @@ function assign(s: Game, actor: Side, entries: Choice[], dryRun = false) {
     check(hostile(f.target), '§11 No combat target in this hex')
     const { upEscarpment, saltMarsh, noAntiFire } = approach(s, u.hex, f.target)
     return { ...f, upEscarpment, saltMarsh, noAntiFire }
-  })
+  }
+}
+
+function assign(s: Game, actor: Side, entries: Choice[], dryRun = false) {
+  const assignments = entries.map(assignmentFor(s, actor))
   if (dryRun) checkForce(s, actor, { assignments })
   else issue(s, 'combat.force', actor, { assignments })
 }
@@ -379,7 +385,7 @@ function fits(s: Game, actor: Side, entries: Choice[]) {
   }
 }
 
-function tryCommit(s: Game, actor: Side, current: Choice[], extra: Choice) {
+function alternatives(extra: Choice) {
   // Try an intact unit before an ammunition-limited contribution. Never
   // shrink an agent's explicit allocation to make an automatic one fit.
   const versions = [extra]
@@ -389,7 +395,11 @@ function tryCommit(s: Game, actor: Side, current: Choice[], extra: Choice) {
     if (half > 1) versions.push({ ...extra, close: half, guns: 0 })
     versions.push({ ...extra, close: 1, guns: 0 })
   } else if (extra.anti > 1) versions.push({ ...extra, anti: 1, guns: 0 })
-  for (const f of versions) {
+  return versions
+}
+
+function tryCommit(s: Game, actor: Side, current: Choice[], extra: Choice) {
+  for (const f of alternatives(extra)) {
     if (!fits(s, actor, [...current, f])) continue
     current.push(f)
     return true
@@ -432,21 +442,21 @@ function assignCompulsory(s: Game) {
   }
   if (!defending.length) return
   if (fits(s, enemy, [...defense, ...defending])) return assign(s, enemy, [...defense, ...defending])
-  // Supply the strongest defenders first. A group that fits can be committed
-  // together. Bisect failed groups, validating only individual shortfalls.
+  // Supply the strongest defenders first. Preserve the exact prefix of
+  // successful choices while trying smaller contributions on shortfalls.
   defending.sort((a, b) => book(s).profiles[b.unit].defense - book(s).profiles[a.unit].defense)
-  const allocate = (entries: Choice[]) => {
-    if (entries.length === 1) {
-      tryCommit(s, enemy, defense, entries[0])
-    } else if (fits(s, enemy, [...defense, ...entries])) {
-      defense.push(...entries)
-    } else {
-      const mid = Math.floor(entries.length / 2)
-      allocate(entries.slice(0, mid))
-      allocate(entries.slice(mid))
+  const prepare = assignmentFor(s, enemy)
+  const reserve = reserveDefenders(s, enemy, defense.map(prepare), defending)
+  for (const extra of defending) {
+    for (const f of alternatives(extra)) {
+      try { reserve(prepare(f)) } catch (error) {
+        if (error instanceof RuleError) continue
+        throw error
+      }
+      defense.push(f)
+      break
     }
   }
-  allocate(defending)
   assign(s, enemy, defense)
 }
 
