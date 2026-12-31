@@ -1,8 +1,8 @@
 import chart from '../../data/tables/truck-characteristics.json' with { type: 'json' }
 import type { Decision, PlayerPort } from '../match.ts'
-import { other, type Stock, type Unit } from '../model.ts'
+import { other, supplies, type Stock, type Supply, type Unit } from '../model.ts'
 import type { Observation } from '../observation.ts'
-import { isLand, distance } from '../world/map.ts'
+import { cell, isLand, distance } from '../world/map.ts'
 import { objectives } from './goals.ts'
 
 type Truck = Observation['registers']['transport']['trucks'][string]
@@ -12,7 +12,7 @@ type Board = Pick<Observation, 'actor' | 'units' | 'enemy' | 'scenario' | 'contr
 const capacities = new Map(chart.rows.map(row => [row.truck, row.supply_points]))
 const combat = (u: Unit) => u.status === 'active' && u.toe > 0 &&
   (u.kind === 'infantry' || u.kind === 'armor' || u.kind === 'recce' || u.kind === 'gun')
-const carrier = (v: Board, id: string) => v.units[id].status === 'active' && isLand(v.units[id].hex)
+const carrier = (v: Pick<Board, 'units'>, id: string) => v.units[id].status === 'active' && isLand(v.units[id].hex)
 
 // §54.2 rounds each commodity up separately. Allocate entire truck points
 // first, then price the manifest. The vehicle's own tank is a separate stock.
@@ -167,5 +167,80 @@ export function quartermaster(posts: Set<string>) {
     const order = next.value
     if (order.name === 'transport.assign' && typeof order.data?.target === 'string') posts.add(order.data.target)
     return order
+  }
+}
+
+// Restore first-line stocks during distribution. A unit can survive the
+// current stage by drawing directly from an air facility during an emergency,
+// but its attached column must be ready when the emergency ends.
+function* replenish(p: PlayerPort, goals: Set<string>): Generator<Decision> {
+  const v = p.view(['transport','engineering','supply','rations'])
+  if (!v.logistics) return
+  const carriers = Object.entries(v.registers.transport.trucks)
+    .filter(([id, t]) => t.duty === 'cargo' && t.host && carrier(v, id) && goals.has(v.units[id].hex) &&
+      v.units[t.host]?.status === 'active' && v.units[t.host].hex === v.units[id].hex && v.units[id].toe >= 4)
+    .sort(([a], [b]) => v.units[b].toe - v.units[a].toe)
+  const budget = new Map<string, number>()
+  const authorized = new Set(Object.keys(v.registers.supply.emergencies))
+  const sources = new Map(Object.values(v.depots).filter(d => d.kind === 'dump').map(d => [d.hex, d]))
+  const order: Supply[] = ['stores', 'ammo', 'water', 'fuel']
+  for (const [truck, t] of carriers) {
+    const { hex, toe } = v.units[truck]
+    const n = budget.get(hex) ?? 0
+    if (n >= 2) continue
+    budget.set(hex, n + 1)
+    const depot = sources.get(hex), site = v.registers.engineering.sites[hex]
+    const well = v.registers.rations.wells[hex]
+    const collect = !well?.depleted && !well?.poisoned && (cell(hex).settlement ||
+      v.registers.rations.pipes[hex] || site?.rail)
+    const cargo = { ...t.cargo }, target = manifest(t, toe, true), cap = capacities.get(t.type)!
+    for (const resource of order) {
+      if (2 * cargo[resource] > target[resource]) continue
+      const otherSlots = supplies.reduce((total, k) =>
+        total + (resource === k ? 0 : Math.ceil(cargo[k] / cap[k])), 0)
+      const amount = Math.min(target[resource], (toe - otherSlots) * cap[resource]) - cargo[resource]
+      if (amount <= 0) continue
+      if (resource === 'water' && collect) {
+        const draw = { name: 'rations.draw', data: { unit: truck, truck, amount } }
+        if (p.validate(draw).ok) {
+          yield draw
+          // A well may have yielded less than requested. Reserve the whole
+          // space until the next inspection instead of predicting the die.
+          cargo.water += amount
+          continue
+        }
+      }
+      if (!depot?.stock[resource]) continue
+      if (v.air && (site?.air || site?.boat) && !authorized.has(hex)) {
+        const request = { name: 'supply.emergency', data: { depot: depot.id } }
+        if (!p.validate(request).ok) continue
+        yield request
+        authorized.add(hex)
+      }
+      const take = Math.min(depot.stock[resource], amount)
+      const action = { name: 'transport.load', data: { truck, depot: depot.id, resource, amount: take } }
+      if (p.validate(action).ok) {
+        yield action
+        cargo[resource] += take
+        depot.stock[resource] -= take
+      }
+    }
+  }
+}
+
+export function distributionPlanner() {
+  let goals: Set<string> | undefined
+  let phase = '', queue: Iterator<Decision>
+  return (p: PlayerPort, s: ReturnType<PlayerPort['status']>): Decision | undefined => {
+    if (s.interrupt || s.phase !== 'distribution' || !s.orders.includes('transport.load')) return
+    const key = s.turn + '.' + s.stage
+    if (phase !== key) {
+      phase = key
+      goals ??= new Set(objectives(p.view([]).scenario, p.side).map(g => g.hex))
+      queue = replenish(p, goals)
+    }
+    const action = queue.next()
+    if (!action.done) return action.value
+    return { name: 'pass' }
   }
 }

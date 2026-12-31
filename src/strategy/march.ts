@@ -86,14 +86,23 @@ function rank(v: Position, goals: Goal[], tried: Set<string>, sent: Map<string, 
   return assignments.sort((a, b) => b.score - a.score)
 }
 
-function route(v: Position, a: Assignment, first: string[], enemy: Set<string>, exposed: Set<string>) {
+function route(v: Position, a: Assignment, first: string[], enemy: Set<string>, exposed: Set<string>, flank = false) {
   const { group: { unit: u, budget, motor }, goal: { hex } } = a
   const attacks = enemy.has(hex)
   const destinations = new Set(attacks ? neighbors(hex) : [hex])
+  const crowded = new Set<string>()
+  if (attacks && flank) {
+    for (const g of groups(v)) crowded.add(g.unit.hex)
+    for (const h of destinations) {
+      const crossing = edge(h, hex)
+      if (crossing.features.includes('escarpment') && crossing.up === hex) destinations.delete(h)
+    }
+  }
   const allowed = (h: string) => isLand(h) && !enemy.has(h) && (v.scenario !== 'brevity' || h[0] === 'C')
   const cost = (from: string, to: string) => {
     if (from === u.hex && !first.includes(to)) return Infinity
-    return estimate(v, motor, from, to) + (exposed.has(to) && !destinations.has(to) ? 8 : 0)
+    const threatened = exposed.has(to) && !destinations.has(to)
+    return estimate(v, motor, from, to) + (threatened ? 8 : 0) + (crowded.has(to) ? 8 : 0)
   }
   // search is the generic Dijkstra routine. It receives no host state.
   const found = search([u.hex], 160, allowed, cost, destinations).hit
@@ -111,7 +120,7 @@ function route(v: Position, a: Assignment, first: string[], enemy: Set<string>, 
   return path
 }
 
-export function marchPlanner(posts?: ReadonlySet<string>, screen = false) {
+export function marchPlanner(posts?: ReadonlySet<string>, plan: 'standard' | 'screen' | 'concentrate' = 'standard') {
   let key = '', goals: Goal[] = [], limit = 0
   const tried = new Set<string>(), sent = new Map<string, number>()
   return (p: PlayerPort): Decision => {
@@ -123,11 +132,12 @@ export function marchPlanner(posts?: ReadonlySet<string>, screen = false) {
       sent.clear()
       const { scenario } = p.view([])
       goals = objectives(scenario, p.side)
+      if (plan === 'concentrate') goals = goals.filter(g => g.weight >= 14)
       limit = scenario === 'last-chance' ? 36 : scenario === 'brevity' ? 12 : 6
     }
     if (limit-- <= 0) return { name: 'pass' }
     const v = p.view(['forces', 'movement', 'engineering'])
-    if (screen && v.scenario === 'last-chance' && v.actor === 'axis') {
+    if (plan === 'screen' && v.scenario === 'last-chance' && v.actor === 'axis') {
       // Do not give an enemy formation already over the border a clear
       // path inland. Keep the defenders between it and the coastal road.
       const threats = new Set(v.enemy.units.flatMap(u => neighbors(u.hex)))
@@ -141,6 +151,10 @@ export function marchPlanner(posts?: ReadonlySet<string>, screen = false) {
       tried.add(id)
     }
     const enemy = new Set(v.enemy.units.filter(u => u.kind !== 'sgsu').map(u => u.hex))
+    if (plan === 'concentrate') {
+      const line = new Set(goals.filter(g => enemy.has(g.hex)).flatMap(g => neighbors(g.hex)))
+      for (const g of groups(v)) if (line.has(g.unit.hex)) tried.add(g.root)
+    }
     const exposed = new Set([...enemy].flatMap(h => neighbors(h)))
     let searches = 0
     for (const choice of rank(v, goals, tried, sent, enemy)) {
@@ -149,7 +163,7 @@ export function marchPlanner(posts?: ReadonlySet<string>, screen = false) {
       const options = p.moves(u.id)
       if (!options.length) continue
       if (++searches > 6) break
-      const path = route(v, choice, options, enemy, exposed)
+      const path = route(v, choice, options, enemy, exposed, plan === 'concentrate')
       if (!path.length) continue
       for (let n = path.length; n; n = Math.floor(n / 2)) {
         const order = { name: 'movement.move', data: { unit: u.id, path: path.slice(0, n) } }

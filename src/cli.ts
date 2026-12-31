@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { createMatch, replay, orderCatalog, orderSchema, type Match } from './match.ts'
 import { configSchema } from './gameplay.ts'
 import { playBots } from './bots.ts'
+import { botFactory, botNames } from './strategy/index.ts'
 import { respond, status } from './protocol.ts'
 import { catalog, countStages } from './calendar.ts'
 import { playableScenarios } from './model.ts'
@@ -14,11 +15,13 @@ import { statechart, dot } from './statechart.ts'
 
 const help = `CNA   •   The Campaign for North Africa
   node src/cli.ts play [--scenario last-chance] [--mode full] [--seed 1979] [--log file] [--state file]
+                       [--axis name] [--cw name]
   node src/cli.ts replay file [--state file]
   node src/cli.ts session [--scenario name] [--mode mode] [--seed n] [--resume file] [--log file]
   node src/cli.ts scenarios | orders [name] | graph [--dot]
 
-play uses two scripted commanders. session reads one JSON request per line.
+Choose a player for each side from ${botNames.join(', ')}.
+Both default to scripted. session reads one JSON request per line.
 Use --opening-roll to contest an eligible scenario's historical initiative.
 Use --earned-aces in the full-length campaign with air operations (§40.18).
 Use .json.gz for compressed logs or snapshots. Both replay and --resume read gzip.
@@ -38,9 +41,11 @@ async function main() {
       help: { type:'boolean', short:'h' }, scenario:{ type:'string' }, mode:{ type:'string' }, seed:{ type:'string' },
       'opening-roll': { type:'boolean' }, log:{ type:'string' }, state:{ type:'string' }, dot:{ type:'boolean' },
       resume:{ type:'string' }, 'earned-aces': { type:'boolean' },
+      axis: { type:'string' }, cw: { type:'string' },
     },
   })
   if (!cmd || cmd === 'help' || v.help) return console.log(help)
+  check(cmd === 'play' || v.axis === undefined && v.cw === undefined, '--axis and --cw are only for play')
   check(!rest.length && (!arg || ['orders','replay'].includes(cmd)), 'Unexpected positional argument')
   if (cmd === 'scenarios') return print(playableScenarios.map(id => ({ id, ...catalog[id], stages: countStages(id) })))
   if (cmd === 'orders') return print(arg ? orderSchema(arg) : orderCatalog())
@@ -58,7 +63,7 @@ async function main() {
     seed: v.seed === undefined ? undefined : Number(v.seed), openingRoll: v['opening-roll'],
     ...(v['earned-aces'] ? { earnedAces: true } : {}) })
   const match = cmd === 'replay' ? replay(readJson(arg!)) : v.resume ? replay(readJson(v.resume)) :
-    cmd === 'play' ? playBots(config) : createMatch(config)
+    cmd === 'play' ? playBots(config, { axis: botFactory(v.axis)(), cw: botFactory(v.cw)() }) : createMatch(config)
   if (cmd === 'session') {
     print({ok:true, status:status(match)})
     const input = createInterface({ input: process.stdin, crlfDelay: Infinity })

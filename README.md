@@ -31,7 +31,15 @@ node src/cli.ts replay examples/last-chance.json
 node src/cli.ts replay examples/campaign.json.gz
 ```
 
+Try the new commander against the original script, then swap the sides.
+
+```sh
+node src/cli.ts play --scenario last-chance --axis commander --cw scripted --log axis.json.gz
+node src/cli.ts play --scenario last-chance --axis scripted --cw commander --log cw.json.gz
+```
+
 - [Player protocol and bot example](docs/playing.md) explains the TypeScript API, JSON Lines interface, private views and replay format.
+- [Commander trials](docs/tournament.md) explain the side swaps, scoring and replay checks behind each comparison.
 - [Scenario guide](docs/scenarios.md) lists all eight starts, dates, modes and victory conditions.
 - [Operation Brevity](docs/decisions/brevity.md) is an additional two-stage training scenario for the Land Game. Run `node src/cli.ts play --scenario brevity`.
 - [Two-engine comparison](docs/brevity-comparison.md) repeats 77 Brevity games against the independent Rust implementation using the same orders and die faces.

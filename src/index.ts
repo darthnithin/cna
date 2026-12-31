@@ -13,4 +13,5 @@ export { cell, cells, adjacent, neighbors, distance, edge, place, country, isLan
 export type { Cell, Terrain, Edge } from './world/map.ts'
 export type { Verdict } from './victory.ts'
 export { playBots, scriptedBot, type Bot, type Bots } from './bots.ts'
+export { botFactory, botNames, commanderBot, type BotName } from './strategy/index.ts'
 export { statechart, dot } from './statechart.ts'

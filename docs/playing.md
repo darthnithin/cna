@@ -17,6 +17,28 @@ Choose one of the [eight scenarios](scenarios.md). The CLI starts with `last-cha
 
 For a shorter training game, use `node src/cli.ts play --scenario brevity`. [Operation Brevity](decisions/brevity.md) covers two stages of land movement and combat on map C. Both verification scripts also accept `--scenario brevity` without a mode. The `--check` receipts cover the eight printed scenarios. The training game has its own [paired comparison](brevity-comparison.md).
 
+## Choose the players
+
+Use `--axis` and `--cw` with `play`. Leaving either side unspecified selects the original `scripted` player. A replay uses the recorded decisions and needs no bot settings.
+
+```sh
+node src/cli.ts play --scenario last-chance --axis commander --cw scripted --log crossing.json.gz
+node src/cli.ts play --scenario brevity --axis commander --cw commander --log drill.json.gz
+node src/cli.ts replay crossing.json.gz
+```
+
+| Name | What the player does |
+| --- | --- |
+| `scripted` | Plays the original demonstration. This is the reference for the published examples. |
+| `maneuver` | Searches routes to scenario objectives and keeps sole garrisons in place. |
+| `supply` | Adds opening deployments, truck manifests and garrison supply. |
+| `field` | Coordinates fire and assault, exploits vacated objectives and stages crossings in The Last Chance. |
+| `commander` | Combines the earlier policies with a focused offensive in Graziani, campaign replenishment and voluntary withdrawals. |
+
+The [paired tournament](tournament.md) compares these strategies. Each player is deterministic given its observation history. It can test a potential order with its port. Only an accepted submission changes the game. All these players rely on the engine defaults for many decisions.
+
+From TypeScript, call `playBots(config, { axis: commanderBot(), cw: scriptedBot() })` or use `botFactory(name)()` to choose by name. Create a fresh bot for each game and each seat. The player remembers what it has already tried in a phase. Logs preserve the orders, while this private strategy memory belongs to the player.
+
 ## Write a bot in TypeScript
 
 Save this alongside the repository's `src` directory and run it with Node.js 24 or newer. To run with the built package, change the import to `./dist/index.mjs`.

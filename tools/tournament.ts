@@ -5,12 +5,11 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import {
-  isLand, other, playableScenarios, playBots, replay, scriptedBot, sides,
+  botFactory, isLand, other, playableScenarios, playBots, replay, sides,
   type Bot, type Game, type GameLog, type PlayerPort, type ScenarioId, type Side,
 } from '../src/index.ts'
 import { writeJson } from '../src/files.ts'
 import { finalFacts } from '../src/world/victory.ts'
-import { fieldBot, maneuverBot, supplyBot } from '../src/strategy/index.ts'
 
 export const samples = {
   development: [1979, 1942, 48],
@@ -19,9 +18,6 @@ export const samples = {
 } as const
 type Sample = keyof typeof samples
 export type Entrant = { name: string, create: () => Bot }
-const known: Record<string, () => Bot> = {
-  scripted: scriptedBot, maneuver: maneuverBot, supply: supplyBot, field: fieldBot,
-}
 
 function measured(create: () => Bot) {
   const counters = { checks: 0, rejectedChecks: 0 }
@@ -130,8 +126,7 @@ export function summarize(games: Receipt[]) {
 }
 
 function entrant(name: string) {
-  assert.ok(Object.hasOwn(known, name), 'Unknown commander. Choose ' + Object.keys(known).join(', '))
-  return { name, create: known[name] }
+  return { name, create: botFactory(name) }
 }
 
 function main() {
