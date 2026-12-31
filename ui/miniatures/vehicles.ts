@@ -1,6 +1,6 @@
-import { broadside, horizontal, plan, section, sides, type Paint, type Point, type Profile, type Sculpt } from './parts.ts'
+import { horizontal, plan, section, sides, type Paint, type Point, type Profile, type Sculpt } from './parts.ts'
 
-function wheel(m: Sculpt, p: Paint, x: number, y: number, z: number, r: number, width: number) {
+export function wheel(m: Sculpt, p: Paint, x: number, y: number, z: number, r: number, width: number) {
   const dir = Math.sign(z)
   const face = z + dir * width / 2
   const disc = (c: number, a: number, b: number, radius: number, n: number) =>
@@ -12,94 +12,11 @@ function wheel(m: Sculpt, p: Paint, x: number, y: number, z: number, r: number, 
   disc(p.steel, .096, .115, r * .14, 6)
 }
 
-export function tank(m: Sculpt, p: Paint) {
-  // Raised end sprockets, low idlers and the exposed shoes of the two tracks.
-  const track: Profile = [
-    [-2.48, .80], [-2.38, 1.04], [2.18, 1.04], [2.33, .84],
-    [2.22, .49], [1.73, .02], [-1.86, .02], [-2.39, .49],
-  ]
-  m.box(p.iron, -.09, .79, 0, 4.2, .76, 2.15, .23)
-  for (const s of sides) {
-    m.loft(p.rubber, [.83, 1.32].map(z => broadside(z * s, track)))
-    for (const y of [.06, 1.02]) {
-      for (let x = -1.77; x <= 1.78; x += .32)
-        m.box(p.iron, x, y, 1.09 * s, .22, .12, .55)
-    }
-    for (const end of sides) {
-      for (let i = 0; i < 3; i++) {
-        const x = -.08 + end * (1.89 + i * .18)
-        m.beam(p.steel, [x, .10 + .18 * i, .81 * s], [x, .10 + .18 * i, 1.38 * s], .11)
-      }
-    }
-    const gears = p.cw ? 4 : 6
-    for (let i = 0; i < gears; i++) {
-      const r = p.cw ? .415 : .29, x = -.09 + (i + .5 - gears / 2) * 3.43 / gears
-      m.rod(p.shadow, [x, .13 + r, 1.30 * s], [x, .13 + r, 1.36 * s], r, 10)
-      m.rod(p.body, [x, .13 + r, 1.36 * s], [x, .13 + r, 1.391 * s], r * .69, 8)
-      m.rod(p.iron, [x, .13 + r, 1.39 * s], [x, .13 + r, 1.427 * s], r * .35, 6)
-    }
-    for (const x of [-2.12, 1.96]) {
-      m.rod(p.steel, [x, .71, 1.31 * s], [x, .71, 1.37 * s], .275, 10)
-      m.rod(p.iron, [x, .71, 1.37 * s], [x, .71, 1.42 * s], .13, 8)
-    }
-    m.box(p.light, -.08, 1.085, s * 1.09, 4.98, .15, .69, .085, .04)
-  }
-
-  // Sloped glacis and rear engine deck.
-  m.loft(p.body, [
-    horizontal(.97, plan(-.06, 0, 4.92, 2.12, .24)),
-    horizontal(1.22, plan(-.09, 0, 4.9, 2.33, .22)),
-    horizontal(1.63, plan(-.27, 0, 4.02, 2.09, .19)),
-  ], [p.shadow, p.body])
-  m.box(p.iron, -1.81, 1.65, 0, .79, .06, 1.39, .05)
-  for (let i = 0; i < 6; i++) m.box(p.steel, -2.13 + i * .129, 1.69, 0, .069, .051, 1.30)
-  m.rod(p.canvas, [-2.34, 1.66, -.9], [-2.34, 1.66, .9], .21)
-  for (const s of sides) {
-    const z = s * .77
-    m.rod(p.leather, [-2.34, 1.66, .51 * s], [-2.34, 1.66, .62 * s], .222)
-    m.box(p.shadow, -1.64, 1.36, s * 1.25, 1.2, .37, .33, .045)
-    m.box(p.body, -1.64, 1.56, s * 1.25, 1.24, .08, .36)
-    for (const x of [-1.99, -1.31]) m.box(p.leather, x, 1.38, s * 1.25, .082, .46, .355)
-    m.box(p.accent, 1.59, 1.172, s * 1.245, .33, .025, .34)
-    m.box(p.cream, 1.80, 1.172, s * 1.245, .076, .025, .34)
-    m.rod(p.iron, [1.95, 1.44, z], [2.22, 1.48, z], .145)
-    m.rod(p.cream, [2.22, 1.48, z], [2.25, 1.49, z], .108)
-    m.box(p.shadow, 1.56, 1.67, s * .41, .29, .12, .48, .04)
-    m.box(p.blue, 1.69, 1.705, s * .41, .055, .07, .374)
-  }
-
-  // Contrasting turret band and commander cupola. The two armies have
-  // different turret castings and running gear, even in monochrome.
-  m.drum(p.iron, .04, 1.70, 0, .97, .17, .97, 12)
-  const cut = p.cw ? .54 : .21
-  m.loft(p.body, [
-    horizontal(1.74, plan(.01, 0, 2.27, 1.93, cut)),
-    horizontal(1.92, plan(.03, 0, 2.27, 1.98, cut)),
-    horizontal(2.22, plan(.04, 0, 2.09, 1.87, cut)),
-    horizontal(2.39, plan(.04, 0, 2.00, 1.81, cut)),
-    horizontal(2.49, plan(.04, 0, 1.81, 1.62, cut)),
-  ], [p.shadow, p.body, p.accent, p.light])
-  m.box(p.shadow, 1.11, 2.085, 0, .49, .63, .89, .13, .12)
-  m.rod(p.iron, [1.24, 2.12, 0], [1.59, 2.145, 0], .238, 10, .20)
-  m.rod(p.body, [1.56, 2.145, 0], [3.74, 2.275, 0], .145, 10, .115)
-  m.rod(p.light, [1.59, 2.145, 0], [1.73, 2.153, 0], .17)
-  m.rod(p.iron, [3.58, 2.265, 0], [3.88, 2.284, 0], p.cw ? .144 : .18)
-  m.rod(p.soot, [3.88, 2.284, 0], [3.9, 2.285, 0], .094)
-  m.drum(p.shadow, -.29, 2.51, .26, .413, .14)
-  m.drum(p.iron, -.29, 2.61, .26, .378, .095)
-  m.drum(p.light, -.29, 2.69, .26, .398, .10, .34)
-  m.box(p.iron, -.29, 2.77, .26, .28, .065, .063)
-  m.box(p.shadow, .39, 2.52, -.37, .47, .10, .45, .08)
-  m.box(p.light, .39, 2.58, -.37, .425, .047, .407, .08)
-  m.drum(p.iron, -.61, 2.59, -.5, .075, .23)
-  m.rod(p.iron, [-.61, 2.67, -.5], [-.83, 3.51, -.5], .026, 5, .013)
-}
-
-export function truck(m: Sculpt, p: Paint) {
+export function truck(m: Sculpt, p: Paint, variant = '') {
   // Chassis, differentials and mudguards.
   m.box(p.iron, 0, .80, 0, 5.14, .41, 1.34)
   m.box(p.shadow, -1.02, 1.03, 0, 3.25, .19, 2.07)
-  for (const x of [-1.99, -.85, 1.90]) {
+  for (const x of variant === 'heavy' ? [-1.99, -.85, 1.90] : [-1.68, 1.90]) {
     m.rod(p.iron, [x, .535, -1], [x, .535, 1], .105)
     for (const s of sides) wheel(m, p, x, .54, .905 * s, .54, .375)
   }
@@ -129,16 +46,15 @@ export function truck(m: Sculpt, p: Paint) {
   for (const i of [-1, 0, 1]) m.beam(p.body, [1.472, 1.882, .871 * i], [1.228, 2.47, .832 * i], .077, .10)
   for (const s of sides) {
     m.box(p.body, .329, 2.188, .88 * s, .26, .651, .13)
-    m.box(p.accent, .8, 1.64, .965 * s, .73, .195, .041)
-    m.box(p.cream, .8, 1.766, .966 * s, .73, .051, .044)
+    m.box(p.shadow, .8, 1.64, .965 * s, .18, .15, .031)
     m.box(p.steel, .456, 1.44, .993 * s, .194, .045, .084)
     m.beam(p.iron, [1.28, 2.05, .873 * s], [1.289, 2.277, 1.19 * s], .045)
     m.box(p.iron, 1.28, 2.275, 1.198 * s, .08, .225, .155, .029)
     m.box(p.glint, 1.227, 2.279, 1.198 * s, .026, .175, .105)
   }
   m.box(p.body, .769, 2.54, 0, 1.399, .19, 2.034, .127, .068)
-  m.box(p.accent, .745, 2.64, 0, .34, .022, 1.872)
-  m.box(p.cream, .97, 2.64, 0, .076, .022, 1.872)
+  m.box(p.shadow, .745, 2.64, 0, .731, .022, .796, .042)
+  m.box(p.body, .745, 2.665, 0, .689, .033, .755, .042)
 
   // Arched canvas tilt held by four webbing straps over the wooden bed.
   const tilt = (k: number): Profile => [
@@ -160,7 +76,16 @@ export function truck(m: Sculpt, p: Paint) {
   m.rod(p.iron, [-2.98, 1.349, 0], [-3.02, 1.349, 0], .117)
 }
 
-export function artillery(m: Sculpt, p: Paint) {
+export function artillery(m: Sculpt, p: Paint, variant = '') {
+  if (variant === '25-pounder-gun') {
+    // Ring platform and radial spokes.
+    for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12, b = a + Math.PI / 12
+      const point = (t: number): Point => [1.5 * Math.cos(t), .043, 1.5 * Math.sin(t)]
+      m.beam(p.iron, point(a), point(b), .123, .082)
+      if (!(i % 3)) m.beam(p.shadow, [0, .177, 0], point(a), .074, .053)
+    }
+  }
   // Split trails, ground spades, axle and central trunnion.
   for (const s of sides) {
     m.beam(p.shadow, [-.05, .78, .306 * s], [-2.9, .225, 1.18 * s], .31, .304)
@@ -184,12 +109,6 @@ export function artillery(m: Sculpt, p: Paint) {
       [1.03, 2.247], [.469, 2.247], [.318, 1.953],
     ]
     m.loft(p.body, [.56, .685].map(x => half.map(([z, y]) => shield(s * z, y, x))))
-    for (const [y, h, tint] of [[1.666, .17, p.accent], [1.794, .056, p.cream]]) {
-      m.loft(tint, [.671, .72].map(x => [
-        shield(s * .326, y - h / 2, x), shield(s * 1.354, y - h / 2, x),
-        shield(s * 1.354, y + h / 2, x), shield(s * .326, y + h / 2, x),
-      ]))
-    }
     m.beam(p.light, shield(s * .49, 2.247, .624), shield(s * 1.02, 2.247, .624), .136, .065)
     m.beam(p.shadow, [-1.043, .809, s * .575], shield(s * .886, 1.897, .57), .085)
     for (const z of [.467, 1.145]) m.rod(p.iron, shield(s * z, 1.076, .661), shield(s * z, 1.076, .736), .048, 6)

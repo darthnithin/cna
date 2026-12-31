@@ -1,6 +1,8 @@
 import { horizontal, plan, sides, tau, type Paint, type Point, type Sculpt } from './parts.ts'
 
 export function infantry(m: Sculpt, p: Paint) {
+  if (p.nation === 'de') p = { ...p, body: 0x8a865e, canvas: 0x9d916a, shadow: 0x696847 }
+  if (p.nation === 'it') p = { ...p, body: 0xb49d75, canvas: 0x9e8a66, shadow: 0x807153 }
   // A forward stride. Boots, puttees and trouser knees meet on the same
   // centerlines so the limbs remain legible in a steep view.
   for (const s of sides) {
@@ -59,8 +61,6 @@ export function infantry(m: Sculpt, p: Paint) {
   }
   arm([1, 134, 22], [6, 105, 34], [24, 127, 19], rifle(28, -4))
   arm([4, 133, -22], [30, 119, -29], [47, 134, 0], rifle(53, -4))
-  m.rod(p.accent, [2, 128.2, 24.4], [3.14, 121.59, 27.14], 9.93, 9, 9.41)
-  m.rod(p.cream, [3.11, 121.76, 27.07], [3.35, 120.37, 27.64], 9.47, 9, 9.33)
   m.beam(p.leather, rifle(-1, -2), rifle(23), 6.3, 10.5)
   m.beam(p.iron, rifle(-1.6, -2), rifle(.75, -2), 6.6, 11)
   m.beam(p.hide, rifle(19), rifle(66), 5.7, 6.3)
@@ -74,7 +74,7 @@ export function infantry(m: Sculpt, p: Paint) {
 
   // Face under the brow of a deeply shaded steel helmet.
   m.drum(p.tan, 7, 146, 0, 8.3, 15)
-  m.oval(p.accent, 7, 145, 0, 13.1, 5.3, 14)
+  m.oval(p.canvas, 7, 145, 0, 13.1, 5.3, 14)
   m.oval(p.skin, 11.8, 161.6, 0, 13.3, 15.4, 12.1, 12)
   m.oval(p.tan, 17.6, 153.3, 0, 6.1, 6.2, 8.7, 8)
   m.oval(p.skin, 22, 154, 0, 3.75, 5.4, 6.77, 8)
@@ -87,10 +87,11 @@ export function infantry(m: Sculpt, p: Paint) {
   }
   const rim = (y: number, x: number, w: number, d: number): Point[] =>
     Array.from({ length: 14 }, (_, i) => [x + w * Math.cos(tau * i / 14), y, d * Math.sin(tau * i / 14)])
+  const skirt = rim(p.cw ? 165 : 163, 10.5, p.cw ? 20.7 : 17, p.cw ? 19.6 : 15.2)
+  if (p.nation === 'de') for (const pt of skirt) if (pt[0] < 16) pt[1] -= 6.2
   m.loft(p.body, [
-    rim(p.cw ? 165 : 162.4, 10.5, p.cw ? 19.8 : 17, p.cw ? 18.5 : 15.2),
-    rim(166.3, 10.7, p.cw ? 19.7 : 16.4, p.cw ? 18.4 : 14.8),
+    skirt, rim(166.3, 10.7, p.cw ? 20.6 : 16.4, p.cw ? 19.5 : 14.8),
     rim(168.7, 10.9, 14.8, 14.3), rim(171.4, 10.8, 14.6, 14.1),
     rim(176.4, 10.8, 12.8, 12), rim(180.4, 10.8, 8.6, 7.8), rim(181.9, 10.8, 3.9, 3.6),
-  ], [p.shadow, p.body, p.accent, p.body, p.body, p.light])
+  ], [p.shadow, p.body, p.canvas, p.body, p.body, p.light])
 }

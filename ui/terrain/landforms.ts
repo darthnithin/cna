@@ -90,16 +90,23 @@ function settlement(g: Batch, t: Tile) {
   }
   const urban = kind === 'major-city'
   const n = urban ? 12 : 3
-  const angle = t.random * 0.86 + 0.12
   for (let j = 0; j < n; j++) {
     const hue = hash(j, t.random * 5000)
-    const o = spot(t, urban ? Math.floor(j / 2) : 0, 0.39)
-    const home = along(o, angle, ((urban ? (j % 2) - 0.5 : j - 1) * 0.151), (hue - 0.5) * 0.086)
+    const sector = (urban ? Math.floor(j / 2) : 0) + Math.floor(t.random * 6)
+    const angle = (.5 + sector) * tau / 6
+    const o = along(t.p, angle, .756, 0)
+    const home = along(o, angle, (hue - .5) * .025, ((urban ? (j % 2) - 0.5 : j - 1) * .136), -.054)
     const height = urban ? 0.085 + 0.142 * hue : 0.062 + hue * 0.064
-    box(g, home, 0.064, 0.054 + 0.02 * hue, height, angle, ink(0xd3ad7f),
-      ink(hue > 0.36 ? 0xffedc7 : 0xce885b))
+    const wall = ink(0xd3ad7f), roof = ink(hue > 0.27 ? 0xffedc7 : 0xce885b)
+    box(g, home, .055, .049 + .012 * hue, height + .035, angle, wall, roof)
+    const top = offset(home, 0, height + .035, 0)
+    box(g, top, .059, .056 + .011*hue, .009, angle, wall, roof)
+    for (const dir of [1,-1]) {
+      box(g, along(top, angle, .055*dir, -.012, -.047), .002, .011, .031, angle, ink(0x694b39), wall)
+      box(g, along(top, angle, .055*dir, .022, -.041), .002, .009, .025, angle, ink(0x79543f), wall)
+    }
     if (urban && j === 3) {
-      const tower = offset(home, 0, height, 0)
+      const tower = top
       box(g, tower, 0.03, 0.03, 0.134, angle, ink(0xf5ddb3), ink(0xc7a074))
       rock(g, offset(tower, 0, 0.134, 0), 0.051, 0.076, hue, ink(0x47817c))
     }
@@ -133,9 +140,12 @@ function quay(g: Batch, t: Tile) {
   }
 }
 
-export function landforms(g: Batch, t: Tile) {
-  settlement(g, t)
+export function buildings(g: Batch, t: Tile) {
+  if (t.cell.settlement !== 'oasis' && t.cell.settlement !== 'bir') settlement(g, t)
   quay(g, t)
+}
+export function landforms(g: Batch, t: Tile) {
+  if (t.cell.settlement === 'oasis' || t.cell.settlement === 'bir') settlement(g, t)
   const r = t.random
   const type = t.cell.terrain
   if (type === 'mountain' || type === 'rough') {

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Batch, hash, ink, lerp, offset, smooth, type Point } from './terrain/geometry.ts'
 import { boardTiles, flat, visitSides, type Side, type Tile } from './terrain/layout.ts'
-import { landforms } from './terrain/landforms.ts'
+import { buildings, landforms } from './terrain/landforms.ts'
 import { drawCrossing } from './terrain/crossings.ts'
 import { paper, water } from './terrain/sea.ts'
 
@@ -84,11 +84,16 @@ export function terrain() {
   group.name = 'North Africa relief'
   surface.name = 'Playable surface'
   const body = new Batch(), relief = new Batch(), line = new Batch(), transport = new Batch()
+  const homes = new Batch()
+  const ornaments = new Map<string, [first:number, end:number, floor:number]>()
   const xyz: number[] = [], rgb: number[] = []
   for (const t of boardTiles()) {
     if (t.p.y === 0) continue
     tabletop(body, t)
+    buildings(homes, t)
+    const first=relief.count
     landforms(relief, t)
+    if (first!==relief.count) ornaments.set(t.cell.id, [first, relief.count, t.p.y])
   }
   visitSides(side => {
     const { a, start, end } = side
@@ -102,7 +107,29 @@ export function terrain() {
   const grid = engravedGrid(xyz, rgb)
   const routes = transport.finish('Roads, tracks and railways', undefined, true)
   surface.add(body.finish('Relief and coastline', paper()), sea.surface)
-  group.add(sea.padding, surface, line.finish('Drainage and escarpments', undefined, true),
-    relief.finish('Dunes, outcrops, cultivated land and settlements'), grid, routes)
-  return { group, grid, routes, surface }
+  const details=relief.finish('Dunes, outcrops and cultivated land')
+  const towns=homes.finish('Settlements and quays')
+  towns.castShadow=true
+  group.add(sea.padding, surface, line.finish('Drainage and escarpments', undefined, true), details, towns, grid, routes)
+
+  // Lower only the ornaments under a newly occupied base. Keep the actual
+  // playable surface, roads, towns and quay heights unchanged.
+  const pos=details.geometry.getAttribute('position') as THREE.BufferAttribute
+  const original=Float32Array.from({length:pos.count},(_,i)=>pos.getY(i))
+  let occupied = new Set<string>()
+  function clearBases(locations: Iterable<string>) {
+    const next=new Set(locations)
+    function adjust(id:string, restore:boolean) {
+      const range = ornaments.get(id)
+      if (!range) return
+      const [first,end,y] = range
+      for (let i=first;i<end;i++) pos.setY(i,restore ? original[i] : Math.min(original[i],y+.012))
+      pos.addUpdateRange(first*3,(end-first)*3)
+      pos.needsUpdate=true
+    }
+    for (const id of next) if (!occupied.has(id)) adjust(id,false)
+    for (const id of occupied) if (!next.has(id)) adjust(id,true)
+    occupied = next
+  }
+  return { group, grid, routes, surface, clearBases }
 }

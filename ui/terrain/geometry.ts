@@ -41,6 +41,7 @@ export class Batch {
   private positions: number[] = []
   private colors: number[] = []
   private indices: number[] = []
+  get count() { return this.positions.length / 3 }
 
   vertex(p: Point, tint: Paint, value = 1) {
     const index = this.positions.length / 3

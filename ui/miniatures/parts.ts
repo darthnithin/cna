@@ -7,17 +7,18 @@ export const tau = Math.PI * 2
 
 // Pigments used throughout the set. Hulls and canvas have separate values
 // so silhouettes remain distinct when the sun is nearly overhead.
-export function paint(side: 'cw' | 'axis') {
-  const cw = side === 'cw'
+export type Nation = 'cw' | 'it' | 'de'
+export function paint(side: 'cw' | 'axis', nation: Nation = side === 'cw' ? 'cw' : 'it') {
+  const cw = nation === 'cw', italian = nation === 'it'
   return {
-    cw,
-    body: cw ? 0xd0a668 : 0x78907b,
-    light: cw ? 0xf3d297 : 0xa8b9a0,
-    shadow: cw ? 0x957041 : 0x4b6353,
-    canvas: cw ? 0xb98d57 : 0x627357,
-    webbing: cw ? 0xe4c18b : 0xa5a482,
-    accent: cw ? 0x183e66 : 0xb53b25,
-    trim: cw ? 0x376288 : 0xd75a36,
+    cw, nation,
+    body: cw ? 0xc9af76 : italian ? 0xb98e59 : 0xb69b6c,
+    light: cw ? 0xedd6a3 : italian ? 0xdec28d : 0xd8c18c,
+    shadow: cw ? 0x87734d : italian ? 0x745137 : 0x736749,
+    canvas: cw ? 0xa48d5d : italian ? 0x8e7956 : 0x8b885f,
+    webbing: cw ? 0xd8bd87 : 0xb5a479,
+    accent: cw ? 0x34496a : italian ? 0x9a3e2b : 0x343a35,
+    trim: cw ? 0x668181 : 0x74744b,
     iron: 0x424944, steel: 0x78827b, nickel: 0xbfc6b7,
     rubber: 0x252a29, soot: 0x151d20,
     blue: 0x315360, glass: 0x54808a, glint: 0xb0d3cc,

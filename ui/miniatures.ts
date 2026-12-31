@@ -1,15 +1,16 @@
 import { Group, Mesh, MeshStandardMaterial, type BufferGeometry } from 'three'
+import { armor, tankModels } from './miniatures/armor.ts'
 import { fighter, ship } from './miniatures/craft.ts'
 import { infantry } from './miniatures/infantry.ts'
-import { paint, Sculpt } from './miniatures/parts.ts'
+import { paint, Sculpt, type Nation } from './miniatures/parts.ts'
 import { depot, hq } from './miniatures/sites.ts'
-import { artillery, tank, truck } from './miniatures/vehicles.ts'
+import { artillery, truck } from './miniatures/vehicles.ts'
 
-const sculptors = { tank, truck, artillery, infantry, fighter, ship, depot, hq }
+const sculptors = { tank: armor, truck, artillery, infantry, fighter, ship, depot, hq }
 export type MiniatureKind = keyof typeof sculptors
-
+export type { Nation }
 const geometry = new Map<string, BufferGeometry>()
-const enamel = new MeshStandardMaterial({ vertexColors: true, metalness: .12, roughness: .72 })
+const enamel = new MeshStandardMaterial({ vertexColors: true, metalness: .13, roughness: .69 })
 enamel.name = 'Painted metal'
 
 /**
@@ -17,12 +18,17 @@ enamel.name = 'Painted metal'
  * and enamel are shared for the viewer's lifetime and can be instanced.
  * Heading +X, feet on Y=0, centered on X/Z, longest horizontal extent one.
  */
-export function miniature(kind: MiniatureKind, side: 'cw' | 'axis'): Group {
-  const key = side + '/' + kind
+export function miniature(kind: MiniatureKind, side: 'cw' | 'axis', variant = '', country?: Nation): Group {
+  const nation = country ?? (side === 'cw' ? 'cw' : 'it')
+  if (kind === 'tank' && !tankModels.includes(variant)) {
+    variant = nation === 'cw' ? 'a9-cruiser' : nation === 'de' ? 'pz-iii-h' : 'm-13-40'
+  }
+  const key = [nation, kind, variant].join('/')
   let shape = geometry.get(key)
   if (!shape) {
     const model = new Sculpt()
-    sculptors[kind](model, paint(side))
+    const colors = paint(side, nation)
+    sculptors[kind](model, colors, variant)
     shape = model.geometry()
     shape.name = key
     geometry.set(key, shape)
