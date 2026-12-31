@@ -2,7 +2,7 @@
 
 The [source audit](errata.md) explains the adjudications. This companion check follows the [56 entries](../../data/errata/INDEX.md) into the [commander registry](../../src/play/registry.ts), rules, setup and tests. A successful table lookup alone cannot show whether a player reaches that behavior. In particular the calendar and several combat calculations use their own formulas.
 
-**Test** means a regression or an independent probe exercised the key behavior. **Code** means I traced the implementation and found only adjacent or partial test evidence. A test of one branch does not certify the entire rule. The names in the last column identify files under [tests](../../tests/) and a test title fragment or case number. *Probe* identifies a separate in-memory check described below. The gaps found in E-019 and E-050 were corrected and retested during this audit.
+**Test** means a regression or an independent probe exercised the key behavior. A test of one branch does not certify the entire rule. The names in the last column identify files under [tests](../../tests/) and a test title fragment or case number. *Probe* identifies a separate in-memory check described below. The gaps found in E-019 and E-050 were corrected and retested during this audit.
 
 ## Land combat, production and engineering
 
@@ -23,7 +23,7 @@ The [source audit](errata.md) explains the adjudications. This companion check f
 | E-013 | Test | `replacementInfo` multiplies the Axis pool weight by the actual quantity. | forces §20.6 and Italian tonnage probe |
 | E-014 | Test | The Italian plan menu is built from producing rows. The M 11/39 has no production pool. A reference to it in upgrade eligibility does not issue replacements. | forces §§20.66, 20.78 checks the missing model. scenario-data E-014 checks the note. |
 | E-015 | Test | [Production](../../src/play/forces.ts) `draft` looks up the planning week. `planDate` uses the planning window for other production. This follows the printed correction over the imported summary. | forces E-015 and GT 30 probe |
-| E-016 | Code | [Withdrawal processing](../../src/setup/arrivals.ts) is independent of the §20.75 scheduled replacement allowance. This edit removes a reference. | arrivals E-016 tests the withdrawal consequence |
+| E-016 | Test | [Withdrawal processing](../../src/setup/arrivals.ts) is independent of the §20.75 scheduled replacement allowance. This edit removes a reference. | arrivals E-016 compares four scheduled replacement lots following a successful and a missed withdrawal |
 | E-017 | Test | [Breakdown](../../src/rules/breakdown.ts) `prepare` uses the facility's level loss capped at two. [Engineering](../../src/rules/engineering.ts) `repairSite` handles temporary neutralization. | breakdown §§22.34, 22.8 |
 | E-018 | Test | The repair modifier is separate from the prepaid fuel and stores check. | breakdown §§22.34, 22.42 |
 | E-019 | Test | Combat `validate` excludes an engineer's parenthesized strength alongside an armed HQ. Movement `crossesZoc` permits entry into a friendly-occupied controlled hex. | combat E-019 and engineer probe. Entry exception checked in code. |

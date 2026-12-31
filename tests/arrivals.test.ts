@@ -238,6 +238,24 @@ test('E-016, R-155–157 eliminate a late, depleted or under-transported formati
   }
 })
 
+test('E-016 deleting the §20.75 reference keeps scheduled replacement receipts independent of a missed withdrawal', () => {
+  const campaign = state()
+  land(campaign, 5, 1)
+  land(campaign, 14, 3)
+  const missed = structuredClone(campaign)
+  const hq = cw('7-in-hq')
+  missed.units[hq].hex = 'D3714'
+  for (const s of [campaign, missed]) leave(s, 14, 3)
+  assert.equal(campaign.units[hq].status, 'withdrawn')
+  assert.equal(missed.units[hq].status, 'eliminated')
+  for (const s of [campaign, missed]) land(s, 32, 3)
+  const receipts = (s: Game) => Object.values(s.registers.forces.lots)
+    .filter(l => !l.pool && l.side === 'cw')
+    .map(l => [l.model, l.quantity, l.state, l.hex])
+  assert.equal(receipts(campaign).length, 4)
+  assert.deepEqual(receipts(missed), receipts(campaign))
+})
+
 test('§4.43a returning NZ battalions, Layforce, and the Tiger convoy have special strengths and cities', () => {
   const s = state('tobruk')
   land(s, 31, 1)
