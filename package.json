@@ -1,7 +1,7 @@
 {
   "name": "cna",
   "version": "1.0.0",
-  "description": "Deterministic, event-driven referee for The Campaign for North Africa",
+  "description": "Deterministic two-player state machine for The Campaign for North Africa",
   "type": "module",
   "private": true,
   "engines": {
@@ -9,9 +9,15 @@
   },
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "node --test tests/*.test.ts",
+    "test": "node --test --test-concurrency=3 tests/*.test.ts",
     "build": "node tools/build.ts",
-    "cna": "node src/cli.ts"
+    "cna": "node src/cli.ts",
+    "bots": "node src/cli.ts play",
+    "replay": "node src/cli.ts replay",
+    "verify:data": "node tools/verify-data.ts",
+    "audit": "npm run verify:data && node tools/audit-map.mjs && node tools/audit-oa.mjs && node tools/audit-scenarios.mjs && node tools/audit-tables.mjs",
+    "verify:scenarios": "node tools/verify-scenarios.ts",
+    "verify": "npm run audit && npm run check && npm test && npm run build"
   },
   "dependencies": {
     "zod": "^4.6.7"
@@ -20,5 +26,6 @@
     "@types/node": "^24.19.5",
     "esbuild": "^0.27.7",
     "typescript": "^5.9.3"
-  }
+  },
+  "exports": "./src/index.ts"
 }

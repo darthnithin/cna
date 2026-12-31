@@ -1,0 +1,1417 @@
+// Independent OA and ratings audit. See docs/audit/oa.md for sources and exceptions.
+// # nation:formation  basic-morale[/alternate]
+// abbreviation[!]  code  TOE  op-stage/game-turn  parent-row  base-SP  [individual-morale]
+// ! = engineer HQ. D = deployed. - = blank. Parents are numbered from 1, with 0 for none.
+
+# cw:7-armd-div 2
+7! b 1*cw:mark-vi-light D 0 5
+4 b 1*cw:mark-vi-light D 1 2
+6rtr g 10*cw:mark-vi-light D 2 1
+7hus g 10*cw:mark-vi-light D 2 1
+7 d 1*cw:a9-cruiser D 1 2
+1rtr g 7*cw:a9-cruiser D 5 1
+8hus g 7*cw:a10-cruiser D 5 1
+7spt a N D 1 2
+7mtr a N 2/68 1 2
+1krrc n N D 8 1
+2rflbde n N D 8 1
+3rha aa 6*cw:2-pounder D 8 1
+4rha x 6*cw:18-25-pounder-gun D 8 1
+11hus ll U6 D 8 1
+
+# cw:4-indian-div 1/0
+4in! a N D 0 5
+5in a N D 1 2
+1rfslr p N D 2 1
+31pjb p N D 2 1
+46rajrf p N D 2 1
+7in a N 1/5 1 2
+1rssx p N 1/5 6 1
+411skh p N 1/5 6 1
+416pjb p N 1/5 6 1
+11in a N D 1 2
+2cmrn p N D 10 1
+16rajrf p N D 10 1
+47rajpt p N D 10 1
+1cih ll N D 1 1
+1fld x 6*cw:18-25-pounder-gun 3/3 1 1
+25fld x 6*cw:3-7in-howitzer D 1 1
+31fld x 6*cw:18-pounder-gun D 1 1
+
+# cw:selby-force-matruh-garrison -
+- a - - 0 3
+
+# cw:70-inf-div 1
+70! a N 2/21 0 5
+14 c 3*cw:4-5in-howitzer 1/35 1 2
+1bh m N 1/35 2 1
+2yl m N 1/35 2 1
+2blkwa m N 1/35 2 1
+14 dd 2*cw:2-pounder 1/47 2 0
+16 c 3*cw:3-7in-howitzer D 1 2
+2qns m N D 7 1
+2leicst m N D 7 1
+1as m N D 7 1
+16 dd 2*cw:2-pounder 1/50 7 0
+23 c 3*cw:25-pounder-gun 3/51 1 2
+1essex m N D 12 1
+1durlt m N D 12 1
+4bord m N 3/51 12 1
+23 dd 2*cw:2-pounder 2/50 12 0
+
+# cw:2-nz-div 1
+2nz! a N D 0 5
+4nz a N D 1 2
+18nz m N D 2 1
+19nz m N D 2 1
+20nz m N D 2 1
+5nz a N 1/35 1 2
+21nz m U2 1/35 6 1
+22nz m U2 1/35 6 1
+23nz m U2 1/35 6 1
+28mao k U2 1/35 6 1
+6nz a N 3/6 1 2
+24nz m N 3/6 11 1
+25nz m N 3/6 11 1
+26nz m N 3/6 11 1
+27nz u U2 D 1 1
+2nzcv ll N D 1 1
+7nz aa 8*cw:2-pounder 1/35 1 1
+4nzfld x 6*cw:3-7in-howitzer D 1 1
+5nzfld x 6*cw:25-pounder-gun 1/35 1 1
+6nzfld x 6*cw:18-25-pounder-gun 3/2 1 1
+14nzlt ee 6*cw:light-aa-bofors-40mm 1/35 1 1
+
+# cw:6-aus-div 1/-3
+6aus! a N D 0 5
+16aus f N D 1 2
+21aus p N D 2 1
+22aus p N D 2 1
+23aus p N D 2 1
+17aus e N D 1 2
+25aus p N D 6 1
+26aus p N D 6 1
+27aus p N D 6 1
+19aus a N 2/9 1 2
+24aus p N 2/9 10 1
+28aus p N 2/9 10 1
+211aus p N 2/9 10 1
+6auscav ll N D 1 1
+21afld x 6*cw:25-pounder-gun 1/11 1 1
+22afld x 3*cw:18-pounder-gun+3*cw:4-5in-howitzer 1/7 1 1
+
+# cw:unassigned-armor-class 1
+3hus g 10*cw:mark-vi-light 3/4 0 1
+2rtr g 10*cw:a13-cruiser 3/2 0 1
+7rtr g 10*cw:matilda-mk-ii 3/2 0 1
+4rtr g 10*cw:matilda-mk-ii 2/29 0 1
+10qvg mm N 2/84 0 1
+1royals kk N 1/31 0 1
+
+# cw:unassigned-british-infantry-type 1
+1buffs p N D 0 1
+3cldgds p N D 0 1
+1hamp p N D 0 1
+2kor m N D 0 1
+1sostff p N D 0 1
+2sctgds p N D 0 1
+1ches u N D 0 1
+1rnf u N D 0 1
+a h N 2/19 0 1
+sas j N 2/47 0 1
+1frstrs l N 1/65 0 1
+ryuggd t N 1/70 0 1
+14frstrs l N 2/89 0 1
+yrkdrgn l N 1/94 0 1
+
+# cw:unassigned-anti-tank 1
+13 aa 8*cw:6-pounder 2/92 0 1
+65 aa 6*cw:2-pounder D 0 1
+73 z 2*cw:18-pounder-gun+8*cw:2-pounder 1/27 0 1
+84 aa 8*cw:6-pounder 1/75 0 1
+95 aa 8*cw:2-pounder 3/60 0 1
+102 aa 8*cw:2-pounder 1/45 0 1
+149 aa 8*cw:2-pounder D 0 1
+106rha aa 8*cw:2-pounder 1/11 0 1
+
+# cw:unassigned-artillery 1
+3fld x 6*cw:3-7in-howitzer 2/80 0 1
+4fld x 6*cw:25-pounder-gun 1/33 0 1
+8fld x 6*cw:25-pounder-gun D 0 1
+11fld x 6*cw:25-pounder-gun 1/86 0 1
+18fld x 6*cw:25-pounder-gun 3/38 0 1
+32fld x 6*cw:25-pounder-gun 1/85 0 1
+51fld x 6*cw:25-pounder-gun 1/15 0 1
+53fld x 6*cw:25-pounder-gun 3/89 0 1
+60fld x 6*cw:25-pounder-gun 2/48 0 1
+78fld x 6*cw:25-pounder-gun 1/56 0 1
+98fld x 6*cw:25-pounder-gun 3/83 0 1
+111fld x 6*cw:3-7in-howitzer 3/60 0 1
+121fld x 6*cw:25-pounder-gun 1/85 0 1
+146fld x 6*cw:25-pounder-gun 3/28 0 1
+154fld x 6*cw:25-pounder-gun 3/60 0 1
+7med x 6*cw:60-pounder-gun D 0 1
+8med x 1*cw:6in-howitzer+3*cw:60-pounder-gun D 0 1
+27med x 6*cw:4-5in-gun 2/44 0 1
+64med x 6*cw:4-5in-gun 1/16 0 1
+67med x 6*cw:155mm-howitzer 1/55 0 1
+68med x 6*cw:4-5in-gun 2/44 0 1
+69med x 6*cw:5-5in-gun-howitzer 3/83 0 1
+1rha x 6*cw:25-pounder-gun 1/15 0 1
+5rha x 6*cw:105mm-sp-howitzer 3/89 0 1
+11rha x 6*cw:sp-25-pounder-gun 3/92 0 1
+104rha x 4*cw:25-pounder-gun 2/15 0 1
+107rha x 6*cw:25-pounder-gun 3/9 0 1
+
+# cw:unassigned-anti-aircraft 1
+1laa ee 6*cw:light-aa-bofors-40mm 1/31 0 1
+13laa ee 6*cw:light-aa-bofors-40mm 2/11 0 1
+14laa ee 6*cw:light-aa-bofors-40mm 2/41 0 1
+15laa ee 6*cw:light-aa-bofors-40mm D 0 1
+16laa ee 6*cw:light-aa-bofors-40mm 3/43 0 1
+25laa ee 6*cw:light-aa-bofors-40mm 2/48 0 1
+27laa ee 6*cw:light-aa-bofors-40mm 3/28 0 1
+34laa ee 6*cw:light-aa-bofors-40mm 2/58 0 1
+37laa ee 6*cw:light-aa-bofors-40mm 2/30 0 1
+42laa ee 6*cw:light-aa-bofors-40mm 1/98 0 1
+52laa ee 6*cw:light-aa-bofors-40mm 3/12 0 1
+53laa ee 6*cw:light-aa-bofors-40mm 1/86 0 1
+56laa ee 6*cw:light-aa-bofors-40mm 1/89 0 1
+57laa ee 6*cw:light-aa-bofors-40mm D 0 1
+82laa ee 6*cw:light-aa-bofors-40mm 1/66 0 1
+2laa ee 6*cw:light-aa-bofors-40mm 1/45 0 1
+2haa gg 2*cw:heavy-aa-3-7in 1/15 0 1
+9haa gg 2*cw:heavy-aa-3-7in D 0 1
+57haa gg 2*cw:heavy-aa-3-7in 1/43 0 1
+61haa gg 2*cw:heavy-aa-3-7in 1/28 0 1
+68haa gg 2*cw:heavy-aa-3-7in 2/59 0 1
+69haa gg 2*cw:heavy-aa-3-7in 2/59 0 1
+74haa gg 2*cw:heavy-aa-3-7in 3/12 0 1
+87haa gg 2*cw:heavy-aa-3-7in 2/41 0 1
+88haa gg 2*cw:heavy-aa-3-7in 3/42 0 1
+89haa gg 2*cw:heavy-aa-3-7in 1/45 0 1
+94haa gg 2*cw:heavy-aa-3-7in 3/43 0 1
+
+# cw:unassigned-indian 1
+1wlch m N D 0 1
+25mah p N 3/29 0 1
+310bal p N 1/60 0 1
+11pjb p N 1/60 0 1
+14essx p N 2/73 0 1
+24grka p N 3/75 0 1
+39jats p N 3/75 0 1
+15mah p N 3/75 0 1
+27grka p N 3/76 0 1
+28grka p N 1/84 0 1
+6rajrf u O4 3/84 0 1
+314pjb p N 2/87 0 1
+12grka p N 2/94 0 1
+13dcl ll N 1/86 0 1
+
+# cw:unassigned-allied 1
+1 v N 3/65 0 0
+11czech s N 3/8 0 1
+
+# cw:polish-carpathian-bde 1/-1
+polish a N 3/1 0 3
+1pol s N 3/1 1 1
+2pol s N 3/1 1 1
+3pol s N 3/1 1 1
+kopnski w U1 3/1 1 0
+1polcv ss N 3/1 1 1
+1pol dd 1*cw:2-pounder 3/1 1 0
+1pol y 4*cw:18-pounder-gun 3/1 1 1
+
+# cw:8-armd-div 1/0
+8 d 1*cw:crusader-mk-ii 3/87 0 5
+23 d 1*cw:crusader-mk-ii 3/87 1 2
+40rtr g 1*cw:matilda-mk-ii+9*cw:valentine-mk-ii 3/87 2 1
+46rtr g 1*cw:matilda-mk-ii+9*cw:valentine-mk-ii 3/87 2 1
+50rtr g 1*cw:matilda-mk-ii+9*cw:valentine-mk-ii 3/87 2 1
+7rflbde l N 3/87 2 1
+24 d 1*cw:crusader-mk-ii 1/88 1 2
+41rtr g 1*cw:matilda-mk-ii+9*cw:valentine-mk-ii 1/88 7 1
+45rtr g 1*cw:matilda-mk-ii+9*cw:valentine-mk-ii 1/88 7 1
+47rtr g 1*cw:matilda-mk-ii+9*cw:valentine-mk-ii 1/88 7 1
+11krrc l N 1/88 7 1
+2deryeo hh N 3/87 1 1
+
+# cw:44-inf-div 2
+44! a N 2/90 0 5
+131 a N 1/90 1 2
+15qns m N 1/90 2 1
+16qns m N 1/90 2 1
+17qns m N 1/90 2 1
+132 a N 2/90 1 2
+4rwk m N 2/90 6 1
+5rwk m N 2/90 6 1
+2buffs m N 2/90 6 1
+133 a N 2/90 1 2
+2rssx m N 2/90 10 1
+4rssx m N 2/90 10 1
+5rssx m N 2/90 10 1
+6ches u N 2/90 1 1
+44 ll N 2/90 1 1
+57 aa 6*cw:6-pounder+2*cw:2-pounder 2/95 1 1
+57fld x 6*cw:25-pounder-gun 2/95 1 1
+58fld x 6*cw:25-pounder-gun 2/95 1 1
+65fld x 6*cw:25-pounder-gun 2/95 1 1
+30laa ee 6*cw:light-aa-bofors-40mm 2/90 1 1
+
+# cw:1-armd-div 2/1
+1 b 1*cw:stuart-m3 3/56 0 5
+2 b 1*cw:stuart-m3 3/58 1 2
+2bays g 8*cw:crusader-mk-i+2*cw:a13-cruiser 3/58 2 1
+10hus g 9*cw:crusader-mk-i+1*cw:a13-cruiser 3/58 2 1
+9lancr g 10*cw:stuart-m3 3/58 2 1
+1rflbde l N 3/58 2 1
+1spt a N 3/59 1 2
+2krrc l N 3/59 7 1
+76 aa 8*cw:2-pounder 3/59 7 1
+11rha x 6*cw:25-pounder-gun 3/59 7 1
+61laa ee 6*cw:light-aa-bofors-40mm 3/59 7 1
+12lancr ll N 3/58 1 1
+
+# cw:2-armd-div 2/1
+2 b 1*cw:mark-vi-light 1/15 0 5
+1 b 1*cw:mark-vi-light 1/15 1 2
+4hus g 5*cw:a9-cruiser+5*cw:a10-cruiser 1/15 2 1
+3rtr g 10*cw:mark-vi-light 1/15 2 1
+3 d 1*cw:crusader-mk-i 1/15 1 2
+32army d - 1/51 1 2
+5rtr g 10*cw:a13-cruiser 1/15 5 1
+2spt a N 1/15 1 2
+1thrf l N 1/15 8 1
+1ranger l N 1/15 8 1
+2rha x 6*cw:25-pounder-gun 1/15 8 1
+102nh bb 2*cw:2-pounder+2*cw:light-aa-bofors-40mm 1/15 8 1
+kdgd pp N 1/15 8 1
+
+# cw:10-armd-div 1/-1
+10 b 1*cw:stuart-m3 1/79 0 5
+8 b 1*cw:stuart-m3 3/69 1 2
+nottyeo g 9*cw:grant-m3 3/69 2 1
+stffyeo g 8*cw:grant-m3+2*cw:crusader-mk-ii 3/69 2 1
+sctsgry g 5*cw:grant-m3+4*cw:stuart-m3 3/69 2 1
+9 b 1*cw:stuart-m3 2/80 1 2
+rwiyeo g 9*cw:grant-m3 2/80 6 1
+wkyeo g 9*cw:grant-m3 2/80 6 1
+
+# cw:50-inf-div 1
+50! a N 3/68 0 5
+69 a N 1/69 1 2
+5eyork m N 1/69 2 1
+6grnho m N 1/69 2 1
+7grnho m N 1/69 2 1
+150 a N 3/36 1 2
+4eyork m N 3/36 6 1
+4grnho m N 3/36 6 1
+5grnho m N 3/36 6 1
+151 a N 2/69 1 2
+6durlt m N 2/69 10 1
+8durlt m N 2/69 10 1
+9durlt m N 2/69 10 1
+2ches u O4 3/68 1 1
+50 ll U6 2/58 1 1
+72fld x 6*cw:25-pounder-gun 2/69 1 1
+74fld x 6*cw:25-pounder-gun 3/68 1 1
+124fld x 6*cw:25-pounder-gun 2/69 1 1
+
+# cw:1-army-tank-bde 1/0
+1army d 1*cw:a9-cruiser 1/36 0 2
+8rtr g 10*cw:matilda-mk-ii 1/36 1 1
+42rtr g 10*cw:matilda-mk-ii 2/28 1 1
+44rtr g 10*cw:matilda-mk-ii 1/36 1 1
+
+# cw:51-inf-div 1
+51! a N 2/92 0 5
+152 a N 3/92 1 2
+2sea m N 3/92 2 1
+5sea m N 3/92 2 1
+5cmrn m N 3/92 2 1
+153 a N 3/92 1 2
+5blkwa m N 3/92 6 1
+1grdn m N 3/92 6 1
+57grdn m N 3/92 6 1
+154 a N 3/92 1 2
+1blkwa m N 3/92 10 1
+7blkwa m N 3/92 10 1
+7as m N 3/92 10 1
+17mdlsx u N 2/92 1 1
+51 ll N 2/92 1 1
+61 aa 6*cw:6-pounder+2*cw:2-pounder 1/93 1 1
+126fld x 6*cw:25-pounder-gun 1/93 1 1
+127fld x 6*cw:25-pounder-gun 1/93 1 1
+128fld x 6*cw:25-pounder-gun 1/93 1 1
+40laa ee 6*cw:light-aa-bofors-40mm 1/93 1 1
+
+# cw:22-armd-bde 2/1
+22 d 1*cw:a10-cruiser 3/20 0 2
+2hus g 9*cw:crusader-mk-i+1*cw:a9-cruiser 3/20 1 1
+3cly g 9*cw:crusader-mk-i+1*cw:a9-cruiser 3/20 1 1
+4cly g 9*cw:crusader-mk-i+1*cw:a9-cruiser 3/20 1 1
+
+# cw:22-gds-bde -
+22gds a - - 0 2
+200gds a - - 0 2
+
+# cw:9-aus-div 1
+9aus a N 3/20 0 5
+20aus f N 1/13 1 2
+213aus p N 1/13 2 1
+215aus p N 1/13 2 1
+217aus p N 1/13 2 1
+24aus f N 2/21 1 2
+228aus p N 2/21 6 1
+232aus p N 1/30 6 1
+243aus p N 2/21 6 1
+26aus f N 3/20 1 2
+223aus p N 3/20 10 1
+224aus p N 3/20 10 1
+248aus p N 3/20 10 1
+9auscav ll N 3/29 1 1
+23aus aa 8*cw:2-pounder 3/20 1 1
+22aus u N 1/30 1 1
+27afld x 6*cw:25-pounder-gun 3/29 1 1
+28afld x 6*cw:25-pounder-gun 3/29 1 1
+212afld x 6*cw:4-5in-howitzer 3/29 1 1
+21ausp q N 3/29 1 1
+23laa ee 6*cw:light-aa-bofors-40mm 3/29 1 1
+
+# cw:18-aus-bde 1/0
+18aus f N 3/14 0 3
+29aus p N 3/14 1 1
+210aus p N 3/14 1 1
+212aus p N 3/14 1 1
+7auscav ll N 3/14 1 1
+21aus u N 3/14 1 1
+21aus aa 8*cw:2-pounder 3/14 1 1
+23afld x 6*cw:25-pounder-gun 3/14 1 1
+
+# cw:3-indian-motor-bde 1/0
+3in a N 3/23 0 2
+2rlnc l N 3/23 1 1
+11pav l N 3/23 1 1
+18ke l N 3/23 1 1
+2infld x 6*cw:25-pounder-gun 3/80 1 1
+
+# cw:5-indian-div 1
+5in! a N 3/38 0 5
+9in a N 2/38 1 2
+2wyork p N 2/38 2 1
+312ffr p N 2/38 2 1
+35mah p N 2/38 2 1
+10in a N 1/40 1 2
+2hghlnd p N 1/40 6 1
+318rgr p N 1/53 6 1
+410bal p N 1/40 6 1
+29in a N 3/40 1 2
+1wshire p N 3/40 10 1
+32pjb p N 3/41 10 1
+613ffr p N 3/40 10 1
+144fld x 6*cw:25-pounder-gun 3/38 1 1
+28fld x 6*cw:25-pounder-gun 2/43 1 1
+1doyc qq N 3/40 1 1
+
+# cw:10-indian-div 1
+10in! a N 3/81 0 5
+20in a N 3/82 1 2
+1swb p N 2/79 2 1
+97fld x 6*cw:25-pounder-gun 3/82 2 1
+21in a N 3/82 1 2
+1dcli p N 3/82 5 1
+413ffr p N 3/82 5 1
+157fld x 6*cw:25-pounder-gun 3/82 5 1
+25in a N 2/82 1 2
+1kor p N 2/82 9 1
+211skh p N 2/82 9 1
+164fld x 6*cw:25-pounder-gun 2/82 9 1
+
+# cw:18-indian-bde 1
+18in a N 1/86 0 2
+25essx p N 1/86 1 1
+23grka p N 1/86 1 1
+
+# cw:161-indian-motor-bde 1
+161in a N 3/73 0 2
+12pjb n N 3/73 1 1
+37rajpt n N 3/73 1 1
+
+# cw:unassigned-sa 1
+4sa rr N 2/44 0 1
+6sa rr N 2/47 0 1
+1sarc uu N 1/50 0 1
+
+# cw:1-sa-div 0/-3
+1sa! a N 1/32 0 5
+1sa a N 2/37 1 2
+rntlc p N 2/37 2 1
+1trnsvs p N 3/38 2 1
+deorfl p N 2/37 2 1
+2sa a N 3/36 1 2
+ntlmrfl p N 3/36 6 1
+cptnhi p N 1/38 6 1
+12ff p N 3/36 6 1
+5sa a N 1/32 1 2
+sairish p N 1/32 10 1
+2botha p N 1/32 10 1
+3trnsvs p N 1/32 10 1
+presstn u N 1/38 1 1
+3sa jj N 1/47 1 1
+1sa z 8*cw:2-pounder+3*cw:18-pounder-gun 3/36 1 1
+3fldtha x 4*cw:18-25-pounder-gun 1/51 1 1
+4safld x 4*cw:25-pounder-gun 1/45 1 1
+7safld x 4*cw:25-pounder-gun 1/52 1 1
+1salaa ee 6*cw:light-aa-bofors-40mm 2/32 1 1
+
+# cw:unassigned-nz 1
+10nz uu N 1/32 0 0
+13nz uu N 3/50 0 0
+
+# cw:2-sa-div 0/-1
+2sa! a N 2/36 0 5
+3sa a N 1/38 1 2
+1imlth p N 1/32 2 1
+1rdrbn p N 1/38 2 1
+1rndlt p N 1/38 2 1
+4sa a N 3/44 1 2
+umtrf p N 3/44 6 1
+2rdrbn p N 3/44 6 1
+kafrrfl p N 3/44 6 1
+6sa a N 1/38 1 2
+2trnsvs p N 1/38 10 1
+1saplc p N 1/38 10 1
+1saplc p N 1/38 10 1
+midlnd u N 2/41 1 1
+7sa nn N 2/43 1 1
+2sa aa 8*cw:2-pounder 1/45 1 1
+1sacfa x 4*cw:25-pounder-gun 2/44 1 1
+2sanfa x 4*cw:25-pounder-gun 2/44 1 1
+5safld x 4*cw:4-5in-howitzer 2/44 1 1
+2salaa ee 6*cw:light-aa-bofors-40mm 1/45 1 1
+
+# cw:1-free-french-bde 1
+1freefr! a N 2/62 0 3
+2lgetr r N 2/62 1 1
+3lgetr r N 2/62 1 1
+2mrch r N 2/62 1 1
+1marine r N 1/65 1 1
+1pacf r N 2/62 1 1
+1 y 4*it:149mm-vichy-french 1/63 1 1
+2na cc 4*cw:2-pounder 3/63 1 0
+1fslrs ff 4*cw:light-aa-bofors-40mm 3/63 1 1
+1fffc tt N 1/95 1 1
+
+# cw:2-free-french-bde 1
+2freefr! a N 3/75 0 2
+5mrch s N 3/75 1 1
+11mrch s N 3/75 1 1
+23na cc 3*cw:2-pounder 3/75 1 0
+
+# cw:1-greek-bde 0
+1greek a N 1/93 0 2
+1greek m N 1/93 1 1
+2greek m N 1/93 1 1
+3greek m N 1/93 1 1
+1grkfld x 6*cw:25-pounder-gun 1/93 1 1
+
+# cw:desert-raiders -
+lrdg1 - - - 0 0
+lrdg2 - - - 0 0
+
+# it:132-ariete-div 1
+ariete! d 1*it:m-13-40 1/18 0 5
+132rc d 1*it:m-13-40 1/18 1 2
+viim l 7*it:m-13-40 1/18 2 1
+viiim l 7*it:m-13-40 1/18 2 1
+ixm l 7*it:m-13-40 1/18 2 1
+8brs c N 1/18 1 2
+38brs n N 1/18 6 1
+58brs t N 1/18 6 1
+128brs t N 1/18 6 1
+2 qq 6*it:47-32-mod-37 1/18 1 1
+nizcav ww N 1/18 1 1
+132 kk 3*it:75-27-gun+3*it:75-18-gun-howitzer+3*it:105-28-gun+6*it:light-20mm-m-35-breda 1/18 1 1
+
+# it:133-littorio-div 0
+littorio! d 1*it:l-6-40 3/62 0 5
+133rc d 1*it:l-6-40 3/62 1 2
+xm l 5*it:m-13-40+2*it:m14-41 3/62 2 1
+xim l 7*it:m14-41 3/62 2 1
+xiim l 4*it:m-13-40+3*it:m14-41 3/62 2 1
+12brs c N 3/62 1 2
+2312brs t N 3/62 6 1
+3612brs t N 3/62 6 1
+lancnov vv N 3/62 1 1
+213 kk 3*it:100-17-howitzer+6*it:light-20mm-m-35-breda 3/62 0 0
+v3 mm 2*it:75-18-gun 3/62 0 1
+vi3 mm 2*it:75-18-gun 3/62 0 1
+
+# it:1st-libyan-infantry-div-sibille -2
+1libyan! b N D 0 5
+1libyan h 1*it:65-17-gun D 1 2
+viii1l x N D 2 1
+ix1l x N D 2 1
+x1l x N D 2 1
+2libyan h 1*it:65-17-gun D 1 2
+xi2l x N D 6 1
+xii2l x N D 6 1
+xiii2l x N D 6 1
+1libyan jj 6*it:75-27-gun D 1 1
+1libyan rr 2*it:47-32-mod-37 D 1 0
+
+# it:2nd-libyan-pescatori-infantry-div -2
+2libyan! b N D 0 5
+3libyan h 1*it:65-17-gun D 1 2
+ii3l x N D 2 1
+vi3l x N D 2 1
+vii3l x N D 2 1
+4libyan h 1*it:65-17-gun D 1 2
+xiv4l x N D 6 1
+xv4l x N D 6 1
+xvi4l x N D 6 1
+2libyan jj 9*it:75-27-gun+3*it:100-17-howitzer D 1 1
+
+# it:the-libyan-tank-command-babini-gruppo-corazzato 0
+ltc d 1*it:m-11-39 D 0 5
+aresca d 1*it:cv-33-l3-35 D 1 3
+xxil k 9*it:cv-33-l3-35 D 2 1
+lxiil k 9*it:cv-33-l3-35 D 2 1
+lxiiil k 9*it:cv-33-l3-35 D 2 1
+im l 7*it:m-11-39 D 2 1
+trvli d 1*it:cv-33-l3-35 D 1 3
+ixl k 9*it:cv-33-l3-35 D 7 1
+xxl k 9*it:cv-33-l3-35 D 7 1
+lxl k 9*it:cv-33-l3-35 D 7 1
+lxil k 9*it:cv-33-l3-35 D 7 1
+iim l 7*it:m-11-39 D 7 1
+
+# it:16-pistoia-div -1
+16pist b N 2/92 0 5
+35 h 1*it:65-17-gun 2/92 1 2
+i35 u N 2/92 2 1
+ii35 u N 2/92 2 1
+iii35 u N 2/92 2 1
+36 h 1*it:65-17-gun 2/92 1 2
+i36 u N 2/92 6 1
+ii36 u N 2/92 6 1
+iii36 u N 2/92 6 1
+30 kk 3*it:75-27-gun+3*it:100-17-howitzer+3*it:heavy-75-46-mod-34 2/92 1 1
+16 bbb N 2/92 1 1
+57brs n N 2/99 1 1
+iiimonf vv U4 2/92 1 1
+
+# it:60-sabratha-div -1
+60sab b N 1/12 0 5
+85 h 1*it:65-17-gun 1/12 1 2
+i85 u N 1/12 2 1
+ii85 u N 1/12 2 1
+iii85 u N 1/12 2 1
+86 h 1*it:65-17-gun 1/12 1 2
+i86 u N 1/12 6 1
+ii86 u N 1/12 6 1
+iii86 u N 1/12 6 1
+60 bb N 1/12 1 1
+60 rr 2*it:47-32-mod-37 1/12 1 0
+42 kk 6*it:75-27-gun+3*it:100-17-howitzer+3*it:heavy-75-46-mod-34 1/12 1 1
+60 bbb N 1/12 1 1
+60brs aaa N 1/12 1 0
+
+# it:gruppo-maletti -2
+maletti b N D 0 5
+1lbmt f N D 1 2
+i1lbm w N D 2 1
+iii1lbm w N D 2 1
+v1lbm w N D 2 1
+5libyan f N D 1 2
+xvii5l x N D 6 1
+xix5l x N D 6 1
+sno f N D 1 2
+1snosno zz N D 9 1
+2snosno zz N D 9 1
+3snosno zz N D 9 1
+1maletti mm 3*it:75-27-gun D 1 1
+2maletti mm 2*it:75-18-gun-howitzer D 1 1
+
+# it:17-pavia-div -1
+17pav e N 2/22 0 5
+27 h 1*it:65-17-gun 2/22 1 2
+i27 u N 2/22 2 1
+ii27 u N 2/22 2 1
+iii27 u N 2/22 2 1
+28 h 1*it:65-17-gun 2/22 1 2
+i28 u N 2/22 6 1
+ii28 u N 2/22 6 1
+iii28 u N 2/22 6 1
+17 bb N 2/22 1 1
+17 rr 2*it:47-32-mod-37 2/22 1 0
+26 kk 6*it:75-27-gun+3*it:100-17-howitzer+2*it:heavy-75-46-mod-34 2/22 1 1
+17 bbb N 2/22 1 1
+
+# it:25-bologna-div -1
+25bol e N 1/24 0 5
+39 h 1*it:65-17-gun 1/24 1 2
+i39 u N 1/24 2 1
+ii39 u N 1/24 2 1
+iii39 u N 1/24 2 1
+40 h 1*it:65-17-gun 1/24 1 2
+i40 u N 1/24 6 1
+ii40 u N 1/24 6 1
+iii40 u N 1/24 6 1
+25 bb N 1/24 1 1
+25 rr 2*it:47-32-mod-37 1/24 1 0
+10 kk 6*it:75-27-gun+3*it:100-17-howitzer+2*it:heavy-75-46-mod-34 1/24 1 1
+25 bbb N 1/24 1 1
+
+# it:101-trieste-div 0
+101tst b N 3/50 0 5
+65 j 2*it:65-17-gun 3/50 1 2
+i65 u N 3/50 2 1
+ii65 u N 3/50 2 1
+iii65 p N 3/50 2 1
+66 j 2*it:65-17-gun 3/50 1 2
+i66 u N 3/50 6 1
+ii66 u N 3/50 6 1
+iii66 u N 3/50 6 1
+iv66 ff N 3/50 6 0
+9brs c N 3/50 1 2
+289brs t N 3/50 11 1
+309brs t N 3/50 11 1
+329brs n N 3/50 11 1
+409brs p N 3/50 11 1
+101 p N 3/50 1 1
+21 jj 6*it:75-27-gun+3*it:100-17-howitzer+3*it:105-28-gun 3/50 1 1
+21 tt 6*it:light-20mm-m-35-breda 3/50 1 1
+8armbr vv N 2/70 1 1
+101 bbb N 3/50 1 1
+
+# it:55-savona-div -1
+55sav e N 1/25 0 5
+15 h 1*it:65-17-gun 1/25 1 2
+i15 u N 1/25 2 1
+ii15 u N 1/25 2 1
+iii15 u N 1/25 2 1
+16 h 1*it:65-17-gun 1/25 1 2
+i16 u N 1/25 6 1
+ii16 u N 1/25 6 1
+iii16 u N 1/25 6 1
+55 bb N 1/25 1 1
+55 rr 2*it:47-32-mod-37 1/25 1 0
+12 kk 6*it:75-18-gun-howitzer+3*it:100-17-howitzer+2*it:heavy-75-46-mod-34 1/25 1 1
+55 bbb N 1/25 1 1
+
+# it:27-brescia-div -1
+27bre b N 2/21 0 5
+19 h 1*it:65-17-gun 2/21 1 2
+i19 u N 2/21 2 1
+ii19 u N 2/21 2 1
+iii19 u N 2/21 2 1
+20 h 1*it:65-17-gun 2/21 1 2
+i20 u N 2/21 6 1
+ii20 u N 2/21 6 1
+iii20 u N 2/21 6 1
+27 bb N 2/21 1 1
+27 rr 2*it:47-32-mod-37 2/21 1 0
+57 kk 6*it:75-18-gun-howitzer+3*it:100-17-howitzer+2*it:heavy-75-46-mod-34 2/21 1 1
+27 bbb N 2/21 1 1
+
+# it:64-catanzaro-div -1
+64cat b N D 0 5
+141 h 1*it:65-17-gun D 1 2
+i141 u N D 2 1
+ii141 u N D 2 1
+iii141 u N D 2 1
+142 h 1*it:65-17-gun D 1 2
+i142 u N D 6 1
+ii142 u N D 6 1
+iii142 u N D 6 1
+64 bb N D 1 1
+64 rr 2*it:47-32-mod-37 D 1 0
+203 kk 6*it:75-18-gun-howitzer+3*it:105-28-gun+3*it:light-20mm-m-35-breda D 1 1
+64 bbb N D 1 1
+
+# it:102-trento-div 0
+102trn b N 1/21 0 5
+61 j 2*it:65-17-gun 1/21 1 2
+i61 u N 1/21 2 1
+ii61 u N 1/21 2 1
+iii61 u N 1/21 2 1
+62 j 2*it:65-17-gun 1/21 1 2
+i62 u N 1/21 6 1
+ii62 u N 1/21 6 1
+iii62 u N 1/21 6 1
+7brs c N 1/21 1 2
+87brs n N 1/21 10 1
+107brs t N 1/21 10 1
+117brs t N 1/21 10 1
+551 bb N 1/21 1 1
+102 qq 8*it:47-32-mod-37 1/21 1 1
+46 jj 6*it:75-27-gun+3*it:100-17-howitzer 1/21 1 1
+51 bbb N 1/21 1 1
+102 ss 8*it:light-20mm-m-35-breda 1/21 1 1
+
+# it:136th-giovani-fascisti-divisione-fanteria -3
+136ggff! b N 1/97 0 3
+136 h 1*it:65-17-gun 1/97 1 2
+i136 u N 1/97 2 1
+ii136 u N 1/97 2 1
+iii136 s N 1/97 2 1
+136 kk 6*it:75-27-gun+2*it:100-17-howitzer+3*it:heavy-75-46-mod-34 1/97 1 1
+
+# it:185-folgore-div 1
+185folg! b N 2/94 0 5
+186 h 1*it:47-32-mod-37 2/94 1 2
+v186 v N 2/94 2 1
+vi186 v N 2/94 2 1
+vii186 v N 2/94 2 1
+187 h 1*it:47-32-mod-37 2/94 1 2
+ii187 v N 2/94 6 1
+iv187 v N 2/94 6 1
+ix187 v N 2/94 6 1
+185 kk 6*it:paraart+3*it:heavy-75-46-mod-34 2/94 1 1
+
+# it:raggruppamento-esplorante-del-corpo-di-manovra -1
+recam a 1*it:vv 1/45 0 2
+pai vv N 1/45 1 1
+isnta cc N 1/45 1 0
+recam ll 6*it:65-17-gun 1/45 1 1
+31guast bbb N 1/45 1 1
+
+# it:the-saharan-detachment 1
+sahara b N D 0 2
+1sahl x N D 1 1
+2sahl x N D 1 1
+sahara z N D 1 1
+sahmtr hh N D 1 0
+sahara mm 3*it:65-17-gun+2*it:light-20mm-m-35-breda D 1 1
+mhrsti yy U2 D 1 1
+
+# it:benghazi-garrison-hex-a4827 -3
+iilibcd x N D 0 1
+viicd tt 6*it:i-light D 0 1
+xxcp ll 6*it:100-17-howitzer D 0 1
+viiiii bb N D 0 1
+
+# it:the-tobruk-garrison-hex-c4807 -3
+31gaf! f N D 0 2
+i x N D 1 1
+ii x N D 1 1
+iii x N D 1 1
+32gaf! f N D 0 2
+i v N D 5 1
+ii v N D 5 1
+iii v N D 5 1
+marines f N D 0 2
+1 x N D 9 1
+2 x N D 9 1
+3 x N D 9 1
+xxxilib x N D 0 1
+v mm 2*it:100-17-howitzer D 0 1
+vi mm 2*it:149mm-vichy-french D 0 1
+vii mm 2*it:149-13-howitzer D 0 1
+1tbrkcd pp 2*it:149-13-howitzer D 0 0
+2tbrkcd pp 6*it:100-17-howitzer+6*it:i-light D 0 0
+3tbrkcd pp 4*it:75-18-gun-howitzer+8*it:i-light D 0 0
+4tbrkcd pp 6*it:105-28-gun+4*it:i-heavy D 0 0
+5tbrkcd pp 6*it:149-13-howitzer+2*it:i-heavy D 0 0
+tbrklt ss 8*it:i-light D 0 1
+sangiorgio - - - 0 -
+
+# it:bardia-garrison-hex-c4321 -3
+32gaf! f N D 0 2
+i u N D 1 1
+ii u N D 1 1
+iii u N D 1 1
+vec aa N D 0 1
+30 qq 6*it:47-32-mod-37 D 0 1
+viii ll 4*it:100-17-howitzer D 0 1
+ix ll 4*it:100-17-howitzer+2*it:75-27-gun D 0 1
+x ll 4*it:105-28-gun+3*it:100-17-howitzer D 0 1
+vcd pp 1*it:75-27-gun+1*it:100-17-howitzer+1*it:105-28-gun D 0 0
+xvii ss 8*it:light-20mm-m-35-breda D 0 1
+
+# it:derna-garrison-hex-b5925 -3
+54ter m N D 0 2
+ivcd pp 5*it:75-18-gun-howitzer D 0 0
+vicd pp 2*it:75-18-gun-howitzer D 0 0
+xvcd tt 6*it:light-20mm-m-35-breda D 0 1
+
+# it:giariabub-oasis-complex-garrison-hex-c-1014 0
+grbub hh N D 0 0
+grbub gg N D 0 0
+grbub y U4 D 0 1
+grbub rr 2*it:47-32-mod-37 D 0 0
+grbub mm 1*it:65-17-gun D 0 0
+grbub uu 3*it:light-20mm-m-35-breda D 0 0
+
+# it:minor-garrison-units -3
+scfzrn dd N D 0 0
+ftmad q U2 D 0 1
+egug ee N D 0 0
+benina uu 2*it:light-20mm-m-35-breda D 0 0
+mechili r U2 D 0 1
+soluch rr 2*it:47-32-mod-37 D 0 0
+soluch jj 12*it:100-17-howitzer D 0 1
+
+# it:unassigned-armored-units 0
+il - 4*it:cv-33-l3-35 1/18 0 1
+iil - 4*it:cv-33-l3-35 1/18 0 1
+iiim - 7*it:m-13-40 1/55 0 1
+ivm - 7*it:m-13-40 2/90 0 1
+vm - 7*it:m-13-40 3/13 0 1
+xiiim - 7*it:m14-41 1/92 0 1
+xxim - 7*it:m-13-40 3/17 0 1
+lim - 7*it:m-13-40 3/71 0 1
+liim - 7*it:m-13-40 3/55 0 1
+
+# it:assigned-units-without-a-parent-formation -
+xviiilib x N D 0 1 -2
+xxxiilib x N D 0 1 -2
+xxxiiilib x N 2/10 0 1 -2
+xxxivlib x N 2/12 0 1 -2
+xxxvlib x N 2/15 0 1 -2
+ii87 u N 2/15 0 1 0
+i78 u N 3/94 0 1 -3
+iii133 u N 2/97 0 1 -2
+
+# it:unassigned-infantry-and-reconnaissance-units -
+10brs c N 1/11 0 2 1
+16brs t N 1/11 1 1 1
+34brs t N 1/11 1 1 1
+35brs t N 1/11 1 1 1
+22brs aaa N 1/10 0 0 1
+5dptl xx N 3/62 0 1 0
+23dptl xx N 3/62 0 1 0
+libyan f N D 0 2 -2
+1libpar x N D 8 1 -2
+1ccrr x N D 8 1 -2
+410army m N D 0 2 -1
+ivgen y N 3/51 0 1 -2
+viaos y N 2/59 0 1 -2
+
+# it:unassigned-gun-units -
+6gaf mm 3*it:75-27-gun D 0 1 -2
+16gaf mm 2*it:75-18-gun-howitzer D 0 1 -2
+22gaf mm 3*it:75-27-gun D 0 1 -2
+42gaf mm 4*it:100-17-howitzer D 0 1 -2
+350gaf mm 2*it:105-28-gun D 0 1 -2
+131 mm 2*it:100-17-howitzer D 0 1 -1
+147 mm 2*it:75-27-gun D 0 1 -1
+dliv mm 2*it:75-18-gun 3/71 0 1 0
+dlvi mm 2*it:75-18-gun 3/71 0 1 0
+51 mm 4*it:75-27-gun D 0 1 -1
+224 mm 3*it:75-27-gun D 0 1 -1
+1artc ll 4*it:75-27-gun+4*it:100-17-howitzer 1/55 0 1 0
+2artc ll 4*it:75-27-gun+3*it:100-17-howitzer 1/55 0 1 0
+11ar mm 3*it:75-27-gun D 0 1 -1
+21ar mm 3*it:75-18-gun-howitzer D 0 1 -1
+31ar mm 3*it:105-28-gun D 0 1 -1
+41ar mm 3*it:100-17-howitzer D 0 1 -1
+12ar mm 3*it:75-27-gun 1/26 0 1 -1
+22ar mm 3*it:75-18-gun-howitzer 1/26 0 1 -1
+32ar mm 3*it:100-17-howitzer 1/26 0 1 -1
+42ar mm 3*it:105-28-gun 1/26 0 1 -1
+xcp kk 4*it:100-17-howitzer D 0 1 -2
+xxicp kk 3*it:75-27-gun+6*it:100-17-howitzer+3*it:light-20mm-m-35-breda D 0 1 0
+xxiicp kk 9*it:100-17-howitzer+3*it:light-20mm-m-35-breda D 0 1 0
+xxiiicp kk 9*it:100-17-howitzer+3*it:light-20mm-m-35-breda D 0 1 0
+xxvcp kk 9*it:105-28-gun+3*it:light-20mm-m-35-breda 2/9 0 1 0
+xxvicp kk 9*it:75-27-gun+3*it:light-20mm-m-35-breda D 0 1 0
+
+# it:2nd-ccnn-28th-october-div 0
+2ccnn g N D 0 5
+238lgn g 1*it:65-17-gun D 1 2
+138 x N D 2 1
+140 x N D 2 1
+145 x N D 2 1
+231lgn g 1*it:65-17-gun D 1 2
+131 x N D 6 1
+132 x N D 6 1
+135 x N D 6 1
+202 bb N D 1 1
+202 kk 3*it:75-18-gun-howitzer+6*it:100-17-howitzer+2*it:heavy-75-46-mod-34 D 1 1
+202 bbb N D 1 1
+202brs aaa N D 1 0
+
+# it:1st-ccnn-23rd-march-div 0
+1ccnn g N D 0 5
+219lgn g 1*it:65-17-gun D 1 2
+129 x N D 2 1
+133 x N D 2 1
+146 x N D 2 1
+233lgn g 1*it:65-17-gun D 1 2
+114 x N D 6 1
+116 x N D 6 1
+118 x N D 6 1
+201 bb N D 1 1
+201 kk 6*it:75-27-gun+3*it:100-17-howitzer+2*it:heavy-75-46-mod-34 D 1 1
+201 bbb N D 1 1
+201brs aaa N D 1 0
+
+# it:3rd-ccnn-21st-april-div -2
+250lgn g N D 0 2
+81 x N D 1 1
+156 x N D 1 1
+158 x N D 1 1
+203 bb N D 0 1
+214 kk 6*it:75-18-gun-howitzer+3*it:100-17-howitzer D 0 1
+203 bbb N D 0 1
+
+# it:4th-ccnn-3-january-div 0
+4ccnn b N D 0 5
+240lgn h 1*it:65-17-gun D 1 2
+70 x N D 2 1
+119 x N D 2 1
+176 x N D 2 1
+270lgn h 1*it:65-17-gun D 1 2
+3 x N D 6 1
+17 x N D 6 1
+170 x N D 6 1
+204 bb N D 1 1
+204 kk 6*it:75-18-gun-howitzer+3*it:105-28-gun+2*it:heavy-75-46-mod-34 D 1 1
+204 bbb N D 1 1
+
+# it:unassigned-blackshirt-units 0
+7ccnn b N 1/25 0 2
+7 x N 1/25 1 1
+9ccnn h 1*it:65-17-gun 2/22 0 2
+59 x N 2/22 3 1
+60 x N 2/22 3 1
+32 x N 1/24 0 1
+33 x N 2/21 0 1
+56 x N 2/21 0 1
+140 x N 3/13 0 1
+
+# it:61-sirte-div -1
+61srt b N 3/10 0 5
+69 h 1*it:65-17-gun 3/10 1 2
+i69 u N 3/10 2 1
+ii69 u N 3/10 2 1
+iii69 u N 3/10 2 1
+70 h 1*it:65-17-gun 3/10 1 2
+i70 u N 3/10 6 1
+ii70 u N 3/10 6 1
+iii70 u N 3/10 6 1
+61 bb N 3/10 1 1
+61 rr 2*it:47-32-mod-37 3/10 1 0
+43 kk 6*it:75-27-gun+3*it:100-17-howitzer+6*it:light-20mm-m-35-breda 3/10 1 1
+61 bbb N 3/10 1 1
+61brs aaa N 3/10 1 0
+
+# it:62-marmarica-div -1
+62mrm b N D 0 5
+115 h 1*it:65-17-gun D 1 2
+i115 u N D 2 1
+ii115 u N D 2 1
+iii115 u N D 2 1
+116 h 1*it:65-17-gun D 1 2
+i116 u N D 6 1
+ii116 u N D 6 1
+iii116 u N D 6 1
+62 bb N D 1 1
+62 rr 2*it:47-32-mod-37 D 1 0
+44 kk 6*it:75-27-gun+3*it:105-28-gun+3*it:light-20mm-m-35-breda D 1 1
+62 bbb N D 1 1
+
+# it:63-cirene-div -1
+63cir b N D 0 5
+157 h 1*it:65-17-gun D 1 2
+i157 u N D 2 1
+ii157 u N D 2 1
+iii157 u N D 2 1
+158 h 1*it:65-17-gun D 1 2
+i158 u N D 6 1
+ii158 u N D 6 1
+iii158 u N D 6 1
+63 bb N D 1 1
+63 rr 2*it:47-32-mod-37 D 1 0
+45 kk 6*it:75-18-gun-howitzer+3*it:100-17-howitzer+3*it:light-20mm-m-35-breda D 1 1
+63 bbb N D 1 1
+63brs aaa N D 1 0
+
+# de:5-light-pz-div 2
+5le c 1*de:pz-ii 3/21 0 5
+21 c - 2/58 0 5
+5 c 1*de:pz-ii 2/21 1 2
+i5 f 1*de:pz-i+4*de:pz-ii+1*de:pz-iii-e+7*de:pz-iii-h+1*de:pz-iv-d 1/22 3 1
+ii5 f 5*de:pz-ii+6*de:pz-iii-h+2*de:pz-iv-d+1*de:pz-iv-e 2/22 3 1
+2 n N 2/24 1 1
+8 n N 1/26 1 1
+39 x 5*de:3-7cm-pak-35-36+3*de:5cm-pak-38 1/21 1 1
+605 y 3*de:pzjg-1-sp 3/22 1 1
+i75 v 3*de:10-5cm-k18-medium-gun 1/23 1 1
+i33 bb 6*de:light-20mm-37mm-flak 3/22 1 1
+606 cc 4*de:heavy-88mm-flak 2/22 1 1
+3 ff N 1/21 1 1
+200 gg N 2/21 1 1
+
+# de:sonderverband-288 1
+288son e N 2/76 0 2
+2 m U3 2/76 1 1
+3 p N 2/76 1 1
+4 q N 2/76 1 1
+288 y 2*de:5cm-pak-38 2/76 1 1
+288 gg N 2/76 1 0
+
+# de:15-pz-div 2
+15 c 1*de:pz-iii-h 3/29 0 5
+8 c 1*de:pz-iii-h 2/31 1 2
+i8 f 4*de:pz-ii+8*de:pz-iii-h+2*de:pz-iv-e 2/31 2 1
+ii8 f 4*de:pz-ii+7*de:pz-iii-h+4*de:pz-iv-d 1/32 2 1
+200 b N 2/27 1 2
+15200 g N 2/27 5 1
+15 b N 1/28 1 3
+104 d 1*de:7-5-cm-ig18-light-infantry-gun 1/28 7 2
+i104 j N 1/28 8 1
+ii104 j N 1/29 8 1
+115 d 1*de:7-5-cm-ig18-light-infantry-gun 1/30 7 2
+i115 j N 1/30 11 1
+ii115 j N 1/30 11 1
+33 x 5*de:3-7cm-pak-35-36+3*de:5cm-pak-38 3/24 1 1
+33 u 2*de:15cm-sig33-medium-infantry-gun 1/33 1 1
+i115 u 4*de:7-5-cm-ig18-light-infantry-gun 2/30 1 1
+140 u 3*de:15cm-k18-gun 2/34 1 1
+33 ee N 3/28 1 1
+33 gg N 1/28 1 1
+
+# de:300-oasis-bn 0
+1 r N 1/25 0 0
+2 r N 1/25 0 0
+3 r N 2/25 0 0
+4 r N 1/27 0 0
+5 r N 2/29 0 0
+6 r N 2/30 0 0
+7 r N 2/30 0 0
+8 r N 2/31 0 0
+9 r N 2/31 0 0
+10 r N 3/33 0 0
+11 r N 3/34 0 0
+12 r N 2/35 0 0
+13 r N 1/39 0 0
+
+# de:164-light-afrika-div 1
+164le b N 1/93 0 5
+125 b N 3/93 1 2
+i125 k N 3/93 2 1
+ii125 k N 3/93 2 1
+iii125 k N 3/93 2 1
+382 b N 1/94 1 2
+i382 k O8 1/94 6 1
+ii382 k O8 1/94 6 1
+iii382 k O8 1/94 6 1
+433 b N 3/95 1 2
+i433 k N 3/95 10 1
+ii433 k N 3/95 10 1
+iii433 k N 3/95 10 1
+164 ff N 2/94 1 1
+609 bb 6*de:light-20mm-37mm-flak 1/93 1 1
+220 b N 1/95 1 2
+i220 u 6*de:10-5cm-k18-medium-gun 1/95 16 1
+ii220 u 2*de:15cm-sfh18-medium-field-howitzer 1/95 16 1
+iii220 u 6*de:10-5cm-lefh18-light-field-howitzer 1/95 16 1
+iv220 u 6*de:15cm-k18-gun 1/95 16 1
+200 gg N 3/93 1 1
+
+# de:fallschirmjaeger-bde-ramcke 2
+ramcke b N 2/86 0 3
+ikroh h N+1*de:7-5-cm-ig18-light-infantry-gun 1/91 1 1
+iivdh h N+1*de:7-5-cm-ig18-light-infantry-gun 1/92 1 1
+iiihub h N+1*de:7-5-cm-ig18-light-infantry-gun 1/93 1 1
+ivsch h N+1*de:7-5-cm-ig18-light-infantry-gun 2/87 1 1
+vbrc h N+1*de:7-5-cm-ig18-light-infantry-gun 2/86 1 1
+
+# de:unassigned-infantry 1
+rommel a N 2/20 0 0
+rommel - - 2/20 0 -
+707 t N 2/66 0 0
+708 t N 3/76 0 0
+13bdbg s N 1/85 0 0
+778nvl gg N 3/66 0 0
+
+# de:kampfgruppen-hqs -
+bach b - - 0 2
+graf b - - 0 2
+knabe b - - 0 2
+marcks b - - 0 2
+pfeiffer b - - 0 2
+schwrn b - - 0 2
+
+# de:non-divisional-artillery 1
+1afr b N 2/80 0 2
+2afr b N 3/97 0 2
+arko104 b N 3/31 0 2
+149 v 3*de:10-5cm-k18-medium-gun 1/45 3 1
+362 x 1*de:17cm-k18-gun 2/30 3 0
+408 v 3*de:15cm-sp-gun 2/30 3 1
+528 v 3*de:155mm-french-1915short 3/24 3 1
+155 b N 3/35 0 2
+i v 3*de:15cm-k18-gun 3/32 8 1
+ii v - - 8 1
+iii v 3*de:15cm-k18-gun 2/34 8 1
+364 w 1*de:17cm-k18-gun 1/74 0 0
+523 v 3*de:155mm-french-1915short 3/24 0 1
+526 v 3*de:10-5cm-k18-medium-gun 3/71 0 1
+529 v 3*de:155mm-french-1915short 2/24 0 1
+532 v 3*de:155mm-french-1915short 2/24 0 1
+533 v 3*de:10-5cm-k18-medium-gun 1/66 0 1
+557 v 3*de:15cm-sfh18-medium-field-howitzer 2/36 0 1
+i722 w 1*de:15cm-sfh18-medium-field-howitzer 2/68 0 0
+1902 w 1*de:21cm-mrs18-howitzer 3/40 0 0
+
+# de:unassigned-anti-air 1
+30 dd 1*de:heavy-88mm-flak 1/39 0 0
+ii5 cc 3*de:heavy-88mm-flak 2/93 0 1
+i6 cc 4*de:heavy-88mm-flak 1/68 0 1
+ii12 aa 8*de:light-20mm-37mm-flak 2/92 0 1
+i18 cc 4*de:heavy-88mm-flak 3/52 0 1
+ii25 cc 4*de:heavy-88mm-flak 2/59 0 1
+i43 aa 8*de:light-20mm-37mm-flak 1/67 0 1
+ii46 bb 6*de:light-20mm-37mm-flak 2/88 0 1
+i53 bb 6*de:light-20mm-37mm-flak 2/59 0 1
+i54 bb 6*de:light-20mm-37mm-flak 2/89 0 1
+114 dd 2*de:heavy-88mm-flak 2/66 0 0
+192 bb 5*de:light-20mm-37mm-flak 1/61 0 1
+211 aa 12*de:light-20mm-37mm-flak 3/89 0 1
+243 aa 12*de:light-20mm-37mm-flak 1/91 0 1
+329 aa 8*de:light-20mm-37mm-flak 3/91 0 1
+358 bb 6*de:light-20mm-37mm-flak 2/92 0 1
+368 cc 3*de:heavy-88mm-flak 3/60 0 1
+442 aa 10*de:light-20mm-37mm-flak 3/66 0 1
+612 aa 8*de:light-20mm-37mm-flak 1/58 0 1
+617 aa 12*de:light-20mm-37mm-flak 2/70 0 1
+841lt bb 6*de:light-20mm-37mm-flak 1/61 0 1
+860 aa 8*de:light-20mm-37mm-flak 3/92 0 1
+
+# de:90-light-div 1
+90le b N 2/44 0 5
+155 b N 3/32 1 2
+i155 k N 3/32 2 1
+ii155 k N 3/32 2 1
+iii155 k N 3/32 2 1
+361af b N 1/37 1 2
+i361 l U3 1/37 6 1
+ii361 l U6 1/37 6 1
+361361 v 3*de:10-5cm-k18-medium-gun 1/37 6 1
+iii255 l N 3/49 1 1
+iii347 l N 3/49 1 1
+190 u 3*de:21cm-mrs18-howitzer+3*de:10-5cm-k18-medium-gun 2/82 1 1
+613 z 3*de:7-5-cm-ig18-light-infantry-gun+3*de:light-20mm-37mm-flak 1/37 1 1
+190 x 4*de:5cm-pak-38 1/91 1 1
+580 ee U6 1/43 1 1
+900 gg N 1/34 1 1
+
+# de:desert-raiders -
+dsa - - - 0 0
+
+// Unit ratings (section 4.46).
+// nation:code  CPA  AA  barrage  AT  vulnerability  armor  assault-off  assault-def  max-TOE
+% unit
+de:a 60 - - - - - - - -
+de:b 30 - - - - - - - -
+de:c 30† - - - - - - - (1)
+de:d 30† - - - - - - - 1
+de:e 30 1 - - - - 0 (1) 3
+de:f 25 - - - - - - - 15
+de:g 25 - - - - - 3 2 7
+de:h 10 - - - - - 3 5 7
+de:j 10+‡ - - 1 - 1 2 2 7
+de:k 10+ - - - - - 2 2 7
+de:l 10 - - - - - 1 2 7
+de:m 10+ - - - - - 2 2 4
+de:n 8+ - - - - - 4 6 9
+de:p 8+ 1 - 1 - - 5 7 4
+de:q 8+ - - - - - 4 6 4
+de:r 25 - - - - - 1 1 1
+de:s 10 - - - - - 2 2 2
+de:t 8 1 - - - - 5 7 1
+de:u 20 - - - - - - - 6
+de:v 20 - - - - - * - 3
+de:w 20 - - - - - - - 1
+de:x 20 - - - - - - - 8
+de:y 20 - - - - - - - 6
+de:z 15** - - - - - - - 6
+de:aa 15 - - - - - - - 12
+de:bb 15 - - - - - - - 6
+de:cc 15 - - - - - - - 4
+de:dd 15 - - - - - - - 2
+de:ee 45 - - 1 - 2 3 3 8
+de:ff 45 - - - - 1 3 2 8
+de:gg 25 - - - - - 0 (1) (1)
+cw:a 30 - - - - - - - -
+cw:b 30* - - - - - - - (1)
+cw:c 30 - - - - - - - 3
+cw:d 20* - - - - - - - (1)
+cw:e 20 - - 1 1 - 0 1 1
+cw:f 20 - - 2 1 - 0 1 1
+cw:g 25 - - - - - - - 10†
+cw:h 15 - - - - - 2 2 5
+cw:j 15 - - - - - 2 2 4
+cw:k 10 - - - - - 2 2 7
+cw:l 10+ - - - - - 2 2 6
+cw:m 10 - - - - - 2 2 6
+cw:n 10+ - - - - - 1 2 6
+cw:p 10 - - - - - 1 2 6
+cw:q 10 - - - - - 1 1 6
+cw:r 10 - - 1 - - 1 2 5
+cw:s 10 - - - - - 1 2 5
+cw:t 10 - - - - - 1 1 3
+cw:u 8 - - - - - 4 6 3
+cw:v 10+ - - - - - 1 1 1
+cw:w 8 - - - - - 4 6 2
+cw:x 20 - - - - - - - 6
+cw:y 20 - - - - - - - 4
+cw:z 15 - - - - - - - 11
+cw:aa 15 - - - - - - - 8
+cw:bb 15 - - - - - - - 6
+cw:cc 15 - - - - - - - 4
+cw:dd 15 - - - - - - - 2
+cw:ee 15 - - - - - - - 6
+cw:ff 15 - - - - - - - 4
+cw:gg 15 - - - - - - - 2
+cw:hh 45 - - 1 - 2 3 3 8
+cw:jj 45 - - - - 2 3 3 8
+cw:kk 45 - - - - 2 2 3 8
+cw:ll 45 - - - - 1 2 3 8
+cw:mm 45 - - 1 - 2 3 3 6
+cw:nn 45 - - - - 1 3 3 6
+cw:pp 45 - - - - 2 2 3 6
+cw:qq 45 - - - - 1 2 3 6
+cw:rr 45 - - - - 2 3 3 4
+cw:ss 45 - - - - 1 1 2 4
+cw:tt 35 1 - 2 - 3 4 4 3
+cw:uu 25 - - - - - 0 (1) (1)
+it:a 45 - - - - - - - (1)
+it:b 30 - - - - - 0 (1) (1)
+it:c 30* - - (1) - (1) (3) (2) (1)
+it:d 30* - - - - - - - (1)
+it:e 30* 1 - - - - 0 (1) 4
+it:f 20 - - - - - 0 (1) (1)
+it:g 20 - - - - - - - 1
+it:h 20* - - - - - - - 1
+it:j 20* - - - - - - - 2
+it:k 30 - - - - - - - 9
+it:l 30 - - - - - - - 7
+it:m 10 - - - - - 1 1 10
+it:n 25 - - - - - 4 3 6
+it:p 15 2 2 5 1 - 2 3 4
+it:q 15 1 6 4 4 - 3 3 3
+it:r 15 1 6 4 4 - 1 2 3
+it:s 10 - - 2 - - 3 3 7
+it:t 10+ - - 1 - 1 3 2 7
+it:u 10 - - - - - 1 1 7
+it:v 10 - - - - - 1 1 6
+it:w 10+ - - - - - 1 1 5
+it:x 10 - - - - - 1 1 5
+it:y 8 - - - - - 4 6 6
+it:z 8 - - - - - 2 7 5
+it:aa 8 - - - - - 2 3 3
+it:bb 8 - - - - - 5 7 2
+it:cc 25 - - - - - 5 7 1
+it:dd 15 1 5 1 2 - 2 2 1
+it:ee 15 1 - 4 - - 2 2 1
+it:ff 15 2 - 5 - - 1 1 1
+it:gg 10 - - - - - 1 1 1
+it:hh 8+ - - - - - 5 7 1
+it:jj 15 - - - - - - - 12
+it:kk 15 - - - - - - - 9+3
+it:ll 15 - - - - - - - 9
+it:mm 15 - - - - - - - 4
+it:nn 15 - - - - - - - 1
+it:pp 0 - - - - - - - 8AA
+it:qq 15 - - - - - - - 6
+it:rr 15 - - - - - - - 2
+it:ss 15 - - - - - - - 8
+it:tt 15 - - - - - - - 6
+it:uu 15 - - - - - - - 3
+it:vv 45 - - 1 - 1 3 2 6
+it:ww 45 - - - - 1 3 2 6
+it:xx 35 - - - - - 1 2 3
+it:yy 15 - - - - - 1 1 5
+it:zz 10 - - - - - 1 1 5
+it:aaa 25 - - - - - 4 3 1
+it:bbb 25 - - - - - 0 (1) (1)
+
+// Weapon ratings (sections 4.47-49 and September additions).
+// nation:model  CPA  AA  barrage  AT  vulnerability  armor  assault-off  assault-def  fuel  BAR
+% weapon
+cw:a9-cruiser 25 1 - 3 - 1 3 3 2 1R
+cw:a10-cruiser 15 1 - 3 - 2 3 3 2 1R
+cw:a13-cruiser 30 0 - 3 - 2 2 3 2 1R
+cw:churchill-ii 15 1 - 6 - 7 5 6 7 0
+cw:crusader-mk-i 25 1 - 3 - 3 3 4 3 1R
+cw:crusader-mk-ii 25 1 - 3 - 4 4 4 3 1R
+cw:crusader-mk-iii 25 1 - 6 - 4 4 5 3 1R
+cw:grant-m3 20 1 - 7 - 4 6 5 7 0
+cw:mark-vi-light 35 1 - 0 - 1 2 2 1 0
+cw:matilda-mk-ii 15 0 - 3 - 6 3 4 3 1R
+cw:sherman 20 1 - 6 - 6 5 5 6 0
+cw:stuart-m3 35 1 - 4 - 3 4 4 4 0
+cw:valentine-mk-ii 15 0 - 3 - 5 3 4 3 0
+cw:scorpion 25 0 - 0 - 7 0 (2) 3 1L
+cw:18-pounder-gun 15 - 7 (2) 4 - 0 1 1 -
+cw:18-25-pounder-gun 15 - 8 2 5 - 1 1 1 -
+cw:25-pounder-gun 15 - 8 5 6 - 1 1 1 -
+cw:4-5in-gun 15 - 11 1 9 - 1 0 1 -
+cw:5-5in-gun-howitzer 15 - 15 1 7 - 1 0 1 -
+cw:60-pounder-gun 15 - 12 1 7 - 1 0 1 -
+cw:sp-25-pounder-gun 15 - 8 4 3 5 2 1 3 2R
+cw:3-7in-howitzer 15 - 7 0 3 - 0 0 1 -
+cw:4-5in-howitzer 15 - 9 0 3 - 1 0 1 -
+cw:6in-howitzer 15 - 15 1 5 - 1 0 1 -
+cw:155mm-howitzer 15 - 15 1 6 - 1 0 1 -
+cw:105mm-sp-howitzer 20 1 9 2 4 4 2 3 3 0
+cw:2-pounder 15 - - 4 2 - 1 1 1 -
+cw:6-pounder 15 - - 7 2 - 1 1 1 -
+cw:17-pounder 15 - - 13 2 - 1 1 1 -
+cw:sp-6-pounder 20 - - 7 2 1 2 2 1 1L
+cw:light-aa-bofors-40mm 15 1 - (1) 2 - (1) (1) 1 -
+cw:heavy-aa-3-7in 15 4 - (7) 2 - (1) (1) 1 -
+it:cv-33-l3-35 25 0 - 0 - 1 1 2 1 2R
+it:l-6-40 25 0 - 1 - 2 2 2 2 0
+it:m-11-39 20 1 - 2 - 2 3 3 2 1R
+it:m-13-40 20 1 - 3 - 3 3 3 2 1R
+it:m14-41 20 1 - 3 - 3 3 3 2 0
+it:65-17-gun 15 - 5 0 3 - 1 1 1 -
+it:75-18-gun-howitzer 15 - 6 0 5 - 1 0 1 -
+it:75-18-gun 20 - 6 6 4 3 3 3 2 1R
+it:75-27-gun 15 - 6 2** 4 - 1 1 1 -
+it:100-17-howitzer 15 - 8 0 5 - 1 0 1 -
+it:105-28-gun 15 - 9 1 7 - 1 1 1 -
+it:149-13-howitzer 15 - 15 0 5 - 1 0 1 -
+it:paraart 15 - 2 2 1 - 1 1 1 -
+it:149mm-vichy-french 15 - 10 1 5 - 0 1 1 -
+it:155mm-rimhailo-fr 15 - 13 0 3 - 0 0 1 -
+it:47-32-mod-37 15 - - 4 2 - 1 1 1 -
+it:light-20mm-m-35-breda 15 1 - 2 2 - (1) (1) 1 -
+it:i-light 0+ 1 - 2 2 - (1) (1) 1 -
+it:heavy-75-46-mod-34 15 2 - (5) 2 - (1) (1) 1 -
+it:i-heavy 0+ 2 - (5) 2 - (1) (1) 0 -
+it:heavy-90-53 15 3 - 9 2 - (1) (1) 1 -
+de:pz-i 24 1 - 0 - 1 2 2 2 0
+de:pz-ii 35 0 - 1 - 2 2 3 2 0
+de:pz-iii-e 25 1 - 4 - 3 4 4 3 0
+de:pz-iii-h 25 1 - 4 - 4 4 4 3 0
+de:pz-iii-j-special 26 1 - 6 - 4 7 5 3 0
+de:pz-iv-d 25 1 - 6 - 3 5 4 4 0
+de:pz-iv-e 25 1 - 6 - 3 5 5 4 0
+de:pz-iv-f2-special 25 1 - 8 - 4 6 5 4 0
+de:7-5-cm-ig18-light-infantry-gun 15 - 6 3** 2 - 1 1 1 -
+de:10-5cm-k18-medium-gun 15 - 9 1 9 - 1 1 1 -
+de:10-5cm-lefh18-light-field-howitzer 15 - 9 2 5 - 1 1 1 -
+de:10-5cm-sp-k18-gun 15 - 9 2 4 2 2 2 2 0
+de:149mm-vichy-french 15 - 10 1 5 - 0 1 1 -
+de:15cm-sig33-medium-infantry-gun 15 - 14 1 2 - 1 1 1 -
+de:15cm-sfh18-medium-field-howitzer 15 - 15 1 7 - 0 1 1 -
+de:15cm-k18-gun 15 - 15 1 11 - 1 1 1 -
+de:15cm-sp-gun 25 - 14 1 2 2 2 2 2 0
+de:155mm-french-1915short 15 - 13 0 5 - 1 1 1 -
+de:17cm-k18-gun 15 - 15 0 13 - 1 0 1 -
+de:21cm-mrs18-howitzer 15 - 18 0 8 - 1 0 1 -
+de:2-8cm-s-pz-b-41-or-28-20-pak 15 - - 4 2 - 1 1 1 -
+de:3-7cm-pak-35-36 15 - - 2 1 - 1 1 1 -
+de:5cm-pak-38 15 - - 5 2 - 1 1 1 -
+de:7-62cm-pak-r 15 - - 9 2 - 1 1 1 -
+de:pzjg-1-sp 30 - - 4 2 1 2 2 1 0
+de:marder-iii-sp 25 - - 9 2 2 3 2 2 0
+de:light-20mm-37mm-flak 15 1 - (1) (1) - (1) (1) 1 -
+de:heavy-88mm-flak 15 3 - 13 2 - 2 1 1 -
