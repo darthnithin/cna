@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import {
-  actionSchema, choices, configSchema, interrupt, nextPlayer, runAction, startGame,
+  actionSchema, choices, configSchema, interrupt, nextPlayer, runAction, startGame, trialAction,
   type Action, type Config, type ParsedAction, type ResolvedConfig,
 } from './gameplay.ts'
 import { phases, type Game, type Side } from './model.ts'
@@ -102,9 +102,7 @@ export class Match {
     try {
       const a = actionSchema.parse(action)
       if (!this.#prepared || !sameOrder(this.#prepared.action, a)) {
-        const state = structuredClone(this.#state)
-        runAction(state, a)
-        this.#prepared = { action: a, state }
+        this.#prepared = { action: a, state: trialAction(this.#state, a) }
       }
       return { ok: true }
     } catch (e) {

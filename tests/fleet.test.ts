@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { index } from '../src/calendar.ts'
-import { interrupt, runAction } from '../src/gameplay.ts'
+import { interrupt, runAction, trialAction } from '../src/gameplay.ts'
 import { createGame } from '../src/engine.ts'
 import { createMatch, orderCatalog, replay } from '../src/match.ts'
 import { scenarios, type Game, type Mode, type Phase, type ScenarioId, type Side } from '../src/model.ts'
@@ -9,6 +9,7 @@ import { fleet as orders } from '../src/play/fleet.ts'
 import { act, advance, fixture } from '../src/testing.ts'
 import { canBombard, damageShip, fleet, fleetRange, navalBarrage, noteBarrage, seaDistance, shipAA } from '../src/rules/fleet.ts'
 import { freeSupply } from '../src/rules/recon.ts'
+import { ensureSite } from '../src/rules/engineering.ts'
 import { portInfo } from '../src/rules/shipping.ts'
 import { addCounter } from '../src/setup/oa.ts'
 
@@ -57,6 +58,23 @@ test('§§30.6, 60.45, 61.37, 62.37, 63.36 — scenario ship availability and lo
   assert.equal(Object.keys(f(start('crusader')).ships).length, 19)
   assert.equal(Object.keys(f(start('last-chance')).ships).length, 9)
   assert.throws(() => cw(createGame({ scenario: 'long-retreat' }), 'muster', { ships: Array(9).fill('York') }))
+})
+
+test('§30.2 a rejected or successful barrage preview leaves the actual fleet ready', () => {
+  const s = at(start('crusader'), 'barragePlan')
+  s.phasing = 'cw'
+  s.world = { seed:1979, draws:0, control:{} }
+  ensureSite(s, 'E3613').road = 'built'
+  const order = { actor:'cw' as const, name:'combat.barragePlan', data:{
+    ships:['Valiant','Valiant'], target:{ hex:'E3613', facility:'road' },
+  } }
+  const before = structuredClone(s)
+  assert.throws(() => trialAction(s, order), /Warship/)
+  assert.deepEqual(s, before)
+  order.data.ships.pop()
+  const trial = trialAction(s, order)
+  assert.equal(f(trial).ships.Valiant.fired, true)
+  assert.deepEqual(s, before)
 })
 
 test('§30.16 Three consecutive sorties require six stages in port', () => {

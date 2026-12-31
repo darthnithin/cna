@@ -547,10 +547,10 @@ function payAmmo(s: Game, f: Allocation, role: 'anti' | 'close') {
 // Shares immutable board facts. Only CP/cohesion in the committing stacks,
 // their rations, and consumable stocks are mutable during a force reservation.
 // Never clone the aircraft, the map, or several hundred uninvolved counters.
-function reservation(s: Game, actor: Side, list: Allocation[]): Game {
+function reservation(s: Game, actor: Side, participants: { unit: string }[]): Game {
   const b = book(s), r = s.registers
   const units = { ...s.units }, rations = { ...r.rations.units }
-  const origins = new Set(list.map(f => s.units[f.unit]?.hex))
+  const origins = new Set(participants.map(f => s.units[f.unit]?.hex))
   for (const u of Object.values(s.units)) if (u.side === actor && origins.has(u.hex)) {
     units[u.id] = { ...u, stock: { ...u.stock } }
     if (rations[u.id]) rations[u.id] = { ...rations[u.id] }
@@ -565,8 +565,19 @@ function reservation(s: Game, actor: Side, list: Allocation[]): Game {
     rations: { ...r.rations, units: rations }, transport: { ...r.transport, trucks },
     fleet: { ...r.fleet, barrageCp: { ...r.fleet.barrageCp } },
     combat: { ...b, charged: { ...b.charged }, received: { ...b.received }, penalized: [...b.penalized],
-      debited: [...b.debited], halfAmmo: { ...b.halfAmmo }, forces: list },
+      debited: [...b.debited], halfAmmo: { ...b.halfAmmo } },
   } }
+}
+
+/** Test the real battery, ammunition and CP charges on local ledgers. A
+ * rejected shot cannot debit a truck, mark a ship or change a sealed plan. */
+export function checkBarrage(s: Game, actor: Side, data: unknown) {
+  const order = plan.parse(data)
+  const trial = reservation(s, actor, order.guns)
+  trial.registers.combat.barrages = [...book(s).barrages]
+  trial.registers.combat.barraged = [...book(s).barraged]
+  if (order.ships.length) trial.registers.fleet.ships = structuredClone(s.registers.fleet.ships)
+  planFire(trial, actor, order)
 }
 
 // Auxiliary guns are outside the host's organic TOE. Reserve explicit choices
@@ -641,6 +652,7 @@ function assignedBlocks(s: Game, f: Allocation) {
 
 function validate(s: Game, actor: Side, list: Allocation[]) {
   const b = book(s), offensive = actor === s.phasing
+  b.forces = list
   const localRatings = new Map<string, Profile[]>()
   const used = new Map<string, number>()
   const seen = new Set<string>()

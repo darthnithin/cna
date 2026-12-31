@@ -9,6 +9,9 @@ export type Play = {
   rule: string
   schema: z.ZodType
   run: (s: Game, actor: Side, data: unknown) => void
+  /** Optional read-only rejection before allocating a whole trial board.
+   * Success still requires the complete transition, including all hooks. */
+  preflight?: (s: Game, actor: Side, data: unknown) => void
   available?: (s: Game, actor: Side) => boolean
 }
 

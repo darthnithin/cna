@@ -194,13 +194,32 @@ function forced(s: Game): Control | null {
   return { type: 'done', actor: actor ?? 'referee', phase: s.phase }
 }
 
+function authorize(s: Game, a: ParsedAction) {
+  check(s.phase !== 'finished', 'The game is over')
+  const actor = nextPlayer(s)
+  check(a.actor === actor, 'Waiting for ' + actor + ' at ' + s.phase)
+  const play = commands.get(a.name)
+  if (play) check(permitted(s, a.actor, play), a.name + ' unavailable to ' + a.actor + ' at ' + s.phase + ' (§' + play.rule + ')')
+  return play
+}
+
+/** Preflight can reject a candidate, never approve it. Only the completed
+ * detached transition may be used by Match as a prepared order. */
+export function trialAction(s: Game, a: ParsedAction): Game {
+  const play = authorize(s, a)
+  play?.preflight?.(s, a.actor, a.data)
+  const draft = structuredClone(s)
+  applyAction(draft, a, play)
+  return draft
+}
+
 /** Mutates a private draft. A rejection discards the entire draft, including dice. */
 export function runAction(s: Game, a: ParsedAction) {
-  check(s.phase !== 'finished', 'The game is over')
-  check(a.actor === nextPlayer(s), 'Waiting for ' + nextPlayer(s) + ' at ' + s.phase)
-  const play = commands.get(a.name)
+  applyAction(s, a, authorize(s, a))
+}
+
+function applyAction(s: Game, a: ParsedAction, play: ReturnType<typeof authorize>) {
   if (play) {
-    check(permitted(s, a.actor, play), a.name + ' unavailable to ' + a.actor + ' at ' + s.phase + ' (§' + play.rule + ')')
     play.run(s, a.actor, a.data)
     occupy(s)
     if (s.phase === 'setup') assertOpeningFacilities(s)

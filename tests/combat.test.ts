@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { interrupt, nextPlayer, runAction } from '../src/gameplay.ts'
+import { interrupt, nextPlayer, runAction, trialAction } from '../src/gameplay.ts'
 import { plays } from '../src/play/registry.ts'
 import { observe } from '../src/observation.ts'
 import { act, advance, fixture } from '../src/testing.ts'
@@ -343,6 +343,31 @@ test('World §12 simultaneous guns number anonymous classes once for both sides 
   const ranks = s.world!.combatOrders!.order
   for (const side of ['a','b'])
     assert.deepEqual([1,2].map(i => ranks[JSON.stringify([side + i,''])]).sort(), [0,1])
+})
+
+test('World §12 a barrage trial isolates the stack, common dump and gun ledger through a late rejection', () => {
+  const s = resolveTo(mapped([
+    counter('one', 'axis', 'gun', 4, 'C3308'), counter('two', 'axis', 'gun', 4, 'C3308'),
+    foot('crew', 'axis', 3, 'C3308'), foot('enemy', 'cw', 2, 'C3309'),
+  ]), 'barragePlan')
+  s.units.one.stock.ammo = s.units.two.stock.ammo = 0
+  s.depots.dump = { id:'dump', side:'axis', kind:'dump', hex:'C3308',
+    stock:{ ammo:4, fuel:0, water:0, stores:0 } }
+  const order = { actor:'axis' as const, name:'combat.barragePlan', data:{
+    target:{ hex:'C3309', kind:'infantry', number:1 }, guns:[{ unit:'one', toe:1 },{ unit:'two', toe:1 }],
+  } }
+  const before = structuredClone(s)
+  assert.throws(() => trialAction(s, order), /insufficient accessible ammo/)
+  assert.deepEqual(s, before)
+  order.data.guns.pop()
+  const trial = trialAction(s, order)
+  assert.deepEqual(s, before)
+  const submitted = structuredClone(s)
+  runAction(submitted, order)
+  assert.deepEqual(trial, submitted)
+  assert.equal(trial.depots.dump.stock.ammo, 0)
+  assert.equal(trial.units.crew.cp, 5)
+  assert.deepEqual(trial.registers.combat.barraged, ['one','two','crew'])
 })
 
 test('World §§12.22–24, 16.46 anonymous target counts include a dummy. Queries never draw or reveal an ID', () => {

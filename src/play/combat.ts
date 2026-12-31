@@ -4,7 +4,7 @@ import { other, sides, type Game, type Side, type Unit } from '../model.ts'
 import { pair, roll } from '../random.ts'
 import { issue } from '../registry.ts'
 import { RuleError, check, count, hex, id, positive, unit } from '../rules.ts'
-import { armorProtection, armorTargets, barrageGuns, checkForce, components, type ArmorLoss } from '../rules/combat.ts'
+import { armorProtection, armorTargets, barrageGuns, checkBarrage, checkForce, components, type ArmorLoss } from '../rules/combat.ts'
 import { retreatTogether } from '../rules/command.ts'
 import { fortLevel, generalEngineer } from '../rules/engineering.ts'
 import { canBombard, layforcePassage } from '../rules/fleet.ts'
@@ -197,7 +197,7 @@ function barrageGroups(s: Game, actor: Side, board: ReturnType<typeof boardIndex
   })
 }
 
-function plot(s: Game, actor: Side, d: z.output<typeof fire>) {
+function barrageOrder(s: Game, actor: Side, d: z.output<typeof fire>) {
   const at = d.target.hex
   check(isLand(at), '§12.31 Invalid land target')
   for (const g of d.guns) {
@@ -225,10 +225,12 @@ function plot(s: Game, actor: Side, d: z.output<typeof fire>) {
     check(depot, '§12.54 No enemy supply target')
     target = { ...t, depot: depot.id }
   } else target = t
-  issue(s, 'combat.barragePlan', actor, {
-    id: 'fire-' + (book(s).barrages.length + 1), guns: d.guns, ships, target,
-  })
+  return { id: 'fire-' + (book(s).barrages.length + 1), guns: d.guns, ships, target }
 }
+
+const barrage = play('combat.barragePlan', 'barragePlan', 'both', '12.1–3, 30.2', fire,
+  (s, actor, d) => issue(s, 'combat.barragePlan', actor, barrageOrder(s, actor, d)))
+barrage.preflight = (s, actor, data) => checkBarrage(s, actor, barrageOrder(s, actor, fire.parse(data)))
 
 function resolveBarrage(s: Game) {
   for (const p of book(s).barrages) {
@@ -599,7 +601,7 @@ export const combat: PlayPack = {
         check(live(s, u), '§12 Invalid gun position')
         issue(s, 'combat.position', actor, d)
       }),
-    play('combat.barragePlan', 'barragePlan', 'both', '12.1–3, 30.2', fire, plot),
+    barrage,
     retreat,
     play('combat.force', 'forcePlan', 'both', '14.1–2, 15.1–2', plan, select),
     play('combat.armorLoss', 'antiArmor', 'both', '14.4', armorChoice,
