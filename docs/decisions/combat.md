@@ -69,3 +69,11 @@ The [Brevity comparison](brevity.md#independent-engine-check) exposed a sequenci
 ## Firing auxiliary guns
 
 For a mixed §19.94 battalion, `combat.force` accepts an optional `gunModels` list, one weapon ID per point of `guns` in that assignment. Allocate named points first across all targets, then assign the strongest remaining anti-armor weapons in order. Under §§14.26 and 14.44 an armored gun may absorb fire only if the model committed has armor protection. A hit cannot turn the surviving gun into the lost model. [The §19.94 decision](forces.md#mixed-auxiliary-anti-tank-guns) distinguishes R-152 from the choice about mixed weapons.
+
+## A probe and a full assault from the same hex
+
+A paired tournament game of The Last Chance (seed 1979, Commonwealth using the maneuver policy) reached a legal force plan that failed when the host resolved the remaining assaults. The unit at E2701 had spent 13 CP of a base 10. It committed one point to a probe at D2833. A different unit in its hex charged the whole stack five CP for a full attack. Resolving the probe afterwards made the first unit appear to have volunteered for all five.
+
+I checked the separate [errata index](../../data/errata/INDEX.md) and the accepted rulings for §§8.17, 11.24–26 and 15.9. R-137 preserves the base-CPA limit when a commander bonus applies. E-009 governs collapse. Neither supplies an exception for this stack. The judgment here follows the printed distinction between voluntary expenditure under §8.17 and mandatory charges on bystanders under §11.25.
+
+Check the two-CP probe against the precombat balance. The unit voluntarily reaches 15, the legal limit. Apply the full shared charge once under §§11.23–26, leaving it at 18 with the corresponding disorganization. It still cannot volunteer for a five-CP attack. The [regression](../../tests/combat.test.ts) tests both force-list orders, the reversed resolution order and the illegal full attack. The original game now reaches a Commonwealth tactical win, 342–0.

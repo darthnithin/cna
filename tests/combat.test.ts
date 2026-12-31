@@ -198,6 +198,29 @@ test('§14.23 allows a half reassignment only against an unarmored force', () =>
   assert.equal(advance(s).phase, 'assault')
 })
 
+test('§§8.17, 11.23–26 | sharing a hex with a full assault cannot veto a legal two-CP probe', () => {
+  let plan = start(foot('scout', 'axis', 6), foot('column', 'axis', 6),
+    foot('b', 'cw', 6), foot('c', 'cw', 6, 'C'))
+  for (const key of ['scout','column','b','c']) plan = position(plan, key, rifle)
+  plan = until(plan, 'forcePlan')
+  plan.units.scout.cp = 13 // a CPA of ten permits at most 15 voluntarily
+  const probe = { unit: 'scout', close: 1 }, assault = { unit: 'column', target: 'C', close: 6 }
+  assert.throws(() => force(plan, 'axis', assault, { ...probe, close: 6 }), /150%/)
+  for (const assignments of [[probe, assault], [assault, probe]]) {
+    let s = force(plan, 'axis', ...assignments)
+    s = force(s, 'cw', { unit: 'b', close: 6 }, { unit: 'c', target: 'C', close: 6 })
+    s = until(s, 'assault')
+    assert.deepEqual(s.registers.combat.probes, ['B'])
+    for (const target of ['C', 'B']) {
+      s = act(s, 'combat.assault', 'axis', { ...quiet, target })
+      s = act(s, 'combat.resolve', 'referee', {})
+    }
+    assert.equal(s.units.scout.cp, 18)
+    assert.equal(s.units.column.cp, 5)
+    assert.deepEqual(s.registers.combat.assaultTargets, [])
+  }
+})
+
 test('§§15.25, 15.9 classify probes across all committed targets, fully refund weak probe defense', () => {
   let s = start(foot('a', 'axis', 7), foot('b', 'cw', 9), foot('c', 'cw', 4, 'C'))
   for (const key of ['a', 'b', 'c']) s = position(s, key, rifle)

@@ -196,9 +196,10 @@ function charge(s: Game, side: Side, at: string, cp: number, participants: strin
     const cost = Math.max(0, cp - previous)
     const engaged = participants.includes(u.id)
     if (previous && engaged && (side === s.phasing || barrage)) {
-      // A prior compulsory charge to a bystander cannot waive the cap on
-      // voluntary activity when the same counter later joins the attack.
-      spend({ ...u, cp: u.cp - previous }, Math.max(previous, cp), false, side !== s.phasing)
+      // The voluntary cap tests this role against the precombat balance.
+      // A different counter's five-CP assault can already have charged
+      // the whole hex, including a unit volunteering only a two-CP probe.
+      spend({ ...u, cp: u.cp - previous }, cp, false, side !== s.phasing)
     }
     if (cost) {
       const cpa = u.cpa
