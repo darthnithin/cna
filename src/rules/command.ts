@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import type { Game, Unit } from '../model.ts'
 import { check, hex, id, order, unit, type RulePack } from '../rules.ts'
@@ -32,7 +33,7 @@ export const mayTransfer = (s: Game) => s.phasing === 'axis' && !s.repeat && !s.
 
 function grant(s: Game) {
   if (!present(s)) return
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.side === 'axis' && u.status === 'active' && u.hex === s.registers.command.hex &&
       !s.registers.movement.transit[u.id]) {
       u.commandBonus = true
@@ -86,7 +87,7 @@ function checkApproach(s: Game) {
 }
 
 const solo = z.strictObject({ path: z.array(z.lazy(() => routeStepSchema())).min(1).max(2000) })
-const enemyAt = (s: Game, at: string) => Object.values(s.units).some(u =>
+const enemyAt = (s: Game, at: string) => rosterValues(s.units).some(u =>
   u.hex === at && u.status === 'active' && u.side === 'cw' && u.kind !== 'raider' && u.id !== s.registers.recon.escort?.sas)
 
 function travel(s: Game, path: Step[], engineer: boolean, group: Set<string>) {
@@ -268,7 +269,7 @@ export const command: RulePack = {
     if (s.phase === 'declaration') grant(s)
     else if (s.phase === 'breakdown' && s.phasing === 'axis' && present(s)) {
       const c = s.registers.command
-      c.eligible = Object.values(s.units).some(u => u.status === 'active' && u.side === 'cw' &&
+      c.eligible = rosterValues(s.units).some(u => u.status === 'active' && u.side === 'cw' &&
         (s.world ? isCombat(s, u) : fighters(u)) && (distance(c.hex!, u.hex) ?? Infinity) <= 2)
     }
   },

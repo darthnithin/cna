@@ -1,6 +1,6 @@
 // Agent commands contain choices only. The rule layer accounts for the
 // supplies, damaged vehicles, service crews and resulting replacement lots.
-import { editUnits } from '../rosters.ts'
+import { editUnits, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Side, type Unit } from '../model.ts'
 import { pair, roll } from '../random.ts'
@@ -60,7 +60,7 @@ function seedBreakdowns(s: Game) {
     const lots: InitialDamage[] = start.sides[side].broken_down ?? []
     for (const lot of lots) {
       if (lot.all_tanks) {
-        for (const u of Object.values(s.units)) {
+        for (const u of rosterValues(s.units)) {
           if (!seventh(s, u)) continue
           const p = s.registers.forces.profiles[u.id]
           if (p) p.seventhArmored = true
@@ -144,7 +144,7 @@ function towable(s: Game, actor: Side) {
     if (m.hex.startsWith('#') && m.hex.endsWith(':') !== (s.phase === 'towing')) return false
     if (s.phase !== 'towing') {
       if (m.kind !== 'tank') return false
-      crews ??= new Set(Object.values(s.units).filter(u => availableCrew(s, actor, u) &&
+      crews ??= new Set(rosterValues(s.units).filter(u => availableCrew(s, actor, u) &&
         u.cp < 25 && b.crews[u.id] !== 'repair' && !b.towed.includes(u.id)).map(u => u.hex))
       if (!crews.has(m.hex)) return false
     }
@@ -260,7 +260,7 @@ const dispatch = play('breakdown.dispatch', 'trucks', 'active', '22.63, 22.7',
     const path = itinerary(s, actor, u.hex, d.path, 'squad', u)
     issue(s, 'breakdown.dispatch', actor, { squad: u.id, path, clear: true, source: d.source })
     recordCrewMovement(s, u, path)
-  }, (s, actor) => Object.values(s.units).some(u => availableCrew(s, actor, u) && u.cp < 25 && isLand(u.hex)))
+  }, (s, actor) => rosterValues(s.units).some(u => availableCrew(s, actor, u) && u.cp < 25 && isLand(u.hex)))
 
 // Entry has already changed ownership. Keeping it in place needs no order.
 const relocate = play('breakdown.claim', ['movement', 'reaction', 'retreat', 'assault'], 'both', '14.52–53, 21.55',

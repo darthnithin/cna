@@ -10,7 +10,7 @@ type Table<T> = Record<string, T> & { [order]?: readonly T[] }
 
 function index<T>(table: Table<T>) {
   if (table[order]) return
-  Object.defineProperty(table, order, { value: Object.freeze(Object.values(table)) })
+  Object.defineProperty(table, order, { value: Object.values(table) })
   Object.freeze(table)
 }
 

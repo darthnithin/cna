@@ -1,5 +1,6 @@
 // §§23–26. The commander assigns crews, jobs and stock. Site facts, job
 // identifiers, control, positioning and the advancing railhead belong to the game.
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, type Game, type Side } from '../model.ts'
 import { issue, ready } from '../registry.ts'
@@ -81,7 +82,7 @@ const overrun = choice('engineering.overrun', z.strictObject({ unit: id }), (s, 
   issue(s, 'engineering.overrun', side, { unit: u.id, target: 'repair' })
 }, (s, side) => {
   const sites = s.registers.engineering.sites
-  return Object.values(s.units).some(u => u.status === 'active' && u.side === side &&
+  return rosterValues(s.units).some(u => u.status === 'active' && u.side === side &&
     u.kind !== 'raider' && sites[u.hex]?.repair?.owner === other(side))
 })
 

@@ -654,7 +654,7 @@ const strikeInput = z.strictObject({
 })
 type Strike = z.output<typeof strikeInput>
 export type Objective = NonNullable<Flight['objective']>
-export const hostile = (s: Game, who: Side, at: string) => Object.values(s.units)
+export const hostile = (s: Game, who: Side, at: string) => rosterValues(s.units)
   .filter(u => u.status === 'active' && u.side !== who && u.hex === at && u.kind !== 'raider' && u.id !== s.registers.recon.escort?.sas)
 
 // §41.31 refers to the §12.22 list of battalion and company targets.
@@ -971,7 +971,7 @@ export const aircombat: RulePack = {
     if (s.phase === 'airReturn') s.registers.aircombat.step = 'combat'
     else if (combatPhases.includes(s.phase) || s.phase === 'convoyRecon') s.registers.aircombat = initial(s.registers.aircombat.malta)
     if (s.phase === 'reserve' && s.phasing !== s.first) {
-      for (const u of Object.values(s.units)) if (u.side === s.first) u.airPinned = false
+      for (const u of rosterValues(s.units)) if (u.side === s.first) u.airPinned = false
     }
   },
   leave(s) {
@@ -986,7 +986,7 @@ export const aircombat: RulePack = {
       check(!pending, '§39 Resolve the remaining flight: ' + pending?.flight?.id)
     }
     if (s.phase === 'stageEnd') {
-      for (const u of Object.values(s.units)) if (u.airPinned) u.airPinned = false
+      for (const u of rosterValues(s.units)) if (u.airPinned) u.airPinned = false
       s.registers.aircombat = initial(s.registers.aircombat.malta)
     }
   },

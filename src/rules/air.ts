@@ -311,7 +311,7 @@ const setup = [
 
 
 function adjacentEnemy(s: Game, b: AirBase) {
-  return b.region === 'map' && Object.values(s.units).some(u => u.status === 'active' && u.side !== b.side &&
+  return b.region === 'map' && rosterValues(s.units).some(u => u.status === 'active' && u.side !== b.side &&
     mapDistance(u.hex, b.hex) === 1 && (s.world ? isCombat(s,u) : fighters(u)))
 }
 function vulnerable(s: Game, b: AirBase, at: string) {
@@ -340,7 +340,7 @@ function checkOccupation(s: Game) {
   const watched = new Set(sites.map(b => b.hex))
   // §§27.82–88. A lone SAS party may raid and leave the field. Another
   // occupying combat unit still takes it under the general §36.15 rule.
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (watched.has(u.hex) && isCombat(s,u) && isCommando(s,u) !== 'sas') byHex.set(u.hex,u.side)
   }
   for (const b of sites) {
@@ -563,7 +563,7 @@ function load(s: Game, group: Plane[], d: Assignment) {
     check(d.zone && !d.majorCity && siteAt(s, d.target!) !== 'city' && (!terrain || terrain === d.zone.terrain) &&
       (!d.zone.inZoc || ('resource' in c && d.zone.friendly)) &&
       (d.zone.landmark <= 2 || ('resource' in c && d.zone.friendly && d.zone.inZoc)), '§42.43–46 Invalid drop zone')
-    check(!Object.values(s.units).some(u => u.side !== first.side && u.hex === d.target && u.status === 'active'),
+    check(!rosterValues(s.units).some(u => u.side !== first.side && u.hex === d.target && u.status === 'active'),
       '§42.43 Enemy ground units occupy the drop zone')
   }
   if ('lot' in c) {
@@ -1299,7 +1299,7 @@ function enter(s: Game) {
       }
       provisionMalta(s)
       if (s.phase === 'declaration') {
-        a.deployment = Object.fromEntries(Object.values(s.units).map(u => [u.id, u.hex]))
+        a.deployment = Object.fromEntries(rosterValues(s.units).map(u => [u.id, u.hex]))
         a.replacements = Object.fromEntries(Object.values(s.registers.forces.lots)
           .filter(l => l.state === 'landed' && l.ready && l.kind === 'infantry').map(l => [l.id,l.hex]))
         a.freight = s.logistics ? structuredClone(s.depots) : {}

@@ -249,7 +249,7 @@ function suppliedPoints(s: Game, u: Unit, requested: number) {
 // on the diverted crews. Keep them out of later volleys on other groups.
 function divertLightFire(s: Game, who: Side, at: string, amount: number) {
   if (!amount) return
-  const defenders = Object.values(s.units).filter(u => u.side === who && u.hex === at && u.status === 'active')
+  const defenders = rosterValues(s.units).filter(u => u.side === who && u.hex === at && u.status === 'active')
   for (const u of defenders.sort((a, b) => Number(restricted(a)) - Number(restricted(b)))) {
     let total = 0
     const light = aaBlocks(s, u).filter(b => !heavyAA(b.model))
@@ -299,7 +299,7 @@ function groundFire(s: Game, who: Side, at: string, low: boolean, night: boolean
   for (const base of Object.values(s.registers.air.bases)) {
     if (low && base.side === who && base.hex === at && base.region === 'map' && capacity(s, base) > 0) light++
   }
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.side !== who || u.status !== 'active' || u.hex !== at || (restricted(u) && !low)) continue
     const blocks = aaBlocks(s, u).map(b => {
       // The underlying flak chart deducts the total suppression itself.

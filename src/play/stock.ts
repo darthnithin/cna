@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { emptyStock, other, type Game, type Side, type Unit } from '../model.ts'
 import { check, count, hex, id, positive, unit } from '../rules.ts'
@@ -131,7 +132,7 @@ const bonus = play('setup.bonusSupply', 'setup', 'both', '59.66C', z.strictObjec
   const reg = s.registers.transport.trucks
   // Consume the nominated group first. Fill any shortfall from unused groups
   // of the same §59.66C category already in this hex (including Tripoli).
-  const candidates = [u, ...Object.values(s.units).filter(v => v !== u && v.side === actor && v.hex === u.hex &&
+  const candidates = [u, ...rosterValues(s.units).filter(v => v !== u && v.side === actor && v.hex === u.hex &&
     v.status === 'active' && reg[v.id]?.duty === 'convoy' && airPool(v) === airPool(u))]
   let needed = depot ? 50 : 30
   const trucks: string[] = []

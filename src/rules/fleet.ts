@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import boats from '../../data/tables/axis-coastal-ships.json' with { type: 'json' }
 import chariot from '../../data/tables/chariot-raid.json' with { type: 'json' }
@@ -455,7 +456,7 @@ function endOfStage(s: Game) {
     v.crossing = v.fired = v.assigned = v.deployed = false
   }
   for (const b of Object.values(f.boats)) b.cp = 0
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.side !== 'cw' || isCommando(s, u) !== 'layforce') continue
     if (atAlexandria(f.origins[u.id]) && atAlexandria(u.hex) && u.status === 'active') {
       f.ready[u.id] = Math.min(3, (f.ready[u.id] ?? 0) + 1)
@@ -768,7 +769,7 @@ const coastal = [
       check(d.boxes === leg.boxes && d.seaHexes === leg.seaHexes, '§56.31 No legal route of this length')
     }
     seaLeg(b.hex, h, d.seaHexes, d.boxes)
-    if (p) check(!Object.values(s.units).some(u => u.status === 'active' && u.side === 'cw' && u.hex === h),
+    if (p) check(!rosterValues(s.units).some(u => u.status === 'active' && u.side === 'cw' && u.hex === h),
       '§56.33 No entry to an enemy-occupied port')
     for (const member of flotilla(s, b)) {
       debitBoat(member, d.seaHexes + d.boxes * 12.5)
@@ -819,7 +820,7 @@ export const fleet: RulePack = {
   enter(s) {
     const f = s.registers.fleet
     if (s.phase === 'declaration') {
-      for (const u of Object.values(s.units)) if (u.side === 'cw' && u.status === 'active') f.origins[u.id] = u.hex
+      for (const u of rosterValues(s.units)) if (u.side === 'cw' && u.status === 'active') f.origins[u.id] = u.hex
     }
     if (s.phase === 'arrivals' && catalog[s.scenario].start.turn === 1 && Object.keys(f.ships).length) {
       commission(s, arriving(s.turn, s.stage).filter(n => !f.ships[n]))

@@ -1,4 +1,5 @@
 /** Agent-facing land combat. All arithmetic, board facts and rolls are private. */
+import { rosterValues } from '../rosters.ts'
 import { copyGame } from '../copy.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Side, type Unit } from '../model.ts'
@@ -78,7 +79,7 @@ const present = (s: Game, at: string, side: Side) => occupied(s, at, side)
 /** Refresh OA ratings after battle or a change of motorisation. Positions
  * return to forward at the next segment, independently of these ratings. */
 function refresh(s: Game, position = false) {
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (!live(s, u)) continue
     const p = counterProfile(s, u)
     if (!p) continue
@@ -185,7 +186,7 @@ export function barrageTargets(s: Game, actor: Side): { hex: string, kind: Kind,
 // contains counts only, in the same hex and class order as the private rolls.
 function barrageGroups(s: Game, actor: Side, board: ReturnType<typeof boardIndex>) {
   const reachable = new Set<string>()
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     if (u.side !== actor || !live(s, u) || !book(s).profiles[u.id]?.barrage || u.reserve || u.airPinned || u.pinned) continue
     for (const at of neighbors(u.hex)) if (isLand(at)) reachable.add(at)
   }

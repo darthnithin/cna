@@ -161,7 +161,7 @@ const form = choice('recon.form', z.strictObject({ from: id, slot: positive.max(
     check(u.morale >= basic, '§27.12 Finish training before detaching a raider')
     issue(s, 'recon.form', actor, { ...d, slot: d.slot ?? freeSlot(s, actor), veteran: true, ...(armored ? { armored: true } : {}) })
   }, (s, actor) => s.phase === 'reorganization' && !!freeSlot(s, actor) &&
-    Object.values(s.units).some(u => u.side === actor && !u.italian && u.kind === 'recce' && u.status === 'active'))
+    rosterValues(s.units).some(u => u.side === actor && !u.italian && u.kind === 'recce' && u.status === 'active'))
 
 function ownRaiders(s: Game, actor: Side) {
   return Object.keys(s.registers.recon.raiders).map(key => s.units[key])
@@ -389,7 +389,7 @@ function sortie(s: Game, actor: Side, key: string, route: z.output<typeof path>,
   const dummy = raid && 'depot' in raid && s.depots[raid.depot]?.kind === 'dummy'
   const counterfire = raid && 'replacements' in raid && (raid.replacements === 'all' ||
     ('counterfire' in raid && (raid.counterfire ?? 0) >= 5))
-  const near = !leave && Object.values(s.units).some(v =>
+  const near = !leave && rosterValues(s.units).some(v =>
     v.side !== actor && isCombat(s, v) && distance(h, v.hex) <= 2)
   issue(s, order, actor, {
     unit: key, path: steps, ...(near ? { near } : {}), ...(raid ? { raid, outsideMajorCity: true } : {}),
@@ -487,7 +487,7 @@ const sas = choice('recon.sas', z.strictObject({ unit: id }), (s, actor, d) => {
   const victims = casualties(s, actor, u.hex, [0, 10, 25, 25, 33, 50][die - 1], true)
   issue(s, 'recon.sas', actor, { unit: d.unit, roll: die, victims })
   record(s, u, u.hex, 'sas', victims.length + ' aircraft destroyed')
-}, (s, actor) => Object.values(s.units).some(u => u.side === actor && u.status === 'active' && isCommando(s, u) === 'sas'))
+}, (s, actor) => rosterValues(s.units).some(u => u.side === actor && u.status === 'active' && isCommando(s, u) === 'sas'))
 
 const escort = choice('recon.escort', z.strictObject({ sas: id, raider: id }),
   (s, actor, d) => issue(s, 'recon.escort', actor, d),

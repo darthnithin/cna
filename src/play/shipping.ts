@@ -1,5 +1,6 @@
 // Port ownership, chart results and hidden cargo are match state. Commanders
 // choose destinations, manifests, entitlements and engineers, never outcomes.
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { catalog } from '../calendar.ts'
 import { other, type Game, type Side, type Stage } from '../model.ts'
@@ -154,7 +155,7 @@ function book(s: Game, turn: number, loads: Cargo[]) {
 // another full division. Its westernmost eligible row is the second
 // order statistic, including two divisions standing on the same row.
 function qualifyingDivision(s: Game): string | undefined {
-  const divisions = Object.values(s.units).filter(u => u.side === 'cw' && u.status === 'active' &&
+  const divisions = rosterValues(s.units).filter(u => u.side === 'cw' && u.status === 'active' &&
     (s.registers.forces.profiles[u.id]?.level === 'division' || u.stacking === 5) &&
     cells.has(u.hex) && u.hex[0] !== 'M' && stacking(s, u) === 5)
   const column = (hex: string) => hex[0] + hex.slice(-2)
@@ -238,7 +239,7 @@ const harbor = play('shipping.harbor', 'construction', 'both', '55.21–27', har
     '§24.17 Enemy control prevents harbor work')
   const rolls = d.task === 'sweep' ? Array.from({ length: p.mines }, () => roll(s)) : []
   issue(s, 'shipping.harbor', actor, { ...d, rolls })
-}, (s, actor) => !!s.world && Object.values(s.units).some(u => {
+}, (s, actor) => !!s.world && rosterValues(s.units).some(u => {
   if (u.side !== actor || u.status !== 'active' || u.work || u.pinned || u.airPinned || u.cp || u.railUsed) return false
   const rank = generalEngineer(s, u)
   if (rank !== 'battalion' && !(rank === 'hq' && actor === 'cw')) return false

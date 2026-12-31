@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { type Game, type Phase, type Side } from '../model.ts'
 import { actors, check, id } from '../rules.ts'
@@ -30,7 +31,7 @@ const reserve: PlayPack = {
       (s, actor, d) => issue(s, 'reserve.designate', actor, d)),
     play('reserve.release', 'release', 'active', '18.2', selection,
       (s, actor, d) => issue(s, 'reserve.release', actor, d),
-      (s, actor) => Object.values(s.units).some(u => u.side === actor && u.status === 'active' && u.reserve === (s.repeat ? 2 : 1))),
+      (s, actor) => rosterValues(s.units).some(u => u.side === actor && u.status === 'active' && u.reserve === (s.repeat ? 2 : 1))),
   ]
 }
 

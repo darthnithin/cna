@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import type { Game } from '../model.ts'
 import { issue } from '../registry.ts'
@@ -13,7 +14,7 @@ import { play, type PlayPack } from './types.ts'
 // unaccompanied HQ cannot stand in for German combat troops.
 function presence(s: Game) {
   if (!s.world) return
-  s.german = Object.values(s.units).some(u => u.side === 'axis' && isLand(u.hex) &&
+  s.german = rosterValues(s.units).some(u => u.side === 'axis' && isLand(u.hex) &&
     oaCounters.get(u.id)?.nation === 'de' && isCombat(s, u))
 }
 
@@ -25,7 +26,7 @@ function returnToFront(s: Game) {
   const board = boardIndex(s)
   if (!board.occupied(old, 'cw').length) return
   const german = (key: string) => oaCounters.get(key)?.nation === 'de'
-  const escort = Object.values(s.units).filter(u => u.side === 'axis' && isLand(u.hex) &&
+  const escort = rosterValues(s.units).filter(u => u.side === 'axis' && isLand(u.hex) &&
     isCombat(s, u) && !board.occupied(u.hex, 'cw').length)
     .sort((a, b) => Number(german(b.id)) - Number(german(a.id)) ||
       distance(a.hex, old) - distance(b.hex, old) || a.hex.localeCompare(b.hex, 'en'))[0]

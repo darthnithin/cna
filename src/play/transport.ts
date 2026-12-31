@@ -1,5 +1,6 @@
 // Commanders choose cargo, carriers and a route. All map, weather, enemy,
 // engineering, historical and dice inputs to those orders come from the game.
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, type Game, type Side, type Unit } from '../model.ts'
 import { roll } from '../random.ts'
@@ -59,7 +60,7 @@ export function assigned(s: Game, actor: Side, data: z.output<typeof transportCh
   // Check after assignment, so moving the actual last truck off an historical
   // battalion cannot pass the priority test by inspecting its old status.
   if (target && !s.logistics && data.duty === 'infantry' && !historicalMotorization(s, target))
-    check(!Object.values(s.units).some(u => u.status === 'active' && u.side === actor && !u.motorized &&
+    check(!rosterValues(s.units).some(u => u.status === 'active' && u.side === actor && !u.motorized &&
       historicalMotorization(s, u)), '§32.54 Supply all historically motorized infantry first')
 }
 
@@ -149,7 +150,7 @@ function motor(s: Game, actor: Side, data: z.output<typeof supply>) {
   const d = s.depots[data.depot]
   check(d && d.side === actor, '§32.32 Requires a friendly supply counter')
   const manifest = s.registers.transport.trucks
-  const carrier = Object.values(s.units).find(u => u.side === actor && u.status === 'active' &&
+  const carrier = rosterValues(s.units).find(u => u.side === actor && u.status === 'active' &&
     manifest[u.id]?.host === d.id && manifest[u.id].duty === 'supply')
   check(carrier, '§32.32 No motorization points assigned')
   const path = routeOf(s, carrier, data)
@@ -193,7 +194,7 @@ function airlift(s: Game, actor: Side, data: z.output<typeof lift>) {
     issue(s, 'transport.airlift', actor, { ...data, flight })
     return
   }
-  const units = Object.values(s.units).filter(u => u.status === 'active')
+  const units = rosterValues(s.units).filter(u => u.status === 'active')
   const hqs = units.filter(u => u.side === actor && u.kind === 'hq')
   const level = (u: Unit) => oaCounters.get(u.id)?.echelon
   const hq = hqs.find(u => u.hex === data.to && (level(u) === 'brigade' || level(u) === 'division'))
@@ -274,7 +275,7 @@ function rail(s: Game, actor: Side, data: z.output<typeof byRail>) {
   }
   if (actor === 'cw') {
     const west = Math.min(...route.map(h => easting(h)!))
-    check(!Object.values(s.units).some(u => u.side === 'axis' && isCombat(s, u) && railHex(s, u.hex) && easting(u.hex)! > west),
+    check(!rosterValues(s.units).some(u => u.side === 'axis' && isCombat(s, u) && railHex(s, u.hex) && easting(u.hex)! > west),
       '§8.78 Axis combat units cut the railway')
   }
   const first = route[0], last = route.at(-1)!
@@ -301,7 +302,7 @@ function abandon(s: Game) {
     const marker = s.registers.movement.markers[t.host ?? key]
     if (marker?.hex === u.hex && (marker.via === 'track' || marker.via === 'road')) continue
     if (!marker && neighbors(u.hex).some(h => tryRouteStep(s, h, u.hex, 'road') || tryRouteStep(s, h, u.hex, 'track'))) continue
-    const near = Object.values(s.units).filter(v => v.id !== t.host && isCombat(s, v) &&
+    const near = rosterValues(s.units).filter(v => v.id !== t.host && isCombat(s, v) &&
       distance(v.hex, u.hex) <= 3 && traversable(s, v, 3).has(u.hex))
     abandonTruck(s, u, near.some(v => v.side !== u.side), near.some(v => v.side === u.side))
   }
@@ -316,7 +317,7 @@ function recover(s: Game, actor: Side, data: z.output<typeof recovery>) {
   check(u && (!data.unit || u.side === actor), '§3.62 Identify enemy abandonment by hex')
   check(u && cells.get(u.hex)?.terrain === 'marsh' && isLand(engineer.hex) && cell(engineer.hex).terrain !== 'marsh' &&
     distance(engineer.hex, u.hex) === 1, '§53.32 Need an engineer on dry land beside the marsh')
-  check(!Object.values(s.units).some(v => v.side !== actor && isCombat(s, v) &&
+  check(!rosterValues(s.units).some(v => v.side !== actor && isCombat(s, v) &&
     (distance(v.hex, u.hex) <= 1 || distance(v.hex, engineer.hex) <= 1)), '§53.32 Enemy blocks recovery')
   issue(s, 'transport.recover', actor, { unit: u.id, engineer: engineer.id, safeDryAdjacentHex: true })
 }

@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import type { Game } from '../model.ts'
 import { routePrice, type Step } from '../rules/movement.ts'
 import { makeUnit } from '../units.ts'
@@ -24,7 +25,7 @@ export function approaching(s: Game): string | undefined {
     if (trigger?.rommel) return trigger.mover
   } else if (s.phase === 'retreat') {
     const around = neighbors(at)
-    return Object.values(s.units).find(u => u.side === 'cw' && u.status === 'active' &&
+    return rosterValues(s.units).find(u => u.side === 'cw' && u.status === 'active' &&
       u.kind !== 'raider' && u.id !== s.registers.recon.escort?.sas && around.includes(u.hex))?.id
   }
 }

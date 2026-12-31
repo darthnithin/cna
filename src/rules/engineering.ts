@@ -1,5 +1,6 @@
 // §§23–26. A project is ordered in construction, earns time at stageEnd,
 // and changes the board in the next constructionComplete step.
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import type { Game, Side, Unit } from '../model.ts'
 import { check, count, hex, id, normalizeHex, order, positive, unit, weatherAt, type RulePack } from '../rules.ts'
@@ -362,7 +363,7 @@ function requirement(s: Game, side: Side, task: Task, keys: string[], crew: Unit
       check(site.fort < (site.city || 2), '§24.48 At maximum fortification')
       check(site.fort < site.foundation || (site.terrain && !['mountain', 'marsh', 'desert', 'delta'].includes(site.terrain)),
         '§24.44 Unsuitable terrain for construction')
-      check(!pipelineBusy(s, keys[0]) && !Object.values(s.units).some(u => u.hex === keys[0] && u.work === 'construction'),
+      check(!pipelineBusy(s, keys[0]) && !rosterValues(s.units).some(u => u.hex === keys[0] && u.work === 'construction'),
         '§24.46 No other construction in fortification hex')
       return cost(3, 30)
     case 'mine': case 'dummyMine':
@@ -422,7 +423,7 @@ function startStage(s: Game, p: Project, crew: Unit[], enemyZoc: boolean, source
     || ['repairLevel', 'dismantle', 'clearMine', 'railCut'].includes(p.task)
   check(!enemyZoc || canBuildInZoc, '§24.17 Enemy ZOC blocks this project')
   // The live board already checked occupation, excluding covert raiding parties.
-  check(s.world || !Object.values(s.units).some(u => u.status === 'active' && u.side !== p.side && p.sites.includes(u.hex)),
+  check(s.world || !rosterValues(s.units).some(u => u.status === 'active' && u.side !== p.side && p.sites.includes(u.hex)),
     '§24 Enemy occupation prevents work')
   const weather = p.sites.map(k => weatherAt(s, k))
   check(!weather.includes('sand') && !weather.includes('rain'), '§24.22 Work suspended in storms')
@@ -622,7 +623,7 @@ export const engineering: RulePack = {
     }
     if (s.phase === 'declaration') {
       const w = works(s)
-      for (const u of Object.values(s.units)) {
+      for (const u of rosterValues(s.units)) {
         const m = mineAt(s, u.hex)
         if (m && !m.dummy && u.status === 'active' && mineEngineer(s, u)) w.clearers[u.id] = u.hex
       }

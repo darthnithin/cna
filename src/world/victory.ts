@@ -111,7 +111,7 @@ function italian(s: Game, board: Board) {
     return (u.side === 'cw' || u.italian) && (!p || !p.parenthesized && (p.attack > 0 || p.defense > 0))
   }
   const control = objectives(s, board, (hex, side, units) => reach[side].has(hex) && units.some(eligible))
-  const axisHasSupply = Object.values(s.units).some(u => u.side === 'axis' && home.axis.has(u.hex) &&
+  const axisHasSupply = rosterValues(s.units).some(u => u.side === 'axis' && home.axis.has(u.hex) &&
     eligible(u) && holders(s, board, u.hex).includes(u))
   return { control, axisHasSupply }
 }
@@ -134,7 +134,7 @@ function lastChance(s: Game, board: Board): VictoryFacts<'last-chance'> {
   const axisBrigadeInAlexandria = alexandria.some(hex => board.occupied(hex, 'axis').some(u =>
     isCombat(s, u) && ['brigade', 'division'].includes(effectiveLevel(s, u))))
   let axisToeOnE = 0, cwToeOnD = 0, cwSpecialToeOnD = 0
-  for (const u of Object.values(s.units)) {
+  for (const u of rosterValues(s.units)) {
     // §22.63–64 recovery crews have no TOE of their own. Tank points in
     // their custody are replacement lots, not assigned unit strength.
     if (u.status !== 'active' || ['truck', 'sgsu', 'raider', 'recovery'].includes(u.kind) || !isLand(u.hex)) continue
@@ -349,7 +349,7 @@ export function campaignFacts(s: Game): { heldCities: boolean, axisTrace?: boole
   const nearest = finder.toAny(linked, contest ? 90 : 60)
   const heldCities = contest && deltaCities.every(hex => nearest.has(hex))
   if (s.turn < 35) return { heldCities }
-  const axisTrace = Object.values(s.units).some(u => u.side === 'axis' && (nearest.get(u.hex) ?? Infinity) <= 60 &&
+  const axisTrace = rosterValues(s.units).some(u => u.side === 'axis' && (nearest.get(u.hex) ?? Infinity) <= 60 &&
     holders(s, board, u.hex).includes(u))
   return { heldCities, axisTrace }
 }

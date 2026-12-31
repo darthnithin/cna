@@ -1,3 +1,4 @@
+import { rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import capacity from '../../data/tables/axis-convoy-capacity.json' with { type: 'json' }
 import bombing from '../../data/tables/axis-convoy-bombing.json' with { type: 'json' }
@@ -625,7 +626,7 @@ export function truckRate(target: number, actor: Side) {
 function monthly(s: Game, actor: Side, preference: string[]) {
   check(!sea(s).losses.includes(actor), '§32.57 Monthly losses already settled')
   const rate = truckRate(s.turn, actor)
-  const trucks = Object.values(s.units).filter(u => u.side === actor && u.kind === 'truck' && u.status === 'active'
+  const trucks = rosterValues(s.units).filter(u => u.side === actor && u.kind === 'truck' && u.status === 'active'
     && (/^[A-E]\d{4}$/.test(u.hex) || ['Tripoli', 'Tripolitania', 'Gabes', 'Tunis'].includes(u.hex)))
   const eligible = trucks.filter(u => s.logistics || (actor === 'cw' ? /^E\d{4}$/.test(u.hex)
     : /^A\d{4}$/.test(u.hex) || ['Tripoli', 'Tripolitania', 'Gabes', 'Tunis'].includes(u.hex)))
