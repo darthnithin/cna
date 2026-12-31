@@ -10,3 +10,27 @@ Suppose a commander wants to send fuel to a tank battalion near Tobruk. The comm
 - **Enforce the rules on the map.** Check orders against terrain, hexside crossings, stacking limits, and enemy zones of control. Explain why an illegal order failed and leave the game state unchanged.
 - **Preserve fog of war.** Give each commander only the information their side is entitled to. Finding out what’s across the next ridge should take reconnaissance.
 - **Make games reproducible.** Record orders and die rolls so a game can be replayed turn by turn. Where the rules leave room for interpretation, document the ruling and its source.
+
+## Play and replay
+
+Use Node.js 24 or newer. From the project root, run
+
+```sh
+npm ci
+node src/cli.ts play --scenario last-chance --mode full --seed 1979 --log game.json --state played.json
+node src/cli.ts replay game.json --state replayed.json
+cmp played.json replayed.json
+```
+
+The two scripted commanders make their own setup, movement, air, combat and transport decisions. The engine runs the remaining mandatory procedures, rolls the dice and scores the scenario. You can also run `node src/cli.ts replay examples/last-chance.json` to check the [recorded game](examples/last-chance.json). Use `--scenario campaign` for all 333 operations stages, subject to automatic victory.
+
+- [Player protocol and bot example](docs/playing.md) explains the TypeScript API, JSON Lines interface, private views and replay format.
+- [Scenario guide](docs/scenarios.md) lists all eight starts, dates, modes and victory conditions.
+- [Decisions and independent checks](DECISIONS.md) links the September 1979 errata, indexed rulings, data comparisons and unresolved readings.
+- [Data license](data/LICENSE-DATA) and [manifest](data/checksums.json) identify the imported CC0 files. The book and map scans are not needed to run the engine.
+
+## Verify and build
+
+`npm run verify` runs the offline data comparisons, type check, tests, build and example replay. `npm run verify:scenarios` is a longer check of every scenario in every mode with both sides taking the default decisions. The former includes active play. The latter stresses the calendar, compulsory effects, scoring and exact replay.
+
+`npm run build` produces a portable `dist/` directory. Keep its files together. It includes the CLI, a JavaScript module, the data, `orders.json` and the state machine in JSON and Graphviz DOT. Run `node dist/cna.mjs --help` for commands.

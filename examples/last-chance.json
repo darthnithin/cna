@@ -1,0 +1,5360 @@
+{
+  "version": 2,
+  "options": {
+    "scenario": "last-chance",
+    "mode": "full",
+    "openingRoll": false,
+    "seed": 1979
+  },
+  "setupDice": [
+    6,
+    3,
+    5,
+    2,
+    2,
+    2,
+    1,
+    6,
+    4,
+    3,
+    2,
+    2,
+    6,
+    3,
+    6,
+    2,
+    6,
+    6,
+    5,
+    1,
+    6,
+    6,
+    2,
+    5,
+    3,
+    4,
+    4,
+    5,
+    6,
+    6,
+    4,
+    6,
+    3,
+    5,
+    6,
+    6,
+    6,
+    5,
+    5,
+    5,
+    4,
+    6,
+    5,
+    5,
+    1,
+    3,
+    3,
+    2,
+    6,
+    5,
+    5,
+    6,
+    5,
+    4,
+    6,
+    3,
+    5,
+    3,
+    6,
+    3,
+    3,
+    3,
+    6,
+    1,
+    6,
+    5,
+    5,
+    4,
+    1,
+    3,
+    4,
+    4,
+    6,
+    5,
+    4,
+    2,
+    5,
+    3,
+    5,
+    6,
+    2,
+    6,
+    3,
+    1,
+    3,
+    2,
+    3,
+    1,
+    4
+  ],
+  "actions": [
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "setup",
+      "actor": "axis",
+      "name": "setup.load",
+      "data": {
+        "truck": "truck:axis:convoy:0:medium:0",
+        "cargo": {
+          "fuel": 612,
+          "ammo": 20,
+          "water": 200,
+          "stores": 45
+        }
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "setup",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "setup",
+      "actor": "cw",
+      "name": "setup.load",
+      "data": {
+        "truck": "truck:cw:air:1:heavy:0",
+        "cargo": {
+          "fuel": 1262,
+          "ammo": 40,
+          "water": 400,
+          "stores": 90
+        }
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "setup",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "railPlan",
+      "actor": "cw",
+      "name": "railPlan",
+      "data": {
+        "turn": 102,
+        "stage": 3
+      },
+      "dice": [
+        2,
+        5
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airDesignation",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airDesignation",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "strategicAssignment",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "strategicAssignment",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        6,
+        5
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "convoySchedule",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "convoySchedule",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "convoyRecon",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "convoyLanes",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "convoyLanes",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "convoyBattle",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "convoyBattle",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "stores",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "stores",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "declaration",
+      "actor": "axis",
+      "name": "declare",
+      "data": {
+        "first": "axis"
+      },
+      "dice": [
+        3,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "water"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "water",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "water",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3,
+        1,
+        2,
+        4,
+        2,
+        1,
+        1,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "reorganization"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "reorganization",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "reorganization",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "attrition"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "attrition",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "attrition",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "constructionComplete"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "constructionComplete",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "constructionComplete",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "construction",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "construction",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "trainingComplete"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "trainingComplete",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "trainingComplete",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "training",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "training",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "distribution"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "distribution",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "distribution",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "shipping"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "shipping",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "shipping",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "arrivals",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "arrivals",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "fleetAssignment",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "fleetAssignment",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "fleetRepair",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "fleetRepair",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airAssignment",
+      "actor": "axis",
+      "name": "air.assign",
+      "data": {
+        "id": "scout:axis:102:1",
+        "planes": [
+          "plane:opening:german:260"
+        ],
+        "mission": "recon",
+        "target": "E3101"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airAssignment",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airAssignment",
+      "actor": "cw",
+      "name": "air.assign",
+      "data": {
+        "id": "scout:cw:102:1",
+        "planes": [
+          "plane:opening:cw:5"
+        ],
+        "mission": "recon",
+        "target": "D3133"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airAssignment",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airDeployment",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airDeployment",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airCombat",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airCombat",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "suppression",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "suppression",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "flak",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "flak",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        2,
+        5,
+        2,
+        3
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airMission",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airMission",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airReturn",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "airReturn",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "reserve",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "movement",
+      "actor": "axis",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:it:23rd-bersaglieri-mtr-bn",
+        "path": [
+          "D3232"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "movement",
+      "actor": "axis",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:de:i-kroh-bn",
+        "path": [
+          "D2832"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "movement",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "breakdown",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "breakdown",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "position",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "position",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        4,
+        5,
+        5,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        5,
+        1,
+        3,
+        3,
+        1,
+        6,
+        5,
+        4,
+        5,
+        1,
+        3,
+        4,
+        1,
+        6,
+        1,
+        2,
+        3,
+        1,
+        5,
+        5,
+        3,
+        2,
+        3,
+        2,
+        1,
+        3,
+        6,
+        6,
+        6,
+        3,
+        2,
+        5,
+        2,
+        2,
+        5,
+        5,
+        2,
+        2,
+        4,
+        1,
+        4,
+        4,
+        4,
+        3,
+        2,
+        5,
+        5,
+        1,
+        2,
+        1,
+        2,
+        2,
+        6,
+        2,
+        2,
+        6,
+        6,
+        4,
+        1,
+        1,
+        2,
+        1,
+        1,
+        5,
+        3,
+        6,
+        6,
+        1,
+        4,
+        3,
+        4,
+        4,
+        6,
+        1,
+        5,
+        6,
+        6,
+        6,
+        6,
+        3,
+        4,
+        5,
+        3,
+        3,
+        4,
+        1,
+        6,
+        5,
+        4,
+        4,
+        3,
+        2,
+        6,
+        2,
+        5,
+        3,
+        6,
+        2,
+        2,
+        6,
+        2,
+        3,
+        6,
+        2,
+        6,
+        3,
+        5,
+        3,
+        6,
+        2,
+        3,
+        2,
+        6,
+        3,
+        2,
+        6,
+        1,
+        6,
+        5,
+        2,
+        6,
+        2,
+        1,
+        5,
+        6,
+        6,
+        1,
+        5,
+        4,
+        5,
+        5,
+        3,
+        1,
+        2,
+        2,
+        2,
+        4,
+        4,
+        4,
+        4,
+        4,
+        6,
+        3,
+        4,
+        1,
+        2,
+        3,
+        3,
+        1,
+        5,
+        6,
+        4,
+        6,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "barragePlan",
+      "actor": "axis",
+      "name": "combat.barragePlan",
+      "data": {
+        "target": {
+          "hex": "D3033",
+          "kind": "infantry",
+          "number": 1
+        },
+        "guns": [
+          {
+            "unit": "unit:de:i-220-arty-bn",
+            "toe": 6
+          }
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "barragePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "barragePlan",
+      "actor": "cw",
+      "name": "combat.barragePlan",
+      "data": {
+        "target": {
+          "hex": "D2533",
+          "kind": "infantry",
+          "number": 1
+        },
+        "guns": [
+          {
+            "unit": "unit:cw:74-fld",
+            "toe": 6
+          }
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "barragePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        4,
+        1,
+        4,
+        5,
+        6,
+        5,
+        2,
+        3
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "barrage",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "barrage",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "retreat",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "forcePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "forcePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        6,
+        4,
+        2,
+        1,
+        5,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "antiArmor",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "antiArmor",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "combat.assault",
+      "data": {
+        "target": "E2501"
+      },
+      "dice": [
+        2,
+        1,
+        4,
+        4,
+        3,
+        1,
+        6,
+        5
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        2,
+        1,
+        5,
+        2,
+        1,
+        4,
+        2,
+        1,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3,
+        3,
+        5,
+        3,
+        1,
+        6,
+        4,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        1,
+        4,
+        3,
+        1,
+        3,
+        5,
+        6,
+        6,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "release",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "trucks",
+      "actor": "axis",
+      "name": "transport.move",
+      "data": {
+        "truck": "truck:axis:convoy:0:light:0",
+        "path": [
+          "D3231"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "trucks",
+      "actor": "axis",
+      "name": "transport.unload",
+      "data": {
+        "truck": "truck:axis:convoy:0:light:0",
+        "depot": "depot:axis:27",
+        "resource": "fuel",
+        "amount": 12
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "trucks",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "rail",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "towing",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "repair",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "reserve",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "movement",
+      "actor": "cw",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:cw:9-auscav",
+        "path": [
+          "D3133"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "reaction",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "movement",
+      "actor": "cw",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:cw:2-28-aus",
+        "path": [
+          "E2901"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "reaction",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "movement",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "breakdown",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "breakdown",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "position",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "position",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        1,
+        2,
+        4,
+        1,
+        5,
+        4,
+        3,
+        5,
+        6,
+        3,
+        5,
+        2,
+        1,
+        2,
+        5,
+        5,
+        1,
+        6,
+        3,
+        3,
+        4,
+        5,
+        1,
+        4,
+        5,
+        4,
+        6,
+        1,
+        1,
+        6,
+        4,
+        3,
+        4,
+        2,
+        4,
+        5,
+        1,
+        1,
+        5,
+        6,
+        5,
+        1,
+        3,
+        6,
+        6,
+        1,
+        4,
+        6,
+        1,
+        4,
+        2,
+        2,
+        5,
+        2,
+        2,
+        2,
+        3,
+        4,
+        1,
+        6,
+        3,
+        5,
+        6,
+        2,
+        5,
+        4,
+        4,
+        1,
+        5,
+        5,
+        3,
+        5,
+        6,
+        6,
+        3,
+        2,
+        5,
+        6,
+        4,
+        2,
+        3,
+        4,
+        5,
+        1,
+        2,
+        1,
+        5,
+        6,
+        6,
+        2,
+        5,
+        1,
+        4,
+        4,
+        2,
+        6,
+        6,
+        6,
+        5,
+        4,
+        3,
+        1,
+        1,
+        3,
+        2,
+        3,
+        4,
+        4,
+        3,
+        2,
+        1,
+        2,
+        6,
+        5,
+        2,
+        4,
+        6,
+        6,
+        2,
+        6,
+        1,
+        6,
+        3,
+        3,
+        6,
+        3,
+        3,
+        3,
+        3,
+        6,
+        3,
+        5,
+        2,
+        6,
+        6,
+        4,
+        3,
+        6,
+        6,
+        2,
+        1,
+        2,
+        6,
+        6,
+        2,
+        1,
+        2,
+        1,
+        6,
+        5,
+        2,
+        6,
+        5,
+        4,
+        3,
+        3,
+        1,
+        4,
+        3,
+        2,
+        4,
+        3,
+        1,
+        5,
+        6,
+        1,
+        3,
+        6,
+        1,
+        6,
+        5,
+        2,
+        2,
+        1,
+        4,
+        6,
+        5,
+        3,
+        2,
+        5,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "barragePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "barragePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "barrage",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "barrage",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "retreat",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "forcePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "forcePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        4,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "antiArmor",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "antiArmor",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "combat.assault",
+      "data": {
+        "target": "D2533"
+      },
+      "dice": [
+        1,
+        5,
+        5,
+        5,
+        1,
+        6,
+        3,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        1,
+        5,
+        4,
+        6,
+        5,
+        2,
+        2,
+        5
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        6,
+        5,
+        1,
+        6,
+        3,
+        4,
+        2,
+        4,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        2,
+        1,
+        6,
+        6,
+        2,
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "release",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "trucks",
+      "actor": "cw",
+      "name": "transport.move",
+      "data": {
+        "truck": "truck:cw:convoy:0:light:3",
+        "path": [
+          "E2901"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "trucks",
+      "actor": "cw",
+      "name": "transport.unload",
+      "data": {
+        "truck": "truck:cw:convoy:0:light:3",
+        "depot": "depot:cw:3",
+        "resource": "fuel",
+        "amount": 12
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "trucks",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "rail",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "towing",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 1,
+      "phase": "repair",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "declaration",
+      "actor": "axis",
+      "name": "declare",
+      "data": {
+        "first": "axis"
+      },
+      "dice": [
+        4,
+        6
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "water"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "water",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "water",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3,
+        1,
+        1,
+        1,
+        6,
+        6,
+        3,
+        2,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "reorganization"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "reorganization",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "reorganization",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "attrition"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "attrition",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "attrition",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "constructionComplete"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "constructionComplete",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "constructionComplete",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "construction",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "construction",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "trainingComplete"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "trainingComplete",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "trainingComplete",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "training",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "training",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "distribution"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "distribution",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "distribution",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "shipping"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "shipping",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "shipping",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "arrivals",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "arrivals",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "fleetAssignment",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "fleetAssignment",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "fleetRepair",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "fleetRepair",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airAssignment",
+      "actor": "axis",
+      "name": "air.assign",
+      "data": {
+        "id": "scout:axis:102:2",
+        "planes": [
+          "plane:opening:german:261"
+        ],
+        "mission": "recon",
+        "target": "D3133"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airAssignment",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airAssignment",
+      "actor": "cw",
+      "name": "air.assign",
+      "data": {
+        "id": "scout:cw:102:2",
+        "planes": [
+          "plane:opening:cw:6"
+        ],
+        "mission": "recon",
+        "target": "D3132"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airAssignment",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airDeployment",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airDeployment",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airCombat",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airCombat",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "suppression",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "suppression",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "flak",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "flak",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        6,
+        4,
+        5,
+        3,
+        4,
+        2,
+        5,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airMission",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airMission",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airReturn",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airReturn",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airMaintenance",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "airMaintenance",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        5
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "reserve",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "movement",
+      "actor": "axis",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:de:i-8-pz-bn",
+        "path": [
+          "D3231"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "movement",
+      "actor": "axis",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:it:viiim-tank-bn",
+        "path": [
+          "D2633"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "reaction",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "movement",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "breakdown",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "breakdown",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        2,
+        1,
+        4,
+        2,
+        4,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "position",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "position",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        6,
+        4,
+        5,
+        2,
+        3,
+        5,
+        4,
+        6,
+        2,
+        5,
+        5,
+        3,
+        5,
+        1,
+        4,
+        4,
+        2,
+        2,
+        6,
+        6,
+        2,
+        5,
+        2,
+        3,
+        1,
+        1,
+        2,
+        5,
+        2,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        5,
+        6,
+        3,
+        2,
+        6,
+        5,
+        2,
+        6,
+        5,
+        6,
+        6,
+        5,
+        3,
+        4,
+        5,
+        3,
+        2,
+        3,
+        5,
+        2,
+        6,
+        1,
+        6,
+        1,
+        3,
+        1,
+        1,
+        6,
+        6,
+        6,
+        6,
+        5,
+        2,
+        5,
+        1,
+        1,
+        5,
+        4,
+        4,
+        6,
+        3,
+        4,
+        4,
+        3,
+        4,
+        6,
+        1,
+        2,
+        2,
+        2,
+        1,
+        6,
+        1,
+        2,
+        5,
+        4,
+        4,
+        1,
+        6,
+        4,
+        4,
+        4,
+        4,
+        2,
+        5,
+        2,
+        3,
+        6,
+        6,
+        2,
+        2,
+        4,
+        4,
+        2,
+        5,
+        6,
+        3,
+        5,
+        2,
+        4,
+        2,
+        4,
+        5,
+        6,
+        4,
+        6,
+        6,
+        6,
+        2,
+        3,
+        5,
+        3,
+        1,
+        5,
+        5,
+        4,
+        1,
+        3,
+        4,
+        3,
+        4,
+        4,
+        6,
+        1,
+        5,
+        1,
+        6,
+        3,
+        3,
+        2,
+        4,
+        6,
+        4,
+        6,
+        4,
+        2,
+        3,
+        5,
+        2,
+        4,
+        5,
+        5,
+        2,
+        5,
+        4,
+        2,
+        6,
+        1,
+        5,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        3,
+        2,
+        4,
+        5,
+        4,
+        1,
+        3,
+        6,
+        2,
+        1,
+        4,
+        3,
+        2,
+        2,
+        2,
+        2,
+        1,
+        4,
+        1,
+        4,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "barragePlan",
+      "actor": "axis",
+      "name": "combat.barragePlan",
+      "data": {
+        "target": {
+          "hex": "D3033",
+          "kind": "infantry",
+          "number": 1
+        },
+        "guns": [
+          {
+            "unit": "unit:it:61st-regt-mtr-hq",
+            "toe": 2
+          }
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "barragePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "barragePlan",
+      "actor": "cw",
+      "name": "combat.barragePlan",
+      "data": {
+        "target": {
+          "hex": "D2533",
+          "kind": "infantry",
+          "number": 1
+        },
+        "guns": [
+          {
+            "unit": "unit:cw:74-fld",
+            "toe": 6
+          }
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "barragePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        5,
+        2,
+        3,
+        1,
+        5,
+        5,
+        2,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "barrage",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "barrage",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "retreat",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "forcePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "forcePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        4,
+        3,
+        3,
+        3,
+        1,
+        3,
+        3,
+        4,
+        6,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "antiArmor",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "antiArmor",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "combat.assault",
+      "data": {
+        "target": "E2501"
+      },
+      "dice": [
+        3,
+        4,
+        1,
+        5,
+        5,
+        2,
+        6,
+        4,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        2,
+        4,
+        1,
+        6,
+        6,
+        6,
+        1,
+        4,
+        5
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        5,
+        4,
+        1,
+        5,
+        1,
+        2,
+        3,
+        3,
+        6
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        1,
+        5,
+        4,
+        6,
+        2,
+        3,
+        3,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        6,
+        5,
+        2,
+        2,
+        5,
+        4,
+        1,
+        4,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        6,
+        4,
+        2,
+        5,
+        1,
+        4,
+        4,
+        6,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "release",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "trucks",
+      "actor": "axis",
+      "name": "transport.move",
+      "data": {
+        "truck": "truck:axis:convoy:0:medium:0",
+        "path": [
+          "D3231"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "trucks",
+      "actor": "axis",
+      "name": "transport.unload",
+      "data": {
+        "truck": "truck:axis:convoy:0:medium:0",
+        "depot": "depot:axis:27",
+        "resource": "fuel",
+        "amount": 12
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "trucks",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "rail",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "towing",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "repair",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "reserve",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "movement",
+      "actor": "cw",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:cw:1-6-rajrf",
+        "path": [
+          "E3001"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "movement",
+      "actor": "cw",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:cw:1-5-qns",
+        "path": [
+          "D2433"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "reaction",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "movement",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "breakdown",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "breakdown",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        2,
+        6
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "position",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "position",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        4,
+        6,
+        2,
+        6,
+        5,
+        6,
+        5,
+        4,
+        5,
+        6,
+        2,
+        6,
+        6,
+        4,
+        2,
+        2,
+        1,
+        6,
+        6,
+        4,
+        5,
+        2,
+        2,
+        3,
+        5,
+        1,
+        5,
+        3,
+        1,
+        4,
+        3,
+        1,
+        3,
+        2,
+        3,
+        3,
+        5,
+        4,
+        5,
+        6,
+        4,
+        4,
+        3,
+        1,
+        4,
+        2,
+        1,
+        1,
+        4,
+        4,
+        2,
+        5,
+        1,
+        3,
+        2,
+        5,
+        1,
+        6,
+        6,
+        2,
+        3,
+        1,
+        1,
+        6,
+        2,
+        4,
+        3,
+        4,
+        5,
+        1,
+        5,
+        5,
+        1,
+        2,
+        2,
+        3,
+        4,
+        4,
+        2,
+        4,
+        3,
+        2,
+        4,
+        2,
+        5,
+        5,
+        1,
+        2,
+        1,
+        3,
+        4,
+        2,
+        3,
+        1,
+        2,
+        3,
+        5,
+        6,
+        5,
+        1,
+        1,
+        1,
+        1,
+        1,
+        5,
+        3,
+        2,
+        4,
+        2,
+        4,
+        4,
+        2,
+        5,
+        3,
+        6,
+        6,
+        3,
+        2,
+        4,
+        1,
+        3,
+        6,
+        2,
+        1,
+        6,
+        6,
+        4,
+        3,
+        6,
+        4,
+        3,
+        6,
+        6,
+        6,
+        1,
+        1,
+        2,
+        6,
+        2,
+        1,
+        2,
+        3,
+        4,
+        3,
+        1,
+        1,
+        1,
+        5,
+        3,
+        5,
+        1,
+        3,
+        1,
+        5,
+        2,
+        1,
+        6,
+        5,
+        2,
+        6,
+        6,
+        1,
+        6,
+        2,
+        1,
+        4,
+        2,
+        5,
+        3,
+        4,
+        3,
+        5,
+        5,
+        6,
+        3,
+        1,
+        2,
+        1,
+        5,
+        5,
+        4,
+        4,
+        1,
+        1,
+        6,
+        3,
+        3,
+        2,
+        1,
+        6,
+        1,
+        5,
+        3,
+        2,
+        4,
+        3,
+        4,
+        4,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "barragePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "barragePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "barrage",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "barrage",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "retreat",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "forcePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "forcePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        5,
+        1,
+        6,
+        5,
+        2,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "antiArmor",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "antiArmor",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "combat.assault",
+      "data": {
+        "target": "D2432"
+      },
+      "dice": [
+        1,
+        1,
+        6,
+        4,
+        3,
+        3,
+        6,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        5,
+        4,
+        1,
+        2,
+        4,
+        3,
+        4,
+        1,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        5,
+        5,
+        3,
+        6,
+        2,
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        2,
+        4,
+        6,
+        3,
+        6,
+        3,
+        4,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        2,
+        1,
+        5,
+        6,
+        4,
+        2,
+        5,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "release",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "trucks",
+      "actor": "cw",
+      "name": "transport.move",
+      "data": {
+        "truck": "truck:cw:convoy:0:medium:3",
+        "path": [
+          "E2901"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "trucks",
+      "actor": "cw",
+      "name": "transport.unload",
+      "data": {
+        "truck": "truck:cw:convoy:0:medium:3",
+        "depot": "depot:cw:3",
+        "resource": "fuel",
+        "amount": 12
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "trucks",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "rail",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "towing",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 2,
+      "phase": "repair",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "declaration",
+      "actor": "axis",
+      "name": "declare",
+      "data": {
+        "first": "axis"
+      },
+      "dice": [
+        6,
+        3,
+        6
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "water"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "water",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "water",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        6,
+        3,
+        5,
+        5,
+        1,
+        6,
+        5,
+        5,
+        6,
+        5,
+        6,
+        6,
+        6,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "reorganization"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "reorganization",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "reorganization",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "attrition"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "attrition",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "attrition",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "constructionComplete"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "constructionComplete",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "constructionComplete",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "construction",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "construction",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "trainingComplete"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "trainingComplete",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "trainingComplete",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "training",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "training",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "distribution"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "distribution",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "distribution",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "organization",
+      "actor": "axis",
+      "name": "select",
+      "data": {
+        "segment": "shipping"
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "shipping",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "shipping",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "arrivals",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "arrivals",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "fleetAssignment",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "fleetAssignment",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "fleetRepair",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "fleetRepair",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airAssignment",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airAssignment",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airDeployment",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airDeployment",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airCombat",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airCombat",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "suppression",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "suppression",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "flak",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "flak",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airMission",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airMission",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airReturn",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airReturn",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airMaintenance",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "airMaintenance",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "reserve",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "movement",
+      "actor": "axis",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:it:v-186-bn",
+        "path": [
+          "D2632"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "movement",
+      "actor": "axis",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:de:i-8-pz-bn",
+        "path": [
+          "D3132"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "movement",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "breakdown",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "breakdown",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        1,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "position",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "position",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3,
+        5,
+        4,
+        6,
+        4,
+        4,
+        4,
+        6,
+        1,
+        6,
+        4,
+        5,
+        3,
+        5,
+        6,
+        4,
+        5,
+        3,
+        4,
+        6,
+        5,
+        6,
+        4,
+        1,
+        2,
+        1,
+        1,
+        4,
+        2,
+        1,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        2,
+        5,
+        4,
+        2,
+        6,
+        3,
+        2,
+        3,
+        3,
+        6,
+        1,
+        3,
+        6,
+        2,
+        1,
+        1,
+        6,
+        4,
+        3,
+        2,
+        3,
+        2,
+        1,
+        3,
+        2,
+        4,
+        3,
+        3,
+        5,
+        2,
+        5,
+        5,
+        3,
+        4,
+        4,
+        4,
+        6,
+        3,
+        6,
+        5,
+        1,
+        1,
+        5,
+        2,
+        2,
+        3,
+        5,
+        4,
+        6,
+        6,
+        6,
+        3,
+        6,
+        2,
+        3,
+        6,
+        2,
+        5,
+        4,
+        6,
+        3,
+        4,
+        3,
+        1,
+        5,
+        5,
+        1,
+        5,
+        1,
+        3,
+        1,
+        5,
+        6,
+        5,
+        5,
+        3,
+        5,
+        6,
+        6,
+        3,
+        4,
+        6,
+        6,
+        3,
+        6,
+        4,
+        3,
+        4,
+        4,
+        2,
+        4,
+        1,
+        2,
+        6,
+        6,
+        2,
+        4,
+        4,
+        2,
+        1,
+        2,
+        5,
+        1,
+        4,
+        2,
+        3,
+        4,
+        4,
+        4,
+        1,
+        1,
+        1,
+        6,
+        5,
+        1,
+        2,
+        1,
+        3,
+        5,
+        1,
+        3,
+        2,
+        2,
+        5,
+        1,
+        3,
+        1,
+        3,
+        5,
+        3,
+        6,
+        2,
+        2,
+        2,
+        4,
+        2,
+        4,
+        2,
+        5,
+        4,
+        4,
+        3,
+        3,
+        4,
+        1,
+        5,
+        3,
+        2,
+        5,
+        5,
+        3,
+        6,
+        1,
+        5,
+        3,
+        1,
+        4,
+        1,
+        3,
+        4,
+        5,
+        1,
+        6,
+        3,
+        6,
+        6,
+        2,
+        3,
+        3,
+        5,
+        1,
+        6,
+        2,
+        3,
+        5,
+        2,
+        6,
+        5,
+        2,
+        5,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "barragePlan",
+      "actor": "axis",
+      "name": "combat.barragePlan",
+      "data": {
+        "target": {
+          "hex": "D2433",
+          "kind": "infantry",
+          "number": 1
+        },
+        "guns": [
+          {
+            "unit": "unit:it:27th-infantry-regt-hq",
+            "toe": 1
+          }
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "barragePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "barragePlan",
+      "actor": "cw",
+      "name": "combat.barragePlan",
+      "data": {
+        "target": {
+          "hex": "D2432",
+          "kind": "infantry",
+          "number": 1
+        },
+        "guns": [
+          {
+            "unit": "unit:cw:57-fld",
+            "toe": 6
+          }
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "barragePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        5,
+        2,
+        1,
+        1,
+        2,
+        6,
+        5,
+        6
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "barrage",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "barrage",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "retreat",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "forcePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "forcePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        1,
+        4,
+        6,
+        1,
+        4,
+        1,
+        4,
+        6,
+        5,
+        6
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "antiArmor",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "antiArmor",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "combat.assault",
+      "data": {
+        "target": "D2433"
+      },
+      "dice": [
+        3,
+        2,
+        4,
+        2,
+        4,
+        4,
+        2,
+        4,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        1,
+        3,
+        1,
+        6,
+        1,
+        6,
+        2,
+        3
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        2,
+        5,
+        5,
+        2,
+        1,
+        1,
+        4,
+        5,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        6,
+        6,
+        2,
+        6,
+        1,
+        4,
+        1,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        4,
+        5,
+        3,
+        2,
+        3,
+        3,
+        2,
+        4,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3,
+        1,
+        1,
+        1,
+        5,
+        5,
+        6,
+        6,
+        6
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        2,
+        4,
+        3,
+        5,
+        5,
+        3,
+        5,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "release",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "trucks",
+      "actor": "axis",
+      "name": "transport.move",
+      "data": {
+        "truck": "truck:axis:convoy:0:heavy:0",
+        "path": [
+          "D3231"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "trucks",
+      "actor": "axis",
+      "name": "transport.unload",
+      "data": {
+        "truck": "truck:axis:convoy:0:heavy:0",
+        "depot": "depot:axis:27",
+        "resource": "fuel",
+        "amount": 12
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "trucks",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "towing",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "repair",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "reserve",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "movement",
+      "actor": "cw",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:cw:50-rtr",
+        "path": [
+          "D3032"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "reaction",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "movement",
+      "actor": "cw",
+      "name": "movement.move",
+      "data": {
+        "unit": "unit:cw:1-6-rajrf",
+        "path": [
+          "D3033"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "reaction",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "movement",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "breakdown",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "breakdown",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3,
+        4,
+        4,
+        3
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "position",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "position",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        1,
+        3,
+        3,
+        2,
+        5,
+        3,
+        2,
+        5,
+        3,
+        5,
+        3,
+        3,
+        3,
+        3,
+        6,
+        4,
+        6,
+        1,
+        5,
+        3,
+        4,
+        5,
+        4,
+        5,
+        3,
+        1,
+        3,
+        6,
+        4,
+        2,
+        6,
+        1,
+        1,
+        3,
+        2,
+        2,
+        1,
+        5,
+        6,
+        2,
+        2,
+        5,
+        6,
+        6,
+        6,
+        2,
+        2,
+        1,
+        6,
+        4,
+        6,
+        1,
+        6,
+        1,
+        2,
+        4,
+        3,
+        3,
+        2,
+        5,
+        3,
+        6,
+        3,
+        6,
+        5,
+        4,
+        1,
+        1,
+        3,
+        1,
+        4,
+        4,
+        3,
+        5,
+        3,
+        2,
+        6,
+        5,
+        1,
+        2,
+        5,
+        5,
+        4,
+        4,
+        4,
+        5,
+        3,
+        2,
+        6,
+        5,
+        4,
+        2,
+        2,
+        4,
+        6,
+        2,
+        6,
+        2,
+        5,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        2,
+        5,
+        3,
+        5,
+        1,
+        3,
+        2,
+        4,
+        6,
+        1,
+        6,
+        3,
+        6,
+        2,
+        6,
+        4,
+        6,
+        6,
+        1,
+        3,
+        1,
+        4,
+        2,
+        4,
+        1,
+        5,
+        4,
+        6,
+        6,
+        2,
+        6,
+        3,
+        3,
+        6,
+        1,
+        5,
+        2,
+        4,
+        1,
+        2,
+        1,
+        1,
+        2,
+        2,
+        3,
+        1,
+        4,
+        4,
+        1,
+        6,
+        3,
+        1,
+        4,
+        1,
+        4,
+        4,
+        3,
+        6,
+        2,
+        4,
+        6,
+        5,
+        2,
+        2,
+        4,
+        2,
+        4,
+        2,
+        1,
+        3,
+        3,
+        3,
+        3,
+        5,
+        5,
+        6,
+        4,
+        5,
+        3,
+        1,
+        1,
+        4,
+        5,
+        2,
+        2,
+        2,
+        4,
+        1,
+        5,
+        1,
+        5,
+        5,
+        5,
+        4,
+        6,
+        1,
+        4,
+        1,
+        5,
+        3,
+        4,
+        4,
+        5,
+        5,
+        2,
+        6,
+        6,
+        1,
+        4,
+        5,
+        2,
+        2,
+        1,
+        1
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "barragePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "barragePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "barrage",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "barrage",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "retreat",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "forcePlan",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "forcePlan",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        2,
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "antiArmor",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "antiArmor",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "combat.assault",
+      "data": {
+        "target": "D2432"
+      },
+      "dice": [
+        1,
+        3,
+        1,
+        2,
+        3,
+        5,
+        6,
+        3,
+        3
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        1,
+        2,
+        6,
+        1,
+        4,
+        2,
+        5,
+        2
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3,
+        1,
+        3,
+        1,
+        4,
+        3,
+        3,
+        3,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3,
+        6,
+        1,
+        5,
+        4,
+        5,
+        6,
+        6
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3,
+        4,
+        4,
+        4,
+        2,
+        3,
+        1,
+        4
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": [
+        3,
+        6,
+        6,
+        2,
+        3,
+        2,
+        2,
+        3
+      ]
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "assault",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "release",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "trucks",
+      "actor": "cw",
+      "name": "transport.move",
+      "data": {
+        "truck": "truck:cw:convoy:0:heavy:3",
+        "path": [
+          "E2901"
+        ]
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "trucks",
+      "actor": "cw",
+      "name": "transport.unload",
+      "data": {
+        "truck": "truck:cw:convoy:0:heavy:3",
+        "depot": "depot:cw:3",
+        "resource": "fuel",
+        "amount": 12
+      },
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "trucks",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "towing",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "repair",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "strategicReturn",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "strategicReturn",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "strategicMaintenance",
+      "actor": "axis",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    },
+    {
+      "turn": 102,
+      "stage": 3,
+      "phase": "strategicMaintenance",
+      "actor": "cw",
+      "name": "pass",
+      "data": {},
+      "dice": []
+    }
+  ],
+  "stateHash": "de89c3ed0a9ce60dae5e7f653946357efaabe60f1c520b4d00a0871543f6267d"
+}

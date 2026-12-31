@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   createMatch, replay, orderCatalog, orderSchema, playBots, statechart,
@@ -198,6 +199,8 @@ test('two independent scripted commanders play every Last Chance stage in full m
   assert.ok(rolls>0)
   assert.throws(()=>match.submit({actor:'cw',name:'pass'}),/over/)
   const raw=JSON.stringify(log)
+  const sample = JSON.parse(readFileSync(new URL('../examples/last-chance.json', import.meta.url), 'utf8'))
+  assert.deepStrictEqual(log, sample, 'Record a fresh example if the approved rules or scripts changed')
   const repeated=replay(JSON.parse(raw))
   assert.deepStrictEqual(repeated.snapshot(),final)
   assert.deepStrictEqual(repeated.log(),log)

@@ -43,4 +43,4 @@ JS
 
 Retreat leaves five Guard strength points in C3923 at zero cohesion. Standing adds ten percentage points of losses, leaving four in C3922 at −3 cohesion. In the second branch the Guards still occupy the objective, so the engine rejects the Axis advance at event 65. Choose a new move from that branch.
 
-[Four regression tests](../tests/battle-example.test.ts) check both outcomes, the reaction interrupt, reserve release and the handover. Run them with `node --test tests/battle-example.test.ts`.
+[Four regression tests](../battle-example.test.ts) check both outcomes, the reaction interrupt, reserve release and the handover. Run them with `node --test tests/battle-example.test.ts`.

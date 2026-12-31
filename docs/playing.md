@@ -1,0 +1,87 @@
+# Running two commanders
+
+The host owns one match. At each decision it asks the current commander for one order, applies it atomically and checks who goes next. Either side can interrupt the other, including during movement and combat. The program finishes when `match.actor` is `null` and `match.result` contains the verdict. A game needs no map input, die rolls or scoring decisions from the host.
+
+## Run a game
+
+```sh
+node src/cli.ts scenarios
+node src/cli.ts play --scenario last-chance --mode full --seed 1979 --log game.json --state end.json
+node src/cli.ts replay game.json --state again.json
+cmp end.json again.json
+```
+
+In the [recorded example](../examples/last-chance.json) each side changes an opening load. During three stages both sides send aircraft on reconnaissance, move land units, plan artillery barrages, resolve assaults, drive trucks and unload fuel. The [scripted commanders](../src/bots.ts) use a short list of priorities and leave many optional orders unused. These scripts exercise the protocol. They make no claim to play well.
+
+Choose one of the [eight scenarios](scenarios.md). The CLI starts with `last-chance` and the library with `campaign`. Both default to `full` mode and seed 1979. The seed is an unsigned 32-bit integer. Select `land` for land operations with abstract air and supply, `air` to add detailed air operations, `logistics` for detailed supply with abstract air, or `full` for both. `--opening-roll` contests the historical first initiative where permitted. `--earned-aces` selects §40.18 for the full-length `campaign` in `air` or `full` mode.
+
+## Write a bot in TypeScript
+
+Save this alongside the repository's `src` directory and run it with Node.js 24 or newer. To run with the built package, change the import to `./dist/index.mjs`.
+
+```ts
+import assert from 'node:assert/strict'
+import { createMatch, replay, scriptedBot } from './src/index.ts'
+
+const match = createMatch({ scenario: 'last-chance', mode: 'full', seed: 1979 })
+const bots = { axis: scriptedBot(), cw: scriptedBot() }
+const ports = { axis: match.port('axis'), cw: match.port('cw') }
+while (match.actor) {
+  const side = match.actor
+  const decision = bots[side](ports[side])
+  match.submit({ ...decision, actor: side })
+}
+const log = JSON.parse(JSON.stringify(match.log()))
+const copy = replay(log)
+assert.deepStrictEqual(copy.snapshot(), match.snapshot())
+assert.deepStrictEqual(copy.log(), log)
+console.log(match.result, match.hash)
+```
+
+Replace either function in `bots` with a function that accepts one `PlayerPort` and returns a `Decision`. `playBots(config, bots)` supplies the same host loop. A bot may retain memory between calls. Replay never needs a bot's code or memory.
+
+| Port method | Use |
+| --- | --- |
+| `status()` | Read the current turn, stage, phase, actor, interruption, choices and available order names. |
+| `view()` | Read a detached view of the board, visible opponents, reports and private ledgers of this side. During setup, `deployment` and `openingSupplies` identify editable areas and allocations. |
+| `moves(unitId)` | Ask for candidate adjacent destinations during movement, reaction or truck movement. The answer uses the current position. Full paths, selected companions and supply sources are checked again on submission. |
+| `validate(decision)` | Test one candidate on a private copy. Rejection has no effect on the log, position or random stream. Private rule failures are redacted. |
+
+`status().choices` lists the finite control decisions, including `pass`. `status().orders` names commands the side can attempt. Some require a suitable unit or cargo. Retrieve a command's input schema with `orderSchema(name)` or `node src/cli.ts orders movement.move`. A schema describes syntax. Check the exact candidate using `validate`. For example, choose `unit` from `view().units`, then test `{ name: 'movement.move', data: { unit, path: [to] } }` for a hex from `moves(unit)`. A movement path excludes its starting hex. If the march triggers reaction, consult the new status and position before continuing it.
+
+For transport, look up independent groups in `view().registers.transport.trucks`. Find a friendly `dump` in `view().depots`. The per-commodity `registers.supply.room[depot]` reports remaining capacity. A `transport.move` takes a truck ID and path. An ensuing `transport.unload` takes `truck`, `depot`, `resource` and `amount`. A move can consume fuel, trigger interception or lose trucks, so check the new view first.
+
+Call `cell`, `edge`, `neighbors`, `adjacent`, `distance` and `place` for public map information. Distance measures hex range. A bridge, an enemy zone of control or the load on a road can change actual travel and supply costs. The rules engine prices the route and tests supply reachability.
+
+## Decisions and interruptions
+
+- A normal `pass` locks the commander's work in this phase. Joint orders close after both sides lock. The engine applies required charges, casualties, arrivals and other consequences and advances through automatic phases.
+- Use `declare` to choose the first player and `select` to choose a pending organization segment. Passing uses the initiative holder first and the first pending segment. `railPlan` selects the railway closure. A pass uses the last slot or an outside date in a partial month. `repeat` requests the reserve movement cycle where available.
+- During an interruption, use `status().current` and `status().interrupt`. `fallback` offers a defender retreat choice, `prisoners` asks a captor for disposition and `intercept` allows a raider to interrupt a convoy. A pass accepts automatic retreat, resolves outstanding intake or declines interception respectively. The suspended phase then continues. Passing on assault priority still resolves the pending attacks.
+- The engine generates `node src/cli.ts graph` and `node src/cli.ts graph --dot` from its [phase graph](../src/graph.ts). The JSON also describes interruptions. Its nodes give possible transitions and order families. The current status accounts for scenario guards, side, locks and available assets.
+
+## Run from another language
+
+Start `node src/cli.ts session --scenario last-chance --mode full --seed 1979 --log partial.json`. The process sends one initial JSON status and then one response for each line of input. An example conversation sends these lines to a fresh session, in order.
+
+```jsonl
+{"op":"status"}
+{"op":"schema","name":"setup.load"}
+{"op":"hex","hex":"C3922"}
+{"op":"distance","from":"C3922","to":"C4021"}
+{"op":"place","id":"tobruk"}
+{"op":"view"}
+{"op":"validate","action":{"actor":"axis","name":"pass"}}
+{"op":"submit","revision":0,"action":{"actor":"axis","name":"pass"}}
+{"op":"submit","revision":1,"action":{"actor":"cw","name":"pass"}}
+```
+
+A `moves` request takes a `unit` field. The `submit` operation requires the current revision, which counts accepted orders. An invalid order, wrong actor or stale revision returns `ok: false`. Re-read `status` when resynchronizing. A successful response includes the new status. On end of input the host saves the log. Continue with `node src/cli.ts session --resume partial.json --log continued.json`.
+
+**Keep the coordinator private.** The JSON Lines stream serves whichever side is current. The host must route each response only to the intended commander. Do not give both bots direct access to that stream. Keep the full `Match`, its seed, the private diagnostic from `Match.validate`, state dumps and logs with the host. Isolate untrusted bots in separate processes. The in-process port is a programming interface, not an operating-system sandbox.
+
+## Replay and checks
+
+A version 2 log contains resolved options, setup dice, ordered actions and the SHA-256 digest of the entire game state. Each accepted action records its turn, stage, phase, side, command, data and the dice consumed before the next decision. Replay reconstructs setup and regenerates rolls from the seed. It rejects an illegal or out-of-sequence order, mismatched dice or a different final digest. The log may end at any decision. A snapshot is for inspection only. Keep the engine revision and data manifest with long-lived logs, as a rule correction can change a replay.
+
+Use `npm run verify` for the standard checks. To check every setup and both observations after each Last Chance decision, run `CNA_AUDIT_VIEWS=1 node --test tests/observation.test.ts`. To narrow the long default-policy checks, use `npm run verify:scenarios -- --scenario tobruk --mode full`. See [decision notes](../DECISIONS.md) for how source discrepancies and forced defaults are handled.
