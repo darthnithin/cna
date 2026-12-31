@@ -367,13 +367,47 @@ function airView(s: Game, actor: Side, owns: (id: string) => boolean) {
   }
 }
 
+function registerGrants(s: Game, actor: Side, owns: (id: string) => boolean) {
+  const { command } = s.registers
+  return {
+    oa: () => project(select(s.registers.oa ?? {}, owns), (entry, id) => ({
+      code: entry.code, holdings: counterBlocks(s, s.units[id]),
+    })),
+    forces: () => forcesView(s, actor, owns),
+    movement: () => movementView(s, actor, owns),
+    combat: () => combatView(s, actor, owns),
+    engineering: () => worksView(s, actor, owns),
+    supply: () => supplyView(s, actor, owns),
+    rations: () => rationsView(s, actor, owns),
+    transport: () => transportView(s, actor, owns),
+    breakdown: () => breakdownView(s, actor, owns),
+    prisoners: () => prisonerView(s, actor, owns),
+    fleet: () => fleetView(s, actor, owns),
+    command: () => actor === 'axis' ? command : {
+      hex: s.rommel === 'present' && command.hex && onMap(command.hex) ? command.hex : null,
+    },
+    air: () => airView(s, actor, owns),
+    aircombat: () => airCombatView(s, actor, owns),
+    recon: () => reconView(s, actor),
+    shipping: () => shippingView(s, actor),
+  }
+}
+
+type Grants = ReturnType<typeof registerGrants>
+export type ViewRegister = keyof Grants
+
 /** Public clock and board, plus one side's ledgers. Return detached
  * data with the same value semantics as the view sent over stdin. */
-export function observe(s: Game, actor: Side) {
+export function observe<K extends ViewRegister = ViewRegister>(s: Game, actor: Side, include?: readonly K[]) {
   check(actor === 'axis' || actor === 'cw', 'A player view requires a side')
   check(s.world, 'A player view requires a deployed game')
-  const { command } = s.registers
   const owns = (id: string) => s.units[id]?.side === actor
+  const grants = registerGrants(s, actor, owns)
+  // Enumerate only the existing grants, in protocol order. Caller-supplied
+  // names cannot select a private register or arbitrary game property.
+  const names = Object.keys(grants) as ViewRegister[]
+  const registers = Object.fromEntries(names.filter(k => !include || include.includes(k as K))
+    .map(k => [k, grants[k]()])) as { [P in K]: ReturnType<Grants[P]> }
   const view = {
     actor, scenario: s.scenario, mode: s.mode, air: s.air, logistics: s.logistics,
     turn: s.turn, stage: s.stage, phase: s.phase, initiative: s.initiative, first: s.first,
@@ -385,22 +419,7 @@ export function observe(s: Game, actor: Side) {
     } : {}),
     units: select(s.units, owns), depots: select(s.depots, (_, d) => d.side === actor),
     enemy: opposingMap(s, actor),
-    registers: {
-      oa: project(select(s.registers.oa ?? {}, owns), (entry, id) => ({
-        code: entry.code, holdings: counterBlocks(s, s.units[id]),
-      })),
-      forces: forcesView(s, actor, owns), movement: movementView(s, actor, owns),
-      combat: combatView(s, actor, owns), engineering: worksView(s, actor, owns),
-      supply: supplyView(s, actor, owns), rations: rationsView(s, actor, owns),
-      transport: transportView(s, actor, owns), breakdown: breakdownView(s, actor, owns),
-      prisoners: prisonerView(s, actor, owns), fleet: fleetView(s, actor, owns),
-      command: actor === 'axis' ? command : {
-        hex: s.rommel === 'present' && command.hex && onMap(command.hex) ? command.hex : null,
-      },
-      air: airView(s, actor, owns),
-      aircombat: airCombatView(s, actor, owns),
-      recon: reconView(s, actor), shipping: shippingView(s, actor),
-    },
+    registers,
   }
   return copyView(view)
 }

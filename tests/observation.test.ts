@@ -43,6 +43,23 @@ test('Observations are JSON values, reproducible, unprivileged, detached and rea
   assert.throws(() => observe(fixture('setup'), 'cw'), /deployed/)
 })
 
+test('ledger selections only narrow an ordinary detached player view, in grant order', () => {
+  const game = createMatch({ scenario: 'last-chance', mode: 'full' })
+  for (const side of sides) {
+    const port = game.port(side), full = port.view()
+    const subset = port.view(['movement', 'forces', 'movement'])
+    const { forces, movement } = full.registers
+    assert.equal(JSON.stringify(subset), JSON.stringify({ ...full, registers: { forces, movement } }))
+    assert.deepEqual(port.view([]), { ...full, registers: {} })
+    assert.deepEqual(port.view(['world', 'seed', 'draws', '__proto__'] as never[]).registers, {})
+    for (const name of Object.keys(full.registers) as (keyof typeof full.registers)[])
+      assert.deepEqual(port.view([name]).registers, { [name]: full.registers[name] })
+    Object.values(subset.units)[0].stock.fuel++
+    subset.registers.forces.attached.fake = 'fake'
+    assert.deepEqual(port.view(), full)
+  }
+})
+
 test('§§3.62, 4.25, 19.41, E-028. Attached counters and hidden raiders stay off the other map', () => {
   const s = board()
   const parent = put(s, 'hq', 'cw', 'hq')
