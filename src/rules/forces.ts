@@ -1,6 +1,6 @@
 /** Formation links, training and replacements. The authoritative play pack
  * derives counter data, production, supplies and itineraries before dispatch. */
-import { editUnits, openingAir, rosterValues } from '../rosters.ts'
+import { attachedIds, attachmentTree, editAttachments, editUnits, openingAir, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import type { AuxiliaryGuns } from '../auxiliary.ts'
 import { emptyStock, other, type Game, type Moment, type Side, type Stage, type Unit } from '../model.ts'
@@ -197,9 +197,11 @@ export function canDepart(s: Game, u: Unit) {
 }
 
 // Assignment survives distance. Only physical attachment joins counters into a stack.
-function children(s: Game, p: Unit) {
-  const links = book(s).attached, result: Unit[] = []
-  for (const key in links) if (links[key] === p.id && live(s,key)) result.push(s.units[key])
+type Tree = ReturnType<typeof attachmentTree>
+function children(s: Game, p: Unit, tree?: Tree) {
+  const keys = tree ? tree.get(p.id) ?? [] : attachedIds(book(s).attached, p.id)
+  const result: Unit[] = []
+  for (const key of keys) if (live(s,key)) result.push(s.units[key])
   return result
 }
 function root(s: Game, u: Unit): Unit {
@@ -210,19 +212,12 @@ export const formationRoot = root
 export function formation(s: Game, u: Unit): Unit[] {
   const key = root(s,u).id, links = book(s).attached
   const members = key === u.id ? [] : [s.units[key]]
-  // Rebuild once per traversal. Drafts and scenario deployment may replace
-  // or edit the link record in place, so nothing is cached across queries.
-  const byParent = new Map<string, Unit[]>()
-  for (const k in links) {
-    if (!live(s,k)) continue
-    const group = byParent.get(links[k])
-    if (group) group.push(s.units[k])
-    else byParent.set(links[k],[s.units[k]])
-  }
+  const byParent = attachmentTree(links)
   function visit(parent: string) {
-    for (const c of byParent.get(parent) ?? []) {
-      if (c.id !== u.id) members.push(c)
-      visit(c.id)
+    for (const id of byParent.get(parent) ?? []) {
+      if (!live(s,id)) continue
+      if (id !== u.id) members.push(s.units[id])
+      visit(id)
     }
   }
   visit(key)
@@ -297,14 +292,14 @@ function vacant(s: Game, u: Unit, p: Unit, reclaim = false) {
 }
 
 // §19.46. A substitute's internal organization is not another extra attachment.
-function extras(s: Game, p: Unit): Unit[] {
+function extras(s: Game, p: Unit, tree: Tree): Unit[] {
   const f = book(s)
-  return children(s,p).flatMap(c => f.substitutes.includes(c.id) ? [] :
-    [...(f.assigned[c.id] === p.id ? [] : [c]), ...extras(s,c)])
+  return children(s,p,tree).flatMap(c => f.substitutes.includes(c.id) ? [] :
+    [...(f.assigned[c.id] === p.id ? [] : [c]), ...extras(s,c,tree)])
 }
 
-function checkAttachments(s: Game, p: Unit, recursive = true) {
-  const type = level(s,p), force = type === 'group' ? children(s,p) : extras(s,p)
+function checkAttachments(s: Game, p: Unit, recursive = true, tree = attachmentTree(book(s).attached)) {
+  const type = level(s,p), force = type === 'group' ? children(s,p,tree) : extras(s,p,tree)
   if (s.phase === 'setup' && !s.world && info(s,p)?.oversized) return
   const companies = force.filter(u => level(s,u) === 'company').length
   const battalions = force.length - companies
@@ -351,17 +346,18 @@ function checkAttachments(s: Game, p: Unit, recursive = true) {
   }
   check(allowed, '§§19.46, 19.5, 19.7 Attachment limit exceeded at ' + p.id)
   const superior = book(s).attached[p.id]
-  if (recursive && superior && live(s,superior)) checkAttachments(s,s.units[superior])
+  if (recursive && superior && live(s,superior)) checkAttachments(s,s.units[superior],true,tree)
 }
 
 /** §59.2 preserves printed deployments without granting extra future slots. */
 export function markOversized(s: Game) {
   const f = book(s)
-  for (const key of new Set(Object.values(f.attached))) {
+  const tree = attachmentTree(f.attached)
+  for (const key of tree.keys()) {
     const p = s.units[key], v = f.profiles[key]
     if (!v || !p) continue
     try {
-      checkAttachments(s,p,false)
+      checkAttachments(s,p,false,tree)
     } catch (e) {
       if (!(e instanceof RuleError)) throw e
       v.oversized = true
@@ -397,11 +393,11 @@ function attach(s: Game, u: Unit, p: Unit, substitute: boolean, free: boolean) {
     }
     f.substitutes.push(u.id)
   }
-  f.attached[u.id] = p.id
+  editAttachments(f)[u.id] = p.id
   checkAttachments(s,p)
 }
 function unlink(f: Forces, key: string) {
-  delete f.attached[key]
+  delete editAttachments(f)[key]
   f.substitutes = f.substitutes.filter(k => k !== key)
   f.displaced = f.displaced.filter(k => k !== key)
 }

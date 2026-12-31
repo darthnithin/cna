@@ -1,6 +1,6 @@
 /** Land reinforcement track, §§4.42–44 and 20. Aircraft, production and
  * convoy cargo have separate clocks. No player supplies arrival facts. */
-import { rosterValues } from '../rosters.ts'
+import { editAttachments, rosterValues } from '../rosters.ts'
 import { copyGame } from '../copy.ts'
 import { catalog, index } from '../calendar.ts'
 import type { Game, Side, Stage, Unit } from '../model.ts'
@@ -140,8 +140,8 @@ function link(s: Game, units: Unit[]) {
       s.units[parent]?.status !== 'active' || f.assigned[u.id]) continue
     f.assigned[u.id] = parent
     if (!f.attached[u.id] && u.hex === s.units[parent].hex && landed.has(u.id)) {
-      f.attached[u.id] = parent
-      if (u.side === 'cw' && stackValue(s, u.hex, u.side) > stackLimit(u.hex)) delete f.attached[u.id]
+      editAttachments(f)[u.id] = parent
+      if (u.side === 'cw' && stackValue(s, u.hex, u.side) > stackLimit(u.hex)) delete editAttachments(f)[u.id]
     }
   }
 }
@@ -162,7 +162,7 @@ function replace(s: Game, id: string) {
     reserve: old.reserve, released: old.released, pinned: old.pinned, engaged: old.engaged,
   })
   old.status = 'withdrawn'
-  for (const links of [f.assigned, f.attached]) {
+  for (const links of [f.assigned, editAttachments(f)]) {
     if (links[old.id]) links[id] = links[old.id]
     delete links[old.id]
     for (const key in links) if (links[key] === old.id) links[key] = id
@@ -293,7 +293,7 @@ function land(s: Game, entry: Landing, used: string[]): boolean {
   const groups = new Map<string, Unit[]>()
   for (const u of landed) {
     let root = u.id, parent = oaCounter(root).parent
-    if (parent && counters.includes(parent)) f.attached[u.id] = f.assigned[u.id] = parent
+    if (parent && counters.includes(parent)) editAttachments(f)[u.id] = f.assigned[u.id] = parent
     while (parent && counters.includes(parent)) {
       root = parent
       parent = oaCounter(root).parent
@@ -339,7 +339,7 @@ function land(s: Game, entry: Landing, used: string[]): boolean {
         if (!parts.has(key)) parts.set(key, [])
         parts.get(key)!.push(u)
       }
-      for (const key of parts.keys()) delete f.attached[key]
+      for (const key of parts.keys()) delete editAttachments(f)[key]
       return [...parts.values()].sort((a, b) => b.length - a.length).every(put)
     }
     if (![...groups.values()].sort((a, b) => b.length - a.length).every(put)) return false
@@ -465,8 +465,8 @@ export function divert(s: Game, id: string, trucks: number): void {
   })
   check(eligible.reduce((n, key) => n + s.units[key].toe, 0) >= trucks, '§20.15 Insufficient accompanying vehicles')
   const draft = copyGame(s), force = draft.registers.forces, selected = draft.units[id]
-  delete force.attached[id]
-  for (const [child, parent] of Object.entries(force.attached)) if (parent === id) delete force.attached[child]
+  delete editAttachments(force)[id]
+  for (const [child, parent] of Object.entries(force.attached)) if (parent === id) delete editAttachments(force)[child]
   const own = eligible.filter(key => draft.registers.transport.trucks[key].host === id)
   if (own.length) assignTrucks(draft, 'axis', { trucks: own, duty: 'convoy' })
   const moved: Trucks = {}
@@ -495,7 +495,7 @@ export function divert(s: Game, id: string, trucks: number): void {
 
 function unlink(s: Game, gone: Set<string>) {
   const f = s.registers.forces, transport = s.registers.transport
-  for (const links of [f.assigned, f.attached]) {
+  for (const links of [f.assigned, editAttachments(f)]) {
     for (const key in links) if (gone.has(key) || gone.has(links[key])) delete links[key]
   }
   f.substitutes = f.substitutes.filter(key => !!f.attached[key])

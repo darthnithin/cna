@@ -8,6 +8,34 @@ import type { Plane } from './rules/air.ts'
 // Neither board copies nor the JSON protocol include this private symbol.
 const order = Symbol('roster order')
 type Table<T> = Record<string, T> & { [order]?: readonly T[] }
+const branches = Symbol('formation children')
+type Links = Record<string, string> & { [branches]?: ReadonlyMap<string, readonly string[]> }
+
+/** Store IDs only. Losses, traffic, equipment and same-ID replacements
+ * change the live counter without changing its parent link. */
+export function attachmentTree(links: Links): ReadonlyMap<string, readonly string[]> {
+  if (links[branches]) return links[branches]
+  const byParent = new Map<string, string[]>()
+  for (const key in links) {
+    const group = byParent.get(links[key])
+    if (group) group.push(key)
+    else byParent.set(links[key], [key])
+  }
+  return byParent
+}
+
+export function attachedIds(links: Links, parent: string): readonly string[] {
+  const tree = links[branches]
+  if (tree) return tree.get(parent) ?? []
+  const result: string[] = []
+  for (const key in links) if (links[key] === parent) result.push(key)
+  return result
+}
+
+export function editAttachments(forces: { attached: Links }) {
+  if (forces.attached[branches]) forces.attached = { ...forces.attached }
+  return forces.attached
+}
 
 function index<T>(table: Table<T>) {
   if (table[order]) return
@@ -21,6 +49,11 @@ export function indexRosters(s: Game) {
   index(s.units)
   index(s.registers.air.planes)
   index(s.registers.air.squadrons)
+  const links: Links = s.registers.forces.attached
+  if (!links[branches]) {
+    Object.defineProperty(links, branches, { value: attachmentTree(links) })
+    Object.freeze(links)
+  }
 }
 
 export function rosterValues<T>(table: Table<T>): readonly T[] {

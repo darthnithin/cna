@@ -1,3 +1,4 @@
+import { editAttachments } from '../rosters.ts'
 import { catalog, opening } from '../calendar.ts'
 import { sides, type Game, type Side, type Unit } from '../model.ts'
 import { check } from '../rules.ts'
@@ -335,7 +336,7 @@ function form(s: Game, plan: Plan) {
     check(u.side === plan.side, 'Counter on wrong side ' + u.id)
     garrison(s, u)
     if (m.assigned) f.assigned[u.id] = m.assigned
-    if (m.attached) f.attached[u.id] = m.attached
+    if (m.attached) editAttachments(f)[u.id] = m.attached
   }
   for (const { id } of plan.members) {
     let root = id
@@ -379,7 +380,7 @@ function placeGroup(s: Game, plan: Plan, stacks: Map<string, Unit[]>) {
     // Libyan location. Give each its own division and its own truck group.
     if (tankHosts(areaRule)) {
       const parent = first.id === it('iiim-tank-bn') ? it('17th-pavia-div-hq') : it('25th-bologna-div-hq')
-      s.registers.forces.attached[first.id] = parent
+      editAttachments(s.registers.forces)[first.id] = parent
     }
     const host = s.units[s.registers.forces.attached[first.id]]
     if (split) choices.sort((a, b) => (stacks.get(a)?.length ?? 0) - (stacks.get(b)?.length ?? 0))

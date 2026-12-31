@@ -1,6 +1,6 @@
 // §§3, 4.42–49. The printed O/A assignment is immutable. Current assignment,
 // physical attachment, strength and weapon holdings are properties of a game.
-import { editUnits } from '../rosters.ts'
+import { editAttachments, editUnits } from '../rosters.ts'
 import cw from '../../data/oa/cw.json' with { type: 'json' }
 import it from '../../data/oa/it.json' with { type: 'json' }
 import de from '../../data/oa/de.json' with { type: 'json' }
@@ -843,7 +843,7 @@ export function addCounter(s:Game,key:string,at:string,override:CounterOverride=
   editUnits(s)[key]=u
   f.profiles[key]=profile
   if (old) {
-    for (const record of [f.guns,f.held,f.training,f.assigned,f.attached]) delete record[key]
+    for (const record of [f.guns,f.held,f.training,f.assigned,editAttachments(f)]) delete record[key]
     f.upgraded=f.upgraded.filter(id=>id!==key)
   }
   if (profile.recceEligible && (lateStart(s) && (side==='axis' || oa.vehicle==='armoured-car') ||

@@ -4,9 +4,10 @@ import { configSchema, startGame } from '../src/gameplay.ts'
 import { stateHash } from '../src/match.ts'
 import { modes, scenarios, sides, type Game, type Side, type Unit } from '../src/model.ts'
 import { fixture } from '../src/testing.ts'
+import { editAttachments, editUnits, indexRosters } from '../src/rosters.ts'
 import { makeUnit } from '../src/units.ts'
 import { ensureSite } from '../src/rules/engineering.ts'
-import { forcesProfile, receiveRepaired } from '../src/rules/forces.ts'
+import { forcesProfile, formation, receiveRepaired } from '../src/rules/forces.ts'
 import { routePrice } from '../src/rules/movement.ts'
 import { addCounter } from '../src/setup/oa.ts'
 import { cells, isLand, neighbors } from '../src/world/map.ts'
@@ -188,6 +189,36 @@ test('§§3.31–34, 9.21–28, 10.34 count a formation once for SP and its indi
   for (const id of Object.keys(s.registers.forces.attached)) s.units[id].toe = 0
   assert.equal(isCombat(s, hq), false)
   assert.deepEqual(zocs(s, 'B4910', 'cw'), [])
+})
+
+test('formation membership keeps ledger order while checking the live chain of command', () => {
+  const s = game(), f = s.registers.forces
+  const hq = counter(s, 'HQ', 'axis', 'C3308', { kind: 'hq' })
+  const branch = counter(s, 'branch', 'axis', hq.hex, { kind: 'hq' })
+  const infantry = counter(s, 'foot', 'axis', hq.hex)
+  const group = counter(s, '20', 'axis', hq.hex, { kind: 'hq' })
+  f.attached = { branch: hq.id, foot: branch.id, [group.id]: hq.id }
+  const members = () => formation(s, hq).map(u => u.id)
+  assert.deepEqual(members(), ['20', 'branch', 'foot'])
+  indexRosters(s)
+  assert.deepEqual(members(), ['20', 'branch', 'foot'])
+  assert.equal(isCombat(s, hq), true)
+  branch.hex = 'C3309'
+  assert.equal(isCombat(s, hq), false)
+  branch.hex = hq.hex
+  branch.status = 'eliminated'
+  assert.deepEqual(members(), ['20'])
+  assert.equal(isCombat(s, hq), false)
+  editUnits(s)[branch.id] = { ...branch, status: 'active' }
+  assert.equal(isCombat(s, hq), true)
+  assert.throws(() => { delete f.attached[infantry.id] }, TypeError)
+  delete editAttachments(f)[infantry.id]
+  assert.equal(isCombat(s, hq), false)
+  editAttachments(f)[infantry.id] = group.id
+  indexRosters(s)
+  assert.deepEqual(members(), ['20', 'foot', 'branch'])
+  assert.equal(isCombat(s, hq), true)
+  assert.deepEqual(structuredClone(f.attached), { branch: hq.id, 20: hq.id, foot: '20' })
 })
 
 test('§§3.34, 19.87, R-164 an HQ with organic or added guns can fight until the last gun is gone', () => {
