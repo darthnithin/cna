@@ -233,8 +233,8 @@ function barrageOrder(s: Game, actor: Side, d: z.output<typeof fire>) {
 }
 
 const barrage = play('combat.barragePlan', 'barragePlan', 'both', '12.1–3, 30.2', fire,
-  (s, actor, d) => issue(s, 'combat.barragePlan', actor, barrageOrder(s, actor, d)))
-barrage.preflight = (s, actor, data) => checkBarrage(s, actor, barrageOrder(s, actor, fire.parse(data)))
+  (s, actor, d) => issue(s, 'combat.barragePlan', actor, barrageOrder(s, actor, d)), undefined,
+  (s, actor, d) => checkBarrage(s, actor, barrageOrder(s, actor, d)))
 
 function resolveBarrage(s: Game) {
   for (const p of book(s).barrages) {

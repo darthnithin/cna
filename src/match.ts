@@ -157,7 +157,7 @@ export class Match {
     const s = this.#current
     const entry = { ...stamp(s), ...a }
     const draws = s.world!.draws
-    this.#apply(() => runAction(s, a))
+    this.#apply(prepareAction(s, a, false))
     this.#history.push({ ...entry, dice: diceSince(s, draws) })
   }
 

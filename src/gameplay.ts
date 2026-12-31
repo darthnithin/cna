@@ -194,51 +194,49 @@ function forced(s: Game): Control | null {
   return { type: 'done', actor: actor ?? 'referee', phase: s.phase }
 }
 
-function authorize(s: Game, a: ParsedAction) {
+/** Authorization, wire syntax and control choices are read-only. Resolve
+ * these before the rollback boundary, including for a direct submission.
+ * A preview may also rule out a command with a cheaper local trial. */
+export function prepareAction(s: Game, a: ParsedAction, preview = true): () => void {
   check(s.phase !== 'finished', 'The game is over')
   const actor = nextPlayer(s)
   check(a.actor === actor, 'Waiting for ' + actor + ' at ' + s.phase)
   const play = commands.get(a.name)
-  if (play) check(permitted(s, a.actor, play), a.name + ' unavailable to ' + a.actor + ' at ' + s.phase + ' (§' + play.rule + ')')
-  return play
-}
-
-/** Preflight can reject without touching the private draft. The caller
- * must still run the full transition on this same position to validate. */
-export function prepareAction(s: Game, a: ParsedAction) {
-  const play = authorize(s, a)
-  play?.preflight?.(s, a.actor, a.data)
-  return () => applyAction(s, a, play)
+  let run: () => void
+  if (play) {
+    check(permitted(s, a.actor, play), a.name + ' unavailable to ' + a.actor + ' at ' + s.phase + ' (§' + play.rule + ')')
+    const command = play.prepare(s, a.actor, a.data, preview)
+    run = () => {
+      command()
+      occupy(s)
+      if (s.phase === 'setup') assertOpeningFacilities(s)
+    }
+  } else if (fallbackWindow(s)) {
+    check(a.name === 'pass' && !Object.keys(a.data).length, 'Only a retreat order or pass is available')
+    run = () => { resolveFallback(s); occupy(s) }
+  } else if (intakeWindow(s)) {
+    check(a.name === 'pass' && !Object.keys(a.data).length, 'Only prisoner disposition or pass is available')
+    run = () => { passIntake(s, a.actor); occupy(s) }
+  } else if (s.phase === 'trucks' && interceptWindow(s) && a.name === 'pass') {
+    check(!Object.keys(a.data).length, 'Intercept pass takes no parameters')
+    run = () => passIntercept(s)
+  } else if (s.phase === 'assault' && s.registers.combat.assaultTargets.length) {
+    // Passing on target priority can never waive the other side's retreat.
+    check(a.name === 'pass' && !Object.keys(a.data).length, 'Choose an assault or pass')
+    run = () => { closeAssault(s, s.registers.combat.assaultTargets[0]); occupy(s) }
+  } else {
+    const choice = control(s, a)
+    run = () => execute(s, choice)
+  }
+  return () => { run(); automatic(s) }
 }
 
 /** Mutates a private draft. A rejection discards the entire draft, including dice. */
 export function runAction(s: Game, a: ParsedAction) {
-  applyAction(s, a, authorize(s, a))
+  prepareAction(s, a, false)()
 }
 
-function applyAction(s: Game, a: ParsedAction, play: ReturnType<typeof authorize>) {
-  if (play) {
-    play.run(s, a.actor, a.data)
-    occupy(s)
-    if (s.phase === 'setup') assertOpeningFacilities(s)
-  } else if (fallbackWindow(s)) {
-    check(a.name === 'pass' && !Object.keys(a.data).length, 'Only a retreat order or pass is available')
-    resolveFallback(s)
-    occupy(s)
-  } else if (intakeWindow(s)) {
-    check(a.name === 'pass' && !Object.keys(a.data).length, 'Only prisoner disposition or pass is available')
-    passIntake(s, a.actor)
-    occupy(s)
-  } else if (s.phase === 'trucks' && interceptWindow(s) && a.name === 'pass') {
-    check(!Object.keys(a.data).length, 'Intercept pass takes no parameters')
-    passIntercept(s)
-  } else if (s.phase === 'assault' && s.registers.combat.assaultTargets.length) {
-    // Passing on target priority can never waive the other side's retreat.
-    check(a.name === 'pass' && !Object.keys(a.data).length, 'Choose an assault or pass')
-    closeAssault(s, s.registers.combat.assaultTargets[0])
-    occupy(s)
-  } else execute(s, control(s, a))
-
+function automatic(s: Game) {
   // Any roll, mandatory cleanup, arrival or assessment that needs no decision
   // belongs to this transition. No replay record can supply a random outcome.
   for (let n = 0; ; n++) {
