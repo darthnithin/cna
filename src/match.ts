@@ -15,7 +15,7 @@ import { describeError } from './session.ts'
 const dice = z.array(z.int().min(1).max(6))
 const entrySchema = actionSchema.extend({
   dice,
-  turn: z.int().min(1).max(111), stage: z.int().min(1).max(3), phase: z.enum(phases),
+  turn: z.int().min(1).max(111), stage: z.literal([1, 2, 3]), phase: z.enum(phases),
 })
 const logSchema = z.strictObject({
   version: z.literal(2), options: configSchema, setupDice: dice, actions: z.array(entrySchema),

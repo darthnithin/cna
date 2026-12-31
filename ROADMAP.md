@@ -1,6 +1,6 @@
 # Campaign engine roadmap
 
-Work proceeds in order. The checks below define what must be demonstrated before starting the next phase. Keep the evidence and any unresolved rulings alongside the code so someone else can repeat each result.
+The independent comparison starts after standalone verification. The 3D viewer can progress in parallel because it reads verified game logs. Validate it against the corrected engine before benchmarking stronger bots. Keep the evidence and any unresolved rulings alongside the code so someone else can repeat each result.
 
 ## 1. Standalone game engine — in progress
 
@@ -20,9 +20,9 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 - [ ] Compare intermediate states, losses, movement, control and scoring. For every divergence, check the errata, indexed rulings, scenario sheet and printed rules. Record which behavior is justified and why.
 - [ ] Correct confirmed errors, turn discrepancies into regression cases and rerun the comparisons until any remaining differences have explicit judgments.
 
-## 3. 3D campaign viewer — queued
+## 3. 3D campaign viewer — in progress in parallel
 
-- [ ] After the comparison and fixes, render the real board, terrain, key routes and positions from a recorded campaign.
+- [ ] Render the real board, terrain, key routes and positions from a recorded campaign. Deliver a portable viewer that works offline.
 - [ ] Make time navigable by turn, stage and action. Support inspection of units, movement, combat and supply without changing the replay. Distinguish the two player perspectives from an omniscient postgame view.
 - [ ] Check selected positions and the final score against engine snapshots. Verify navigation, legibility and rendering on the target machine.
 
