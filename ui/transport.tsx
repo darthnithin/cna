@@ -12,8 +12,11 @@ export function orderText(p: Player, event?: ReelAction) {
   if (!event) return ''
   const { unit, from, target, to } = event
   const name = event.airframe?.designation ?? (unit && p.archive.names.get(unit))
-  return [name, ...[from, to ?? target].filter((x, i, arr): x is string => !!x && arr.indexOf(x) === i)
-    .map(locationName).reduce<string[]>((a, loc) => a.length ? [a[0] + ' → ' + loc] : [loc], [])].filter(Boolean).join(' · ')
+  const hexes = [from, to ?? target].filter((x, i, arr): x is string => !!x && arr.indexOf(x) === i)
+  const places = hexes.map(locationName)
+  // A city can span several hexes. Keep the endpoints distinguishable.
+  const route = places.length === 2 && places[0] === places[1] ? places[0] + ' · ' + hexes.join(' → ') : places.join(' → ')
+  return [name, route].filter(Boolean).join(' · ')
 }
 function Impact({p}:Props){
   const {event:a,before,frame}=p
@@ -61,6 +64,8 @@ function Headline({ p }: Props) {
       </button>
       <span class="weather" title={info}><Icon name={state} size={15}/>{weather[state]}{storm && !local ? ' · ' +
         sheets.filter(([, w]) => w === state).map(([id]) => id).join(' ') : ''}</span>
+      {p.live && p.connection==='connected' && frame.actor &&
+        <span class={'to-act ' + frame.actor}>{sideName[frame.actor]} to act</span>}
     </div>
     <button class="headline-title" onClick={() => p.open(score ? 'ledger' : 'event')} title={score ? 'Final result' : 'Inspect this position'}>
       {!!rev && event && !score && <span class={'mark ' + event.actor} />}
@@ -79,7 +84,7 @@ function Scrubber({ p }: Props) {
   const { archive, last, rev, side } = p
   const timeline = useMemo(() => archive.sequence('orders',side), [archive,side,last])
   const scale = Math.max(last, 1)
-  const scrub = (x: number, width: number) => Math.round(bound(x / width, 0, 1) * scale)
+  const scrub = (x: number, width: number) => Math.round(bound(x / width, 0, 1) * last)
   const caption = (n: number) => archive.date(archive.clock(n)) + ' · ' + stamp(archive.clock(n)) + ' · #' + fmt(n)
   useEffect(() => {
     const canvas = ref.current!
@@ -140,7 +145,7 @@ function Scrubber({ p }: Props) {
     {hint !== null && <strong class="time-hint" style={{left:'clamp(108px,' + (100 * hint/scale) + '%,100% - 108px)'}}>{caption(hint)}</strong>}
     <input type="range" min={0} max={last} value={rev} step={1} aria-label="Campaign timeline" aria-valuetext={caption(rev)}
       disabled={!last} onInput={e=>p.seek(+e.currentTarget.value,{quiet:dragging.current,direct:p.director})}
-      onPointerDown={e=>{dragging.current=true;e.currentTarget.setPointerCapture(e.pointerId)}}
+      onPointerDown={e=>{dragging.current=true;e.currentTarget.setPointerCapture(e.pointerId);if(p.running){p.stop();p.repaint()}}}
       onPointerMove={e => {const r=e.currentTarget.getBoundingClientRect();setHint(scrub(e.clientX-r.left,r.width))}}
       onPointerLeave={()=>setHint(null)}
       onLostPointerCapture={()=>{dragging.current=false; setHint(null);p.settle(p.director)}} />
@@ -162,8 +167,9 @@ export function Transport({ p }: Props) {
     <footer>
       <div class="deck">
         <Tool icon="prev" title={'Previous · ' + mode} disabled={track?nextIndex(track,p.rev,-1)===undefined:!p.rev} action={() => p.step(-1)} size={19}/>
-        <Tool className="play" icon={p.playing ? 'pause' : 'play'} title={p.playing ? 'Pause' : 'Play replay'} size={22}
-          action={() => p.togglePlay()} disabled={!p.last} />
+        <Tool className="play" icon={p.running ? 'pause' : 'play'} title={p.running ? 'Pause' :
+          p.streaming && p.rev===p.last ? 'Resume live view' : 'Play replay'} size={22}
+          action={() => p.togglePlay()} disabled={!p.last && !p.streaming} />
         <Tool icon="next" title={'Next · ' + mode} disabled={track?nextIndex(track,p.rev,1)===undefined:p.rev===p.last} action={() => p.step(1)} size={19}/>
       </div>
       <Scrubber p={p}/>
@@ -172,9 +178,11 @@ export function Transport({ p }: Props) {
           <Tool title="Playback mode" active={p.menu==='mode' || p.unitMode} className="mode" action={()=>p.popup('mode')}>
             {mode}<Icon name="down" size={13}/>
           </Tool>
-          <button class="counter" title="Go to action (T)" onClick={() => p.open('time')}>#{fmt(p.rev)} <span>/ {fmt(p.last)}</span></button>
+          <button class="counter" title="Go to action (T)" onClick={() => p.open('time')}>#{fmt(p.rev)} {!p.live && <span>/ {fmt(p.last)}</span>}</button>
         </div>
-        <Tool title="Playback speed" active={p.menu==='speed'} className="speed" action={()=>p.popup('speed')}>{p.speed}×</Tool>
+        {p.live ? <Tool title="Follow action with camera" active={p.director} className="speed" icon="film"
+          action={()=>{p.director=!p.director;p.repaint();if(p.director)p.settle(true)}}/> :
+          <Tool title="Playback speed" active={p.menu==='speed'} className="speed" action={()=>p.popup('speed')}>{p.speed}×</Tool>}
         <Tool icon="log" title="Action log (J)" active={p.drawer==='journal'} size={21} action={()=>p.open('journal')}/>
       </div>
     </footer>

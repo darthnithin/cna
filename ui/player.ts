@@ -1,4 +1,4 @@
-import { Archive, bound, category, nextIndex, type Mode } from './archive.ts'
+import { Archive, bound, category, nextIndex, type Broadcast, type Mode } from './archive.ts'
 import {
   layerDefault,
   onBoard,
@@ -13,7 +13,7 @@ import {
 } from './board.ts'
 import type { Field, View } from './field.ts'
 import type { Hit } from './overlay.ts'
-import type { Frame, ReelUnit, Side } from './reel.ts'
+import type { Frame, ReelUnit, ReelUpdate, Side } from './reel.ts'
 import { sheetCenter } from './weather.ts'
 
 export type Drawer = 'ledger' | 'journal' | 'event' | 'time' | 'stack' | 'unit' | 'search' | 'about'
@@ -22,6 +22,7 @@ export interface Props {
   p: Player
 }
 type Step = Mode | 'turns' | 'track'
+type Connection = 'connected' | 'reconnecting' | 'ended' | 'lost' | 'failed'
 
 export class Player {
   readonly archive: Archive
@@ -36,6 +37,9 @@ export class Player {
   mode: Mode = 'highlights'
   speed = 1
   playing = false
+  readonly seats?: Broadcast['seats']
+  connection?: Connection
+  live = false
   director = true
   layers = layerDefault
   lens: Lens = 'all'
@@ -51,10 +55,17 @@ export class Player {
   routeMode = false
   #timer?: ReturnType<typeof setTimeout>
   #back?: Drawer
-  constructor(archive: Archive) {
+  constructor(archive: Archive, seats?: Broadcast['seats']) {
     this.archive = archive
-    this.mode = archive.sequence('orders').length ? 'highlights' : 'stages'
-    this.before = this.frame = archive.reel.frame(0)
+    this.seats = seats
+    this.mode = seats ? 'orders' : archive.sequence('orders').length ? 'highlights' : 'stages'
+    if (seats) {
+      this.live = !archive.reel.result
+      this.connection = this.live ? 'connected' : 'ended'
+    }
+    const n = seats ? archive.last : 0
+    this.frame = archive.reel.frame(n)
+    this.before = n ? archive.reel.frame(n - 1) : this.frame
     this.groups = stacks(this.frame)
     this.view = this.#scene()
   }
@@ -63,6 +74,38 @@ export class Player {
   }
   get last() {
     return this.archive.last
+  }
+  get streaming() {
+    return this.connection === 'connected' || this.connection === 'reconnecting'
+  }
+  get running() {
+    return this.live || this.playing
+  }
+
+  /** Always buffer accepted decisions, including when inspecting an old
+   * frame. No transport control in this class can reach a commander. */
+  receive(update: ReelUpdate, ended: boolean) {
+    this.archive.append(update)
+    const advance = this.live && this.rev !== this.last
+    this.connection = ended ? 'ended' : 'connected'
+    if (ended) this.live = false
+    if (!advance) return this.refresh()
+    this.#read(this.last)
+    this.repaint(true)
+    this.settle(this.director)
+  }
+  connectionChanged(state: Connection) {
+    this.connection = state
+    if (!this.streaming) this.live = false
+    this.refresh()
+  }
+  goLive() {
+    this.stop()
+    this.#clear()
+    this.live = this.streaming
+    this.#read(this.last)
+    this.repaint(true)
+    this.settle(this.director)
   }
   get event() {
     return this.archive.action(this.rev, this.side)
@@ -128,6 +171,7 @@ export class Player {
   stop() {
     clearTimeout(this.#timer)
     this.playing = false
+    this.live = false
   }
   #clear() {
     if (this.unitMode) this.stop()
@@ -166,7 +210,7 @@ export class Player {
     this.repaint()
   }
   selectPerspective(side?: Side) {
-    this.stop()
+    if (!this.live) this.stop()
     this.#clear()
     this.side = side
     this.lastQuery = ''
@@ -180,7 +224,7 @@ export class Player {
   setLens(lens: Lens) {
     this.lens = lens
     this.#clear()
-    this.stop()
+    if (!this.live) this.stop()
     this.repaint(true)
     if (lens !== 'all' && lens !== 'ground') this.field?.theater()
   }
@@ -192,14 +236,15 @@ export class Player {
     if (this.focus.hex) this.field?.inspect(this.focus.hex, true)
   }
   manual() {
-    if (this.playing) this.director = false
+    if (this.running) this.director = false
     if (this.drawer === 'unit') this.following = false
     this.menu = undefined
     this.repaint()
   }
   navigate(direction: string) {
     if (direction === 'theater' || direction === 'home') {
-      this.stop()
+      if (this.live) this.director = false
+      else this.stop()
       this.#clear()
       this.repaint(true)
     } else this.manual()
@@ -323,7 +368,11 @@ export class Player {
       if (options.details) this.drawer = 'event'
     }
     this.#read(n)
-    if (this.rev === this.last) this.stop()
+    if (this.rev === this.last) {
+      const caughtUp = options.play && !this.unitMode && this.streaming && !this.drawer
+      this.stop()
+      if (caughtUp) this.live = true
+    }
     this.repaint(true)
     if (!options.quiet) this.settle(options.direct)
   }
@@ -371,13 +420,14 @@ export class Player {
   }
   togglePlay(track = this.unitMode) {
     this.menu = undefined
-    if (this.playing) {
+    if (this.running) {
       this.stop()
       if (track === this.unitMode) {
         this.repaint()
         return
       }
     }
+    if (!track && this.rev === this.last && this.streaming) return this.goLive()
     if (!this.last) return
     if (!track && this.drawer && !['event', 'ledger', 'unit'].includes(this.drawer)) this.#clear()
     let replayStart: number | undefined
@@ -424,6 +474,7 @@ export class Player {
       return
     if (
       e.target instanceof HTMLInputElement &&
+      !(this.seats && e.key === 'End') &&
       ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
     )
       return
@@ -446,7 +497,8 @@ export class Player {
         this.seek(0)
         break
       case 'end':
-        this.seek(this.last)
+        if (this.seats) this.goLive()
+        else this.seek(this.last)
         break
       case 'f':
         this.navigate('theater')

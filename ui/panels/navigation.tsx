@@ -43,7 +43,8 @@ export function Time({p}: Props) {
       <button class="primary wide" onClick={()=>p.seek(selected.revision)}>Start of stage · #{fmt(selected.revision)}<Icon name="forward" size={16}/></button>
       <div class="traverse">
         <button class="plain" disabled={!rev} onClick={()=>p.seek(0)}>Opening</button>
-        <button class="plain" disabled={rev===last} onClick={()=>p.seek(last)}>{archive.reel.result ? 'Final result' : 'Last action'}</button>
+        <button class="plain" disabled={rev===last && !p.streaming} onClick={()=>p.streaming ? p.goLive() : p.seek(last)}>
+          {p.streaming ? 'Go live' : archive.reel.result ? 'Final result' : 'Last action'}</button>
       </div>
     </div>
     <form class="section" onSubmit={e=>{e.preventDefault();jump(+number)}}>

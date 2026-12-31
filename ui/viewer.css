@@ -60,16 +60,50 @@ html,body { margin:0; padding:0 }
 }
 #viewer :where(header,footer,.caption-row) > * { pointer-events:auto }
 #viewer header { top:0; height:var(--head); text-shadow:0 1px 6px #1322328a }
+.masthead { display:flex; align-items:center; gap:18px }
 #viewer .brand { gap:10px; margin-left:-3px; text-transform:uppercase; text-align:left; font:var(--c); font-size:29px; letter-spacing:.035em; text-shadow:inherit }
 #viewer .brand small { font-size:10px; color:var(--glow); margin-top:3px; letter-spacing:.173em }
 .emblem { color:var(--glow); width:46px; height:46px; filter:drop-shadow(0 1px 5px #16212852) }
 #viewer .balance { display:grid; grid-template-columns:1fr auto 1fr; gap:14px; position:absolute; left:50%; translate:-50% 0; text-shadow:inherit; white-space:nowrap; align-items:center; padding:7px 12px; border-radius:12px }
-#viewer .balance small { grid-column:2; grid-row:1; color:#d0dedd; font-size:10px; letter-spacing:.09em; padding-top:2px }
+#viewer .balance > small { grid-column:2; grid-row:1; color:#d0dedd; font-size:10px; letter-spacing:.09em; padding-top:2px }
 .force { display:inline-flex; align-items:center; gap:8px; font-weight:650; font-size:14px; letter-spacing:.005em }
 .force.axis { justify-content:flex-end }
 .force .abbrev { display:none }
 .force.cw { flex-direction:row-reverse; justify-content:flex-end }
 .force strong { font:var(--c); font-size:24px; color:var(--side) }
+#viewer .broadcast .brand small { max-width:157px; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; letter-spacing:.09em }
+#viewer .side-label small { max-width:102px; overflow:hidden; text-overflow:ellipsis; color:var(--side); font-size:10px; letter-spacing:0; text-transform:none }
+.side-label { text-align:left }
+.cw .side-label { text-align:right }
+#viewer .signal {
+  height:34px; padding:0 13px; border-radius:18px; border:1px solid #e1ece63d; background:#142b30df;
+  color:var(--glow); box-shadow:var(--shade); gap:8px; font:var(--m); letter-spacing:.055em; text-transform:uppercase;
+  white-space:nowrap
+}
+#viewer .signal.now { color:#a5f3ce }
+#viewer .signal.lost { color:#ffb397 }
+#viewer .signal.behind { background:#f9d38f; color:#132b30; border-color:transparent }
+.signal i { width:7px; height:7px; background:currentColor; border-radius:50% }
+.signal b { font-weight:500; letter-spacing:0; border-left:1px solid #182e345e; padding-left:8px }
+.signal.now i { animation:beacon 2.2s ease-out infinite }
+@keyframes beacon { from { box-shadow:0 0 0 0 #8fffc88c } 75%,to { box-shadow:0 0 0 6px #8fffc800 } }
+.to-act { padding-left:12px; border-left:1px solid #fff4; font-size:13px; color:var(--side) }
+@media (max-width:1199px) {
+  #viewer .broadcast .brand span { display:none }
+  .masthead { gap:10px }
+}
+@media (max-width:759px) {
+  .to-act { display:none }
+  #viewer .signal { height:33px; padding:0 11px; gap:6px; font-size:10px }
+  .signal b { padding-left:6px }
+  .masthead { gap:6px }
+}
+@media (max-width:355px) {
+  .signal b { display:none }
+}
+@media (max-height:500px) {
+  #viewer .broadcast .brand { display:none }
+}
 #viewer header nav,.zoom,#viewer .fit,#viewer .compass {
   display:flex; flex:none; padding:3px; align-items:center; background:#12242b94;
   border-radius:14px; box-shadow:var(--shade); backdrop-filter:blur(18px) saturate(1.25); gap:2px;
@@ -117,6 +151,11 @@ html,body { margin:0; padding:0 }
 
 #viewer .caption-row { bottom:calc(var(--foot) + 17px); align-items:flex-end }
 #viewer .headline { min-width:0; text-shadow:0 1px 9px #151a1a8a; padding:2px 0 7px; pointer-events:none }
+.broadcast .headline { position:relative; isolation:isolate }
+.broadcast .headline:before {
+  content:""; position:absolute; inset:-70px -140px -85px -90px; z-index:-1;
+  background:radial-gradient(ellipse at 40% 56%,#0b1d26a8 12%,#081b2766 44%,transparent 72%)
+}
 #viewer .headline button { pointer-events:auto; text-shadow:inherit }
 .dateline,.dateline button,.weather { display:flex; align-items:center; gap:10px }
 .dateline { font-size:14px; font-weight:650 }

@@ -18,7 +18,13 @@ function Guide({p}: Props) {
   const {reel} = p.archive
   return <>
     <h2>{p.title}</h2>
-    <p class="formation-name">Recorded simulation · Seed {reel.options.seed}</p>
+    <p class="formation-name">{p.streaming ? 'Live simulation' : 'Recorded simulation'} · Seed {reel.options.seed}</p>
+    {p.seats && <Rows title="Spectator view">
+      <p>Axis · {p.seats.axis}<br/>Commonwealth · {p.seats.cw}</p>
+      <p>Pausing or reviewing a position only changes your view. The agents keep playing. Choose Go live or press End to catch up.</p>
+      {(p.connection==='lost' || p.connection==='failed') &&
+        <p>The feed stopped. Positions through #{fmt(p.last)} remain available for review.</p>}
+    </Rows>}
     <Rows title="Explore">
       <p>Drag to pan. Scroll or pinch to zoom. Right-drag to orbit and tilt. On a touchscreen, twist or slide two fingers.</p>
       <p>Press F for the whole theater and F again to return. Choose a sheet from A to E to fly to that region. The letters show local weather. Switch off atmospheric effects in Map layers.</p>
@@ -31,14 +37,14 @@ function Guide({p}: Props) {
       <p>The timeline shows recorded activity. Each bar uses the color of the side with more orders in that interval. Gold marks elapsed time. Select a headline to inspect a decision.</p>
       <p>The board shows the position after each action. A decision can advance the clock. The action log keeps the original issue time.</p>
       <p>TOE means table of organization and equipment. It measures strength in game points. CP shows points spent against the printed allowance. Equipment and supplies also use game quantities.</p>
-      <p>Side views are for postgame study. The complete recording stays available in this file.</p>
+      <p>Side views filter the display. The viewer contains both sides’ records. Keep it private during play.</p>
     </Rows>
     <Rows title="Keyboard">
       <div class="shortcuts">{controls.map(([name,key])=><div key={key}><span>{name}</span><kbd>{key}</kbd></div>)}</div>
     </Rows>
     <Rows title="Recording">
       <p>{fmt(reel.stages.length)} stages · {fmt(p.last)} decisions</p>
-      <small>Verified state digest</small><div class="identifier">{reel.hash}</div>
+      {reel.hash && <><small>Verified state digest</small><div class="identifier">{reel.hash}</div></>}
     </Rows>
     <Rows title="Sources">
       <p>Recorded game of Richard H. Berg’s The Campaign for North Africa. Miniatures are interpretive scale models. The orders and outcome belong to this simulation.</p>
