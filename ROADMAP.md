@@ -39,8 +39,8 @@ See [running a match](docs/playing.md) and [scenario clocks](docs/scenarios.md).
 
 - [x] Check [paired histories](tests/paired-positions.test.ts) that differ only in the opponent's private information. Test legal moves, validation and both player interfaces.
 - [x] Fix [evaluation seeds and scoring](docs/tournament.md) before tuning the challenger.
-- [ ] Build a reproducible tournament harness with side swaps, independent replay checks and separate tuning and holdout seeds.
-- [ ] Preserve the original script as the baseline. Give all contenders the same player-facing information and legal-order interface.
+- [x] Build a [reproducible tournament harness](tools/tournament.ts) with side swaps, independent replay checks and separate tuning and holdout seeds.
+- [x] Preserve the original script as the baseline. Give all contenders the same player-facing information and legal-order interface.
 - [ ] Measure where it loses ground or runs short of supply. Improve decisions iteratively, including movement, objectives, combat and logistics.
 - [ ] Play paired matches with each contender on each side. Fix the scenario and seed within each pair. Keep evaluation positions separate from tuning positions and report wins, draws, scores, illegal orders and runtime.
 - [ ] Rerun the strongest policies with fresh seeds, validate their logs and retain measured improvements with replay examples. Record the limits of the evaluation.

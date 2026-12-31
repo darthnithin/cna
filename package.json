@@ -14,6 +14,7 @@
     "viewer": "node tools/build-viewer.ts",
     "cna": "node src/cli.ts",
     "bots": "node src/cli.ts play",
+    "tournament": "node tools/tournament.ts",
     "replay": "node src/cli.ts replay",
     "verify:data": "node tools/verify-data.ts",
     "audit": "npm run verify:data && node tools/audit-decisions.mjs && node tools/audit-map.mjs && node tools/audit-oa.mjs && node tools/audit-scenarios.mjs && node tools/audit-tables.mjs",

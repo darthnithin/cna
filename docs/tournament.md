@@ -22,3 +22,15 @@ Report wins, draws and losses by side, and the share of available match points, 
 - A submitted illegal action, a failed replay or a game that stops short of a verdict fails the run. Count rejected candidate checks separately. The players can test proposed orders before submission.
 - Record elapsed play and replay time separately. Exclude writing the receipts from both measurements. The [engine benchmark](../tools/benchmark.ts) holds the order log fixed to measure implementation speed. In this tournament a more active player may issue many more orders.
 - Use [paired position tests](../tests/paired-positions.test.ts) to check that private changes leave matching opponent views and choices at selected decisions.
+
+## Run a control pair
+
+From the repository root use
+
+```sh
+node tools/tournament.ts --scenario brevity --seed 1979 --challenger scripted --opponent scripted --save coverage/control
+```
+
+The [runner](../tools/tournament.ts) prints one JSON line per game and one summary. Both sides follow the original script in this control. Expect identical logs, opposite scores and different timings. Use distinct output directories for different experiments. The two compressed logs can be opened with the normal replay command. Treat them as private until the match is over.
+
+Repeat `--scenario` or `--seed` to combine development trials. Omit `--scenario` to play every start. The named samples use the fixed seeds above. Each receipt records host measurements after scoring, including objectives, the order mix and the number of on-map counters with strength and an explicit water or stores shortage at the end. It does not reconstruct earlier shortages from final stocks.
