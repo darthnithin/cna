@@ -54,7 +54,10 @@ for (const pack of packs) for (const action of pack.plays) {
   }
 }
 export function permitted(s: Game, actor: Side, a: Play): boolean {
-  if (s.scenario === 'brevity' && !trainingOrders.has(a.name)) return false
+  if (s.scenario === 'brevity') {
+    if (!trainingOrders.has(a.name) || s.phase === 'reserve' || s.phase === 'breakdown') return false
+    if ((s.phase === 'setup' || s.phase === 'arrivals') && a.name !== 'brevity.place') return false
+  }
   const defender = fallbackWindow(s)
   if (defender) return actor === defender && a.name === 'combat.fallback'
   const captor = intakeWindow(s)

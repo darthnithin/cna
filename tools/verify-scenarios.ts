@@ -14,7 +14,10 @@ const { values } = parseArgs({ options: {
 const starts = values.scenario ?? [...scenarios]
 const variants = values.mode ?? [...modes]
 let done = 0
+let total = 0
 for (const mode of variants) for (const scenario of starts) {
+  if (scenario === 'brevity' && !values.mode && mode !== 'land') continue
+  total++
   const options = configSchema.parse({ scenario, mode, seed: Number(values.seed ?? 1979) })
   const expected = values.check && expectedReceipt('defaults', options)
   const s = startGame(options)
@@ -31,7 +34,7 @@ for (const mode of variants) for (const scenario of starts) {
       assert.ok(log.actions.length < 100_000)
       const { turn, stage, phase } = s
       const count = s.world!.draws
-      if (phase === 'declaration') seen.add(index(s))
+      if (phase === (scenario === 'brevity' ? 'movement' : 'declaration')) seen.add(index(s))
       participants.add(actor)
       const event = { actor, name: 'pass', data: {} }
       runAction(s, event)
@@ -60,4 +63,4 @@ for (const mode of variants) for (const scenario of starts) {
     process.exitCode = 1
   }
 }
-console.log('Passed ' + done + '/' + starts.length*variants.length + ' complete default-policy playthroughs and full-state replays.')
+console.log('Passed ' + done + '/' + total + ' complete default-policy playthroughs and full-state replays.')

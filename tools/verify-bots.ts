@@ -14,7 +14,7 @@ const { values } = parseArgs({ options: {
   log: { type: 'string' }, 'earned-aces': { type: 'boolean' }, check: { type: 'boolean' },
 } })
 const options = configSchema.parse({
-  scenario: values.scenario ?? 'campaign', mode: values.mode ?? 'full',
+  scenario: values.scenario ?? 'campaign', mode: values.mode ?? (values.scenario === 'brevity' ? 'land' : 'full'),
   seed: Number(values.seed ?? 1979), ...(values['earned-aces'] ? { earnedAces: true } : {}),
 })
 const expected = values.check && expectedReceipt('active', options)
@@ -29,7 +29,8 @@ const json = JSON.stringify(record)
 assert.equal(state.phase, 'finished')
 assert.ok(state.result)
 assert.equal(match.actor, null)
-const stages = new Set(record.actions.filter(a => a.phase === 'declaration').map(index)).size
+const stagePhase = options.scenario === 'brevity' ? 'movement' : 'declaration'
+const stages = new Set(record.actions.filter(a => a.phase === stagePhase).map(index)).size
 if (state.result.level !== 'automatic') {
   assert.equal(stages, countStages(options.scenario))
   assert.equal(index(state), index(catalog[options.scenario].end))
