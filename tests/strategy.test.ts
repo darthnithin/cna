@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createMatch, isLand, playableScenarios, playBots, replay, scriptedBot, sides } from '../src/index.ts'
 import { objectives } from '../src/strategy/goals.ts'
-import { maneuverBot, supplyBot } from '../src/strategy/index.ts'
+import { fieldBot, maneuverBot, supplyBot } from '../src/strategy/index.ts'
 
 test('planning objectives exist on dry land for both commands in every scenario', () => {
   for (const scenario of playableScenarios) for (const side of sides) {
@@ -43,4 +43,30 @@ test('supply bot | assign loaded transport to the Long Retreat posts and leave t
       v.units[id].hex === hex && t.cargo.stores && t.cargo.ammo && t.cargo.fuel), hex)
   }
   assert.deepEqual(replay(m.log()).snapshot(), m.snapshot())
+})
+
+test('field bot | stage supplied columns, cover the road and fight for the D/E boundary', () => {
+  const m = playBots({ scenario: 'last-chance', mode: 'full', seed: 1979 }, { axis: fieldBot(), cw: scriptedBot() })
+  const log = m.log(), axis = log.actions.filter(a => a.actor === 'axis')
+  const deliveries = new Set(axis.filter(a => a.name === 'setup.load').map(a => a.data.truck))
+  const posts = axis.filter(a => a.name === 'transport.assign')
+  assert.ok(posts.length > 0)
+  for (const { data } of posts) {
+    assert.equal(data.duty, 'cargo')
+    assert.ok(Array.isArray(data.trucks) && data.trucks.every(id => deliveries.has(id)))
+  }
+  const staging = axis.find(a => a.name === 'setup.supplies')?.data.changes
+  assert.ok(Array.isArray(staging) && staging.length && staging.every(c =>
+    c && typeof c === 'object' && !Array.isArray(c) && typeof c.hex === 'string' && c.hex[0] === 'D'))
+  const columns = new Set<string>()
+  for (const { stage, name, data } of axis) {
+    if (stage !== 1 || name !== 'movement.move' || !Array.isArray(data.stack) || !data.stack.length) continue
+    const to = Array.isArray(data.path) && data.path.at(-1)
+    if (typeof to === 'string' && to[0] === 'E') columns.add(to)
+  }
+  assert.ok(columns.size >= 3)
+  assert.ok(axis.some(a => a.name === 'combat.barragePlan'))
+  assert.ok(axis.some(a => a.name === 'combat.force' && Array.isArray(a.data.assignments) && a.data.assignments.length > 1))
+  assert.equal(m.result?.winner, 'axis')
+  assert.deepEqual(replay(log).snapshot(), m.snapshot())
 })

@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { createMatch, other, replay, scriptedBot, type Decision, type GameLog, type Match } from '../src/index.ts'
 import { readJson } from '../src/files.ts'
 import { respond } from '../src/protocol.ts'
-import { maneuverBot, supplyBot } from '../src/strategy/index.ts'
+import { fieldBot, maneuverBot, supplyBot } from '../src/strategy/index.ts'
 
 // Fork real histories. The branches contain the same number of legally
 // committed orders, with different values known only to their issuer.
@@ -53,7 +53,7 @@ function indistinguishable(left: Match, right: Match, at: number) {
   assert.equal(a.validate(invalid).ok, false)
   assert.deepEqual(a.validate({ name, data }), { ok: true })
   assert.deepEqual(b.validate({ name, data }), { ok: true })
-  for (const create of [scriptedBot, maneuverBot, supplyBot]) assert.deepEqual(create()(a), create()(b), context)
+  for (const create of [scriptedBot, maneuverBot, supplyBot, fieldBot]) assert.deepEqual(create()(a), create()(b), context)
 }
 
 test('§3.61 | private convoy loads, flight targets and sealed guns leave matching opponent ports', () => {

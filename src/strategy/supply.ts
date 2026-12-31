@@ -16,7 +16,7 @@ const carrier = (v: Board, id: string) => v.units[id].status === 'active' && isL
 
 // §54.2 rounds each commodity up separately. Allocate entire truck points
 // first, then price the manifest. The vehicle's own tank is a separate stock.
-function manifest(t: Truck, points: number, stationary: boolean): Stock {
+export function manifest(t: Truck, points: number, stationary: boolean): Stock {
   const cap = capacities.get(t.type)!
   const water = Math.ceil(points * (stationary ? .34 : .19))
   const fuel = Math.ceil(points * (stationary ? .07 : .14))

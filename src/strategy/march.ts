@@ -111,7 +111,7 @@ function route(v: Position, a: Assignment, first: string[], enemy: Set<string>, 
   return path
 }
 
-export function marchPlanner(posts?: ReadonlySet<string>) {
+export function marchPlanner(posts?: ReadonlySet<string>, screen = false) {
   let key = '', goals: Goal[] = [], limit = 0
   const tried = new Set<string>(), sent = new Map<string, number>()
   return (p: PlayerPort): Decision => {
@@ -127,6 +127,12 @@ export function marchPlanner(posts?: ReadonlySet<string>) {
     }
     if (limit-- <= 0) return { name: 'pass' }
     const v = p.view(['forces', 'movement', 'engineering'])
+    if (screen && v.scenario === 'last-chance' && v.actor === 'axis') {
+      // Do not give an enemy formation already over the border a clear
+      // path inland. Keep the defenders between it and the coastal road.
+      const threats = new Set(v.enemy.units.flatMap(u => neighbors(u.hex)))
+      for (const g of groups(v)) if (threats.has(g.unit.hex)) tried.add(g.root)
+    }
     // Preserve supplies sent to garrisons, even with a larger force sharing
     // the hex. Release the duty if the counter leaves the objective.
     if (posts) for (let id of posts) {
