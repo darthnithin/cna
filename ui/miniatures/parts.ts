@@ -63,11 +63,43 @@ export class Sculpt {
   private colors: number[] = []
   private indices: number[] = []
   private pigments = new Map<number, Color>()
+  // A hard-edged camouflage stripe is a plane through the entire model.
+  // This keeps the edge aligned on hatches, hull plates, skirts and rivets
+  // without a separate texture, UV map or material for every piece of kit.
+  readonly masks: { normal: Point; offset: number; colors: Map<number, number> }[] = []
 
   private facet(tint: number, ring: Point[], inside: Point) {
     const normal = unit(cross(sub(ring[1], ring[0]), sub(ring[2], ring[0])))
     const backwards = dot(normal, sub(ring[0], inside)) < 0
-    const [nx, ny, nz] = backwards ? mul(normal, -1) : normal
+    const n = backwards ? mul(normal, -1) : normal
+    for (const mask of this.masks) {
+      const pigment = mask.colors.get(tint)
+      if (pigment === undefined) continue
+      const distances = ring.map(p => dot(mask.normal, p) - mask.offset)
+      if (distances.every(d => d <= 1e-6)) continue
+      if (distances.every(d => d >= -1e-6)) {
+        this.face(pigment, ring, backwards, n)
+        return
+      }
+      const painted: Point[] = [], rest: Point[] = []
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const a = distances[j], b = distances[i]
+        if (a * b < 0) {
+          const t = a / (a - b)
+          const p = add(ring[j], mul(sub(ring[i], ring[j]), t))
+          painted.push(p)
+          rest.push(p)
+        }
+        if (b >= 0) painted.push(ring[i])
+        if (b <= 0) rest.push(ring[i])
+      }
+      this.face(pigment, painted, backwards, n)
+      ring = rest
+    }
+    this.face(tint, ring, backwards, n)
+  }
+
+  private face(tint: number, ring: Point[], backwards: boolean, [nx, ny, nz]: Point) {
     let color = this.pigments.get(tint)
     if (!color) this.pigments.set(tint, color = new Color(tint))
     const start = this.positions.length / 3

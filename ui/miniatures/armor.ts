@@ -59,7 +59,62 @@ function rivets(m: Sculpt, p: Paint, x: number, y: number, z: number, n: number,
   for (let i = 0; i < n; i++) m.box(p.light, x + i * pitch, y, z, .034, .037, .034)
 }
 
+/** Mud chutes, exposed full-length tracks, escape doors and side
+ * air intakes of the early A22. Neither the guarded Mk III track
+ * run nor the armoured Matilda skirts fit this chassis. */
+function churchillHull(m: Sculpt, p: Paint) {
+  const outline: Profile = [[-3.72,1.26],[-3.47,1.58],[-2.84,1.725],
+    [3.13,1.725],[3.619,1.536],[3.72,1.15],[3.472,.846],[2.535,0],
+    [-2.62,0],[-3.49,.71]]
+  m.box(p.shadow, -.01,.825,0,6.393,.917,2.266,.12)
+  m.box(p.body, .03,1.432,0,5.858,.541,2.141,.136,.066)
+  for (const s of sides) {
+    const z=1.342*s, side=s*1.625
+    m.loft(p.rubber, [broadside(z-.265,outline),broadside(z+.265,outline)])
+    for (let j=0;j<37;j++) {
+      const x=-2.84+j*.165
+      m.box(p.iron,x,1.728,z,.119,.031,.536)
+      m.box(p.steel,x,1.746,z,.032,.013,.556)
+    }
+    for (const dir of sides) {
+      for (let i=0;i<7;i++) {
+        const t=i/7
+        m.box(p.iron,dir*(2.578+t*.956),.05+t*.815,z,.103,.065,.56)
+      }
+      m.rod(p.iron,[dir*3.15,1.184,side-.026*s],[dir*3.15,1.184,side],.405,16)
+      m.rod(p.shadow,[dir*3.15,1.184,side],[dir*3.15,1.184,side+.022*s],.322,14)
+      m.rod(p.body,[dir*3.15,1.184,side],[dir*3.15,1.184,side+.048*s],.154,10)
+    }
+    m.box(p.shadow,-.05,1.082,side,5.468,1.052,.08,.027)
+    for(let i=-5;i<=5;i++){
+      const x=i*.49,rise=Math.abs(i)===5?.102:0
+      m.box(p.iron,x,.58+rise,side,.225,.477,.1)
+      m.rod(p.steel,[x,.285+rise,side-.031*s],[x,.285+rise,side+.035*s],.227,12)
+      m.rod(p.shadow,[x,.285+rise,side+.032*s],[x,.285+rise,side+.063*s],.165,10)
+      m.rod(p.light,[x,.285+rise,side+.061*s],[x,.285+rise,side+.072*s],.067,7)
+    }
+    m.box(p.body,-.063,1.095,side+.061*s,5.457,.972,.061,.029)
+    for (const x of [-2.457,-1.763,-.628,.935,1.6,2.26]) {
+      m.box(p.shadow,x,1.383,side+.097*s,.461,.167,.042,.018)
+      m.box(p.iron,x,1.362,side+.121*s,.398,.092,.019)
+      m.box(p.light,x,1.253,side+.138*s,.483,.037,.119)
+    }
+    m.box(p.shadow,.158,1.083,side+.113*s,.847,.824,.041,.014)
+    m.box(p.body,.162,1.083,side+.15*s,.779,.751,.046,.019)
+    for(const y of [.858,1.308])m.box(p.light,.541,y,side+.181*s,.097,.086,.054)
+    m.box(p.shadow,-1.511,1.04,side+.195*s,1.31,.625,.346,.117)
+    m.box(p.body,-1.538,1.04,side+.326*s,1.158,.567,.17,.064)
+    for(let i=-4;i<=4;i++)m.box(p.iron,-1.538+i*.119,1.329,side+.265*s,.058,.023,.194)
+    m.box(p.light,2.923,1.441,s*.654,.145,.095,.352)
+    m.box(p.iron,3.003,1.441,s*.654,.034,.043,.317)
+  }
+  m.rod(p.leather,[-2.608,1.78,-.843],[-2.608,1.78,.843],.109)
+  for(let i=0;i<8;i++)m.box(p.iron,-2.351+i*.152,1.714,0,.051,.033,1.443)
+  smallGun(m,p,2.931,1.294,-.397,.701)
+}
+
 function chassis(m: Sculpt, p: Paint, spec: Spec, id: string) {
+  if (id === 'churchill-ii') return churchillHull(m, p)
   const [family, l, w, h, count] = spec
   const tiny = family === 'tankette', large = family === 'cruiser' && count <= 5 && l > 5
   const us = family === 'american', matilda = id === 'matilda-mk-ii' || id === 'scorpion'
@@ -106,8 +161,8 @@ function chassis(m: Sculpt, p: Paint, spec: Spec, id: string) {
     for (const dir of sides) roadwheel(dir * (end - top * .34), top * .654, top * .28, true)
     if (!large && !tiny) for (const i of [-1, 0, 1]) roadwheel(i * l * .21, top * .822, top * .093, false)
     m.box(p.body, 0, top + .027, z - s * track * .48, l * .968, .059, track + .11, .044)
-    if (matilda || id === 'churchill-ii') {
-      // Heavy side skirts and cut-outs distinguish the infantry tank families.
+    if (matilda) {
+      // The Matilda's five chutes are set in the armour over the bogies.
       const side = z + .087 * s
       m.box(p.body, 0, top * .75, side, l * .949, top * .727, .073, .023)
       for (let i = -2; i <= 2; i++) {
@@ -115,6 +170,13 @@ function chassis(m: Sculpt, p: Paint, spec: Spec, id: string) {
         m.box(p.iron, i * l * .155, top * .794, side + .07 * s, l * .094, top * .166, .012)
       }
       m.box(p.light, 0, top * 1.13, side, l * .94, .063, .13)
+      for (let i=-2;i<=2;i++) {
+        m.box(p.light,i*l*.155,top*.658,side+.061*s,l*.104,.044,.069)
+        rivets(m,p,i*l*.155-.258,top*1.027,side+.042*s,4,.168)
+      }
+      m.box(p.body,2.401,1.115,s*1.018,.632,.544,.623,.134,.099)
+      m.rod(p.iron,[2.716,1.208,s*1.018],[2.769,1.208,s*1.018],.116)
+      m.rod(p.cream,[2.769,1.208,s*1.018],[2.782,1.208,s*1.018],.092)
     }
   }
   // Rolled glacis, shallow engine deck and raised crew compartment.
@@ -141,6 +203,13 @@ function chassis(m: Sculpt, p: Paint, spec: Spec, id: string) {
     m.rod(p.iron, [l * .37, top + .161, z], [l * .42, top + .161, z], .078, 8, .092)
     m.rod(p.cream, [l * .42, top + .161, z], [l * .43, top + .161, z], .07)
     if (family === 'italian' || tiny) rivets(m, p, -.244 * l, h - .042, s * mid * .945, 8, .058 * l)
+  }
+  if(matilda){
+    m.rod(p.body,[-2.897,1.133,-.889],[-2.897,1.133,.889],.243,14)
+    for(const s of sides) m.rod(p.shadow,[-2.897,1.133,.61*s],[-2.897,1.133,.706*s],.25,14)
+    m.box(p.body,1.783,1.483,0,.728,.487,.858,.117,.097)
+    m.box(p.shadow,2.136,1.547,0,.077,.173,.484,.022)
+    m.box(p.iron,2.176,1.552,0,.019,.052,.411)
   }
 }
 
@@ -172,6 +241,12 @@ function tankette(m: Sculpt, p: Paint) {
     m.box(p.shadow, .077, 1.113, .49 * s, .319, .113, .039)
     m.box(p.iron, .077, 1.111, .511 * s, .201, .038, .017)
     rivets(m, p, -.61, .99, s * .506, 8, .171)
+    m.rod(p.iron,[-.87,.783,.683*s],[-1.509,.756,.683*s],.083,9)
+    m.rod(p.leather,[-.894,.786,.683*s],[-1.381,.762,.683*s],.093,9)
+    m.rod(p.soot,[-1.454,.759,.683*s],[-1.645,.768,.683*s],.034,7)
+    for (let i=0;i<2;i++)m.box(p.iron,-.304+i*.512,1.297,.388*s,.123,.048,.057)
+    m.box(p.cream,-.35,1.101,.469*s,.189,.112,.026)
+    m.box(0x98372a,-.35,1.101,.488*s,.151,.084,.015)
   }
   m.box(p.shadow, .792, .975, -.188, .258, .24, .36, .05)
   for (const z of [-.263, -.119]) smallGun(m, p, .894, .982, z, .64)
@@ -182,11 +257,11 @@ function turret(m: Sculpt, p: Paint, spec: Spec, id: string) {
   const grant = id === 'grant-m3', stuart = id === 'stuart-m3', sherman = id === 'sherman'
   const m11 = id === 'm-11-39', small = id === 'mark-vi-light' || id === 'pz-i' || m11 || id === 'l-6-40'
   const panzer = family === 'panzer', cruiser = family === 'cruiser', it = family === 'italian'
-  const crusader = id.startsWith('crusader')
+  const crusader = id.startsWith('crusader'), churchill=id==='churchill-ii'
   const x = grant ? -.21 : id.startsWith('a9') || id.startsWith('a10') ? -.38 : id === 'mark-vi-light' ? -.51 : panzer ? -.17 : .12
   const z = grant || m11 ? -.298 : id === 'pz-i' ? .26 : 0
   const y = h + (grant ? .645 : 0)
-  const width = w * (m11 ? .433 : small ? .551 : it ? .641 : crusader ? .789 : .68)
+  const width = w * (m11 ? .433 : small ? .551 : it ? .641 : crusader ? .789 : churchill ? .554 : .68)
   const length = width * (cruiser || it ? 1.086 : 1.16)
   const height = m11 ? .53 : small ? .62 : panzer ? .775 : grant ? .682 : sherman ? .816 : .743
   const gunY = y + height * .498
@@ -197,7 +272,42 @@ function turret(m: Sculpt, p: Paint, spec: Spec, id: string) {
       horizontal(h + .638, plan(.14, -.184, 2.71, 1.94, .28)),
     ])
     hullMount(m, p, 1.756, h + .29, .656, 1.39, .103)
-    for (const s of sides) rivets(m, p, -.875, h + .421, s * 1.075 - .103, 9, .24)
+    for (const s of sides) {
+      const side=s*1.088-.091
+      rivets(m, p, -.875, h + .421, side, 9, .24)
+      m.box(p.shadow,-.037,h+.076,side,.797,.861,.079,.028)
+      m.box(p.body,-.037,h+.076,side+.061*s,.73,.794,.07,.024)
+      m.box(p.shadow,-.037,h+.257,side+.097*s,.391,.247,.057,.027)
+      m.box(p.iron,-.037,h+.28,side+.134*s,.259,.046,.028)
+      for (const y of [-.191,.345])m.box(p.light,.324,h+y,side+.114*s,.128,.106,.081)
+    }
+    m.box(p.shadow,1.692,h+.367,-.431,.151,.253,.548,.04)
+    m.box(p.iron,1.779,h+.413,-.431,.04,.051,.383)
+  }
+  if (sherman || stuart || grant) {
+    m.rod(p.body,[l*.389,.856,-w*.311],[l*.389,.856,w*.311],.426,15)
+    for(const s of sides) m.rod(p.shadow,[l*.389,.856,-.349*s],[l*.389,.856,-.306*s],.439,15)
+    if(!grant){
+      for(const s of sides) {
+        m.box(p.body,1.362,h-.102,s*.517,.558,.274,.51,.123,.072)
+        m.box(p.shadow,1.362,h+.065,s*.517,.32,.073,.19,.034)
+        m.box(p.iron,1.527,h+.077,s*.517,.039,.037,.168)
+      }
+      smallGun(m,p,l*.334,h-.371,.421,.663)
+    }
+  }
+  if(panzer && !small){
+    const end=l*.279
+    m.box(p.body,.023,h-.18,0,2*end,.414,w*.738,.055,.037)
+    m.box(p.shadow,end,h-.107,-.593,.151,.218,.511,.041)
+    m.box(p.iron,end+.077,h-.107,-.593,.034,.047,.371)
+    smallGun(m,p,end,h-.172,.637,.531)
+    for(const s of sides) {
+      const edge=w*.369*s
+      m.box(p.shadow,end-.298,h-.119,edge,.412,.174,.066,.022)
+      m.box(p.iron,end-.298,h-.101,edge+.035*s,.291,.042,.011)
+      for(let i=-2;i<=2;i++)m.box(p.iron,-.975+.117*i,h-.211,edge,.035,.154,.057)
+    }
   }
   if (it && id !== 'l-6-40') {
     // The M11 carries the 37 mm on the right of the hull. On the later
@@ -235,11 +345,16 @@ function turret(m: Sculpt, p: Paint, spec: Spec, id: string) {
   const cut = sherman || grant ? .4 : panzer || crusader ? .245 : .153
   const taper = crusader ? .754 : panzer ? .889 : .924
   const section = (rise: number, k: number, dx = 0) => horizontal(y + rise, plan(x + dx, z, length * k, width * k, width * cut * k))
-  if (sherman || grant || id === 'matilda-mk-ii' || id === 'scorpion') {
+  if (sherman || grant || churchill || id === 'matilda-mk-ii' || id === 'scorpion') {
     // Cast rather than faceted turret. A shallow rear bustle holds the wireless.
     m.drum(p.shadow, x, y + .192, z, width * .513, .204, width * .517, 20)
     m.drum(p.body, x, y + (.262 + height) / 2, z, width * .517, height - .25, width * .411, 20)
     m.box(p.body, x - length * .385, y + .446, z, .84, .412, width * .767, .194, .089)
+    m.box(p.shadow,x-length*.451,y+.675,z,.344,.052,width*.551,.046)
+    for(const s of sides) {
+      m.rod(p.shadow,[x-.08,gunY,z+width*.433*s],[x-.08,gunY,z+width*.503*s],.109,9)
+      m.rod(p.body,[x-.08,gunY,z+width*.482*s],[x-.08,gunY,z+width*.527*s],.073,9)
+    }
   } else {
     const lip = crusader || id === 'a13-cruiser'
     m.loft(p.body, [section(.078, lip ? .8 : .95), section(height * .395, 1),
@@ -272,16 +387,29 @@ function turret(m: Sculpt, p: Paint, spec: Spec, id: string) {
       m.box(p.cream, x, gunY + .009, side, .26, .133, .044)
       m.box(0x9e3d2f, x, gunY + .009, side + .026 * s, .237, .113, .018)
     } else if (panzer) {
-      const side = s * (w * .362)
+      const side = s * (w * (small ? .362 : .373))
       for (const [color, thick, off] of [[p.cream, .122, 0], [p.iron, .065, .017]]) {
-        m.box(color, -.564, h - .176, side + s * off, .326, thick, .025)
-        m.box(color, -.564, h - .176, side + s * off, thick, .326, .025)
+        m.box(color, -.211, h - .176, side + s * off, .326, thick, .025)
+        m.box(color, -.211, h - .176, side + s * off, thick, .326, .025)
+      }
+      if(!small) {
+        const flank=z+s*width*.489
+        m.box(p.shadow,x,gunY,flank,.626,.434,.055,.021)
+        for(const e of sides) m.box(p.body,x+.148*e,gunY,flank+.038*s,.271,.377,.061,.019)
+        m.box(p.iron,x+.147,gunY+.067,flank+.081*s,.129,.051,.034)
       }
     } else {
       const side = s * (w * .48)
       m.box(p.cream, l * .29, h * .683 + .073, side - .16 * s, .211, .031, .235)
       m.box(p.shadow, l * .29, h * .683 + .085, side - .16 * s, .104, .026, .108)
     }
+  }
+  if (id.startsWith('pz-iv') || id==='pz-iii-h' || id==='pz-iii-j-special') {
+    const rear=x-length*.549
+    m.box(p.shadow,rear,gunY,z,.51,.477,width*.744,.088)
+    m.box(p.body,rear-.044,gunY+.015,z,.517,.426,width*.733,.085)
+    m.box(p.light,rear-.052,gunY+.257,z,.529,.061,width*.752,.072)
+    for(const s of sides)m.box(p.iron,rear-.322,gunY+.174,z+width*.212*s,.045,.181,.097)
   }
   if (panzer || cruiser || family === 'american' || family === 'infantry') {
     const behind = x - length * .29, right = z - width * .24
@@ -293,6 +421,17 @@ function turret(m: Sculpt, p: Paint, spec: Spec, id: string) {
 export function armor(m: Sculpt, p: Paint, id: string) {
   const spec = records[id]
   if (!spec) throw new Error('Unknown tank silhouette ' + id)
+  // A representative early desert scheme for the vehicles in service
+  // in 1940–41. The log has no per-vehicle paint or tactical markings.
+  if (['matilda-mk-ii','a9-cruiser','a10-cruiser','a13-cruiser','mark-vi-light'].includes(id)) {
+    const h=spec[3]
+    m.masks.push(
+      {normal:[-.209,1,-.374],offset:h*.979,
+        colors:new Map([[p.body,0xa1aa8d],[p.shadow,0x687360],[p.light,0xc6c8a7]])},
+      {normal:[-.123,1,-.329],offset:h*.627,
+        colors:new Map([[p.body,0x596759],[p.shadow,0x414d42],[p.light,0x8b9677]])},
+    )
+  }
   chassis(m, p, spec, id)
   if (spec[0] === 'tankette') tankette(m, p)
   else turret(m, p, spec, id)

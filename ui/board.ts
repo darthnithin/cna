@@ -143,7 +143,8 @@ export function pieces(groups: Stack[], base: Lens, focus?: string | null, chose
       (best, g) => !best || g.count > best.count ? g : best, undefined)
     const ship=(here ? s.fleet.find(v=>v.id===chosen) : undefined) ?? s.fleet[0]
     const type = kind === 'fighter' ? flight?.model : equipment?.weapon
-    const variant = type?.split(':').at(-1) ??
+    const variant = kind==='infantry' && /bersaglieri/i.test(unit?.name ?? '') ? 'bersaglieri' :
+      kind==='infantry' && /\bSikhs?\b/i.test(unit?.name ?? '') ? 'sikh' : type?.split(':').at(-1) ??
       (kind === 'ship' ? ship?.name : kind === 'truck' ? unit?.name.split(' ')[0].toLowerCase() : '') ?? ''
     const nation = nationOf(s.side, unit, type)
     const model = kind === 'ship' ? ship?.id : type
