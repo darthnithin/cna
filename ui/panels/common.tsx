@@ -67,7 +67,7 @@ export function Pages<T>({ list, render, current, at, label = 'entries', size = 
   const page = Math.floor(selected / size)
   const [choice, choose] = useState(page)
   const count = Math.ceil(list.length / size)
-  useEffect(() => choose(page), [page, list.length])
+  useEffect(() => choose(page), [page])
   const start = bound(choice, 0, count - 1) * size
   const change = (delta: number) => choose(bound(choice + delta, 0, count - 1))
   if (!list.length) return <p class="note">No {label} in this view.</p>

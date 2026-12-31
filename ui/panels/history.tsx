@@ -25,7 +25,7 @@ export function UnitHistory({ p }: Props) {
       })
       .filter(s => s.values.some(n => n !== s.values[0]))
     return { entries, series }
-  }, [track])
+  }, [track, track.length])
   if (entries.length < 2 || !series.length) return null
   const chosen = series[selected] ?? series[0]
   const end = entries.length - 1

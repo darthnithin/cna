@@ -64,7 +64,7 @@ export function Journal({p}: Props) {
   const entries = useMemo(()=>archive.sequence(filter,side).filter(n=>{
     const a = archive.action(n, side)
     return !!a && (!query || [n,titleAction(a), orderText(p,a), a.unit, a.phase, a.name, a.from, a.target, a.to].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
-  }),[filter,side,query,archive])
+  }),[filter,side,query,archive,archive.last])
   return <>
     <h2>Action log</h2>
     <div class="pair filters">

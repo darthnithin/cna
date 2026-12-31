@@ -1,6 +1,6 @@
 /** Time and counter indices. All replay navigation is read-only. An order
  * number always identifies the position AFTER that decision. */
-import { Reel, type Frame, type PackedReel, type ReelAction, type ReelUnit, type Side, type Stock, type UnitRow } from './reel.ts'
+import { Reel, type Frame, type PackedReel, type ReelAction, type ReelUnit, type ReelUpdate, type Side, type Stock, type UnitRow } from './reel.ts'
 
 export const sides: Side[] = ['axis', 'cw']
 export const sideName = { axis: 'Axis', cw: 'Commonwealth' }
@@ -145,23 +145,34 @@ function describeRow(old?: UnitRow, now?: UnitRow) {
 export class Archive {
   readonly reel: Reel
   readonly dates: string[]
-  readonly last: number
-  readonly kinds: Category[]
-  readonly names: Map<string, string>
-  readonly turns: number[]
+  get last() { return this.reel.actions.length }
+  readonly kinds: Category[] = ['routine']
+  readonly names = new Map<string, string>()
+  readonly turns: number[] = []
   readonly #raw: PackedReel
-  readonly #lists = new Map<string, number[]>()
-  readonly #tracks = new Map<string, Change[]>()
+  readonly #lists = new Map<string, { through: number, selected: number[] }>()
+  readonly #tracks = new Map<string, { through: number, changes: Change[], row?: UnitRow }>()
   readonly #explicit = new Map<string, Set<number>>()
 
   constructor({ reel, dates }: Recording) {
     this.#raw = reel
     this.reel = new Reel(reel)
     this.dates = dates
-    this.last = reel.actions.length
-    this.kinds = ['routine', ...reel.actions.map(category)]
-    this.names = new Map(reel.units.map(u => [u[0], u[1]]))
-    this.turns = this.reel.stages.filter((s, i, all) => !i || all[i - 1].turn !== s.turn).map(s => s.revision)
+    this.#index(reel, 0)
+  }
+
+  append(delta: ReelUpdate) {
+    const start = this.reel.stages.length
+    this.reel.append(delta)
+    this.#index(delta, start)
+  }
+
+  #index(rows: Pick<PackedReel, 'units' | 'actions'>, start: number) {
+    for (const [id, name] of rows.units) this.names.set(id, name)
+    const stages = this.reel.stages
+    for (let i = start; i < stages.length; i++) {
+      if (!i || stages[i - 1].turn !== stages[i].turn) this.turns.push(stages[i].revision)
+    }
     const record = (value: unknown, rev: number) => {
       if (typeof value === 'string' && this.names.has(value)) {
         let set = this.#explicit.get(value)
@@ -171,7 +182,9 @@ export class Archive {
         for (const v of Object.values(value)) record(v, rev)
       }
     }
-    for (const action of reel.actions) if (action.name !== 'pass') {
+    for (const action of rows.actions) {
+      this.kinds.push(category(action))
+      if (action.name === 'pass') continue
       record(action.unit, action.revision)
       record(action.data, action.revision)
     }
@@ -198,18 +211,21 @@ export class Archive {
   sequence(mode: Mode | Category, side?: Side) {
     const key = mode + (side || '')
     const cached = this.#lists.get(key)
-    if (cached) return cached
-    let selected: number[] = []
+    if (cached?.through === this.last) return cached.selected
+    let selected = cached?.selected ?? []
+    const start = (cached?.through ?? -1) + 1
     if (mode === 'stages') selected = this.reel.stages.map(s => s.revision)
-    else if (mode === 'actions') selected = Array.from({ length: this.last + 1 }, (_, i) => i)
-    else if (mode === 'highlights') selected = this.#highlights(side)
+    else if (mode === 'actions') {
+      for (let n = start; n <= this.last; n++) selected.push(n)
+    } else if (mode === 'highlights') selected = this.#highlights(side)
     else {
-      for (const a of this.reel.actions) {
+      for (let i = Math.max(1, start); i <= this.last; i++) {
+        const a = this.reel.actions[i - 1]
         if (side && side !== a.actor) continue
         if (mode === 'orders' ? this.kinds[a.revision] !== 'routine' : this.kinds[a.revision] === mode) selected.push(a.revision)
       }
     }
-    this.#lists.set(key, selected)
+    this.#lists.set(key, { through: this.last, selected })
     return selected
   }
 
@@ -239,13 +255,13 @@ export class Archive {
   track(id: string, side?: Side) {
     const key = (side ?? 'all') + '/' + id
     const cached = this.#tracks.get(key)
-    if (cached) return cached
-    const changes: Change[] = []
+    if (cached?.through === this.last) return cached.changes
+    const changes = cached?.changes ?? []
     const slot = this.#raw.units.findIndex(u => u[0] === id)
     if (slot < 0) return changes
     const address = slot * 3, orders = this.#explicit.get(id)
-    let row: UnitRow | undefined
-    for (let revision = 0; revision <= this.last; revision++) {
+    let row = cached?.row
+    for (let revision = (cached?.through ?? -1) + 1; revision <= this.last; revision++) {
       const patch = this.#raw.ticks[revision][4]
       const before = row
       for (let j = 0; j < patch.length; j += 2) if (patch[j] === address) {
@@ -261,8 +277,8 @@ export class Archive {
       changes.push({ revision, order, from: old?.[0] ?? null, to: now?.[0] ?? null,
         note: note || (order ? 'Order recorded' : 'Status updated'), levels:now && levels(now) })
     }
-    if (this.#tracks.size >= 32) this.#tracks.delete(this.#tracks.keys().next().value!)
-    this.#tracks.set(key, changes)
+    if (!cached && this.#tracks.size >= 32) this.#tracks.delete(this.#tracks.keys().next().value!)
+    this.#tracks.set(key, { through: this.last, changes, row })
     return changes
   }
 }

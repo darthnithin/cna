@@ -20,7 +20,7 @@ const entrySchema = actionSchema.extend({
   dice,
   turn: z.int().min(1).max(111), stage: z.literal([1, 2, 3]), phase: z.enum(phases),
 })
-const logSchema = z.strictObject({
+export const logSchema = z.strictObject({
   version: z.literal(2), options: configSchema, setupDice: dice, actions: z.array(entrySchema),
   stateHash: z.string().regex(/^[0-9a-f]{64}$/),
 })
@@ -117,6 +117,12 @@ export class Match {
   get hash() { return stateHash(this.#current) }
   /** Detached current referee-free game state. Never used as a replay input. */
   snapshot(): Game { return structuredClone(this.#current) }
+  /** One accepted decision for a trusted host, without copying the whole log.
+   * Revision zero is setup and has no corresponding order. */
+  receipt(revision: number): LogEntry {
+    check(Number.isSafeInteger(revision) && revision > 0 && revision <= this.length, 'Unknown order revision')
+    return entrySchema.parse(this.#history[revision - 1])
+  }
   log(): GameLog {
     return { version: 2, options: { ...this.#options }, setupDice: [...this.#setupDice],
       actions: structuredClone(this.#history), stateHash: this.hash }

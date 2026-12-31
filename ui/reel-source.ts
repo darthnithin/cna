@@ -1,11 +1,9 @@
-/** Trusted Node-only compiler. Never ship runAction, rule tables or host
- * state to the browser. Validate the log in one forward pass and keep only
- * the fields the offline player renders. */
-import { z } from 'zod'
-import { catalog } from '../src/calendar.ts'
-import { actionSchema, configSchema, nextPlayer, runAction, startGame } from '../src/gameplay.ts'
+/** Trusted Node-only projection. Both the offline exporter and live host
+ * replay accepted decisions in order. The browser gets no engine state. */
+import { calendar, catalog } from '../src/calendar.ts'
+import { nextPlayer, runAction, startGame } from '../src/gameplay.ts'
 import { graph } from '../src/graph.ts'
-import { stateHash, type LogEntry } from '../src/match.ts'
+import { logSchema, stateHash, type LogEntry } from '../src/match.ts'
 import { phases, type Game, type Side, type Unit } from '../src/model.ts'
 import { flightCounter } from '../src/play/air.ts'
 import { diceSince } from '../src/random.ts'
@@ -17,17 +15,10 @@ import { cells } from '../src/world/map.ts'
 import { finalFacts } from '../src/world/victory.ts'
 import {
   emptyStats, flag, type AirGroup, type Conditions, type DepotRow, type ForceStats, type PackedReel,
-  type Equipment, type ReelAction, type Tick, type UnitInfo, type UnitRow, type Vessel, type VictoryInputs,
+  type Equipment, type Tick, type UnitInfo, type UnitRow, type Vessel, type VictoryInputs,
 } from './reel.ts'
 
-const dice = z.array(z.int().min(1).max(6))
-const logFormat = z.strictObject({
-  version: z.literal(2), options: configSchema, setupDice: dice,
-  actions: z.array(actionSchema.extend({
-    dice, turn: z.int().min(1).max(111), stage: z.literal([1, 2, 3]), phase: z.enum(phases),
-  })),
-  stateHash: z.string().regex(/^[0-9a-f]{64}$/),
-})
+export const dates = Array.from({ length: 111 }, (_, i) => calendar(i + 1).label)
 const phaseTitles = Object.fromEntries(phases.map(p => [p, graph[p].title])) as PackedReel['phaseTitles']
 
 function verifyDice(s: Game, before: number, expected: number[]) {
@@ -308,17 +299,36 @@ function summary(entry: LogEntry): string {
   }
 }
 
-/**
- * Compile only a real v2 engine log. A partial match is valid if its digest
- * matches its exact ending position. The browser never runs this function.
- */
-export function compileReel(input: unknown): PackedReel {
-  const log = logFormat.parse(input)
-  const s = startGame(log.options)
-  verifyDice(s, 0, log.setupDice)
-  const index = new Index(), actions: ReelAction[] = []
-  index.capture(s)
-  for (const entry of log.actions) {
+function stamp(s: Game) {
+  return { turn: s.turn, stage: s.stage, phase: s.phase, actor: nextPlayer(s) }
+}
+
+/** Start with a verified prefix (possibly just setup). No observation of a
+ * draft or a refused order can affect this separate, forward-only replay. */
+export class ReelCompiler {
+  readonly reel: PackedReel
+  readonly #game: Game
+  readonly #index = new Index()
+
+  constructor(input: unknown) {
+    const log = logSchema.parse(input)
+    const s = this.#game = startGame(log.options)
+    verifyDice(s, 0, log.setupDice)
+    const index = this.#index
+    index.capture(s)
+    this.reel = {
+      version: 1, title: catalog[log.options.scenario].title, options: log.options, hash: '', result: null,
+      victory: null, setupDice: log.setupDice, actions: [], phaseTitles: { ...phaseTitles }, end: stamp(s),
+      units: index.identities, depots: index.depots.ids, hexes: index.control.ids, ticks: index.ticks,
+      unitRows: index.units.table.rows, depotRows: index.depots.table.rows, equipment: index.equipment.rows,
+      conditions: index.weather.rows, air: index.air.rows, fleet: index.fleet.rows, stats: index.stats.rows,
+    }
+    for (const entry of log.actions) this.append(entry)
+    this.verify(log.stateHash)
+  }
+
+  append(entry: LogEntry) {
+    const s = this.#game, { actions } = this.reel
     const revision = actions.length + 1
     try {
       if (s.turn !== entry.turn || s.stage !== entry.stage || s.phase !== entry.phase) {
@@ -330,25 +340,30 @@ export function compileReel(input: unknown): PackedReel {
       const before = s.world!.draws
       runAction(s, { name: entry.name, actor: entry.actor, data: entry.data })
       verifyDice(s, before, entry.dice)
-      const changed = index.capture(s)
+      const changed = this.#index.capture(s)
       const at = location(s, unit)
       const to = at && at !== from ? at : null
       actions.push({ ...entry, revision, summary: summary(entry), unit, ...(airframe && {airframe}),
         from, to, target: target ?? to, changed })
+      this.reel.end = stamp(s)
+      this.reel.hash = ''
+      if (s.result) {
+        this.reel.result = s.result
+        this.reel.victory = finalFacts(s) as VictoryInputs
+      }
     } catch (error) {
       throw new Error('Action ' + revision + ' (' + entry.name + ') failed. ' +
         (error instanceof Error ? error.message : String(error)), { cause: error })
     }
   }
-  const hash = stateHash(s)
-  if (hash !== log.stateHash) throw new Error('Replay ended with a different state hash')
-  return {
-    version: 1, title: catalog[log.options.scenario].title, options: log.options, hash, result: s.result,
-    victory: s.result ? finalFacts(s) as VictoryInputs : null,
-    setupDice: log.setupDice, actions, phaseTitles: { ...phaseTitles },
-    end: { turn: s.turn, stage: s.stage, phase: s.phase, actor: nextPlayer(s) },
-    units: index.identities, depots: index.depots.ids, hexes: index.control.ids, ticks: index.ticks,
-    unitRows: index.units.table.rows, depotRows: index.depots.table.rows, equipment: index.equipment.rows,
-    conditions: index.weather.rows, air: index.air.rows, fleet: index.fleet.rows, stats: index.stats.rows,
+
+  verify(expected: string) {
+    const hash = stateHash(this.#game)
+    if (hash !== expected) throw new Error('Replay ended with a different state hash')
+    this.reel.hash = hash
   }
+}
+
+export function compileReel(input: unknown): PackedReel {
+  return new ReelCompiler(input).reel
 }

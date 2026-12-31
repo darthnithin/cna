@@ -1,5 +1,5 @@
 /**
- * Browser reader for a trusted postgame projection. Type imports disappear
+ * Browser reader for a trusted spectator projection. Type imports disappear
  * when bundled. Only the Node compiler imports the engine at runtime.
  *
  * Revision zero is the opening position. Revision n follows actions[n - 1],
@@ -151,6 +151,23 @@ export interface PackedReel {
   ticks: Tick[]
 }
 
+// A live update appends to the same dictionaries used by the offline file.
+// The receipt count is an unambiguous cursor, even when no counter moved.
+const columns = ['actions', 'ticks', 'units', 'depots', 'hexes', 'unitRows', 'equipment',
+  'depotRows', 'conditions', 'air', 'fleet', 'stats'] as const
+type Column = typeof columns[number]
+export type ReelPosition = Record<Column, number>
+export type ReelUpdate = Pick<PackedReel, Column | 'end' | 'result' | 'victory' | 'hash'> & { from: number }
+
+export function position(reel: PackedReel): ReelPosition {
+  return Object.fromEntries(columns.map(k => [k, reel[k].length])) as ReelPosition
+}
+
+export function updateSince(reel: PackedReel, at: ReelPosition): ReelUpdate {
+  const rows = Object.fromEntries(columns.map(k => [k, reel[k].slice(at[k])])) as Pick<PackedReel, Column>
+  return { from: at.actions, ...rows, end: reel.end, result: reel.result, victory: reel.victory, hash: reel.hash }
+}
+
 const stride = 128
 type Cursor = [Int32Array, Int32Array, Int32Array]
 function apply(cursor: Cursor, patch: number[]) {
@@ -159,8 +176,11 @@ function apply(cursor: Cursor, patch: number[]) {
     cursor[address % 3][Math.floor(address / 3)] = patch[k + 1]
   }
 }
-function copy(cursor: Cursor): Cursor {
-  return [cursor[0].slice(), cursor[1].slice(), cursor[2].slice()]
+// Counters and control slots can arrive after a checkpoint was stored.
+function copy(raw: PackedReel, cursor?: Cursor): Cursor {
+  const out: Cursor = [new Int32Array(raw.units.length), new Int32Array(raw.depots.length), new Int32Array(raw.hexes.length)]
+  if (cursor) for (let k = 0; k < out.length; k++) out[k].set(cursor[k])
+  return out
 }
 const supplies = (fuel = 0, ammo = 0, water = 0, stores = 0): Stock => ({ fuel, ammo, water, stores })
 
@@ -196,19 +216,20 @@ function contact([id, name, abbr]: UnitInfo, r: UnitRow): ReelUnit | null {
 }
 
 /**
- * Full log reader for offline analysis, never a live player's capability.
+ * Full log reader for a trusted spectator, never a player's capability.
  * Side views apply the engine counter visibility policy at compilation.
  * Enemy aircraft, non-unit markers such as wrecks and remote reports are
  * omitted. The timeline, hash, options, setup rolls and affected IDs remain
- * omniscient. This is a postgame lens, never a protected live player view.
+ * omniscient. A side filter is for display only.
  */
 export class Reel {
   readonly #raw: PackedReel
   readonly #checkpoints: Cursor[] = []
+  #cursor: Cursor
   readonly actions: ReelAction[]
   readonly options: ResolvedConfig
-  readonly hash: string
-  readonly result: Verdict | null
+  get hash() { return this.#raw.hash }
+  get result() { return this.#raw.result }
   readonly title: string
   readonly phaseTitles: Record<Phase, string>
   readonly setupDice: number[]
@@ -219,15 +240,36 @@ export class Reel {
     this.#raw = raw
     this.actions = raw.actions
     this.options = raw.options
-    this.hash = raw.hash
-    this.result = raw.result
     this.title = raw.title
     this.phaseTitles = raw.phaseTitles
     this.setupDice = raw.setupDice
-    const cursor: Cursor = [new Int32Array(raw.units.length), new Int32Array(raw.depots.length), new Int32Array(raw.hexes.length)]
-    for (let i = 0; i < raw.ticks.length; i++) {
-      apply(cursor, raw.ticks[i][4])
-      if (i % stride === 0) this.#checkpoints.push(copy(cursor))
+    this.#cursor = copy(raw)
+    this.#index(0)
+  }
+
+  append(delta: ReelUpdate) {
+    const raw = this.#raw
+    if (delta.from !== this.actions.length || delta.ticks.length !== delta.actions.length ||
+        delta.actions.some((a, i) => a.revision !== delta.from + i + 1)) {
+      throw new Error('Non-contiguous spectator update')
+    }
+    for (const key of columns) {
+      const target: unknown[] = raw[key]
+      for (const row of delta[key]) target.push(row)
+    }
+    raw.end = delta.end
+    raw.hash = delta.hash
+    raw.result = delta.result
+    raw.victory = delta.victory
+    if (delta.units.length || delta.depots.length || delta.hexes.length) this.#cursor = copy(raw, this.#cursor)
+    this.#index(delta.from + 1)
+  }
+
+  #index(start: number) {
+    const raw = this.#raw
+    for (let i = start; i < raw.ticks.length; i++) {
+      apply(this.#cursor, raw.ticks[i][4])
+      if (i % stride === 0) this.#checkpoints.push(copy(raw, this.#cursor))
       const { turn, stage } = raw.actions[i] ?? raw.end
       const prior = this.stages.at(-1)
       if (!prior || prior.turn !== turn || prior.stage !== stage) this.stages.push({ turn, stage, revision: i })
@@ -256,7 +298,7 @@ export class Reel {
     const raw = this.#raw
     const [conditions, air, fleet, stats] = this.#tick(revision)
     const block = Math.floor(revision / stride)
-    const cursor = copy(this.#checkpoints[block])
+    const cursor = copy(raw, this.#checkpoints[block])
     for (let i = block * stride + 1; i <= revision; i++) apply(cursor, raw.ticks[i][4])
     const [troops, stores, ownership] = cursor
     const units: ReelUnit[] = [], depots: ReelDepot[] = [], control: Frame['control'] = {}

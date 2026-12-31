@@ -77,7 +77,7 @@ function Scrubber({ p }: Props) {
   const dragging = useRef(false)
   const [hint,setHint] = useState<number | null>(null)
   const { archive, last, rev, side } = p
-  const timeline = useMemo(() => archive.sequence('orders',side), [archive,side])
+  const timeline = useMemo(() => archive.sequence('orders',side), [archive,side,last])
   const scale = Math.max(last, 1)
   const scrub = (x: number, width: number) => Math.round(bound(x / width, 0, 1) * scale)
   const caption = (n: number) => archive.date(archive.clock(n)) + ' · ' + stamp(archive.clock(n)) + ' · #' + fmt(n)
