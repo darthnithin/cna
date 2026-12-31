@@ -423,6 +423,26 @@ test('A full or occupied Cairo delays landing without creating an illegal stack 
   assert.equal(s.registers.air, air)
 })
 
+test('§4.43a movement in Alexandria preserves the full receipt for a delivery waiting on Cairo', () => {
+  const s = state()
+  for (const h of cairo) s.world!.control[h] = 'axis'
+  land(s, 5, 1)
+  const blocked = s.world!.landTrack!.pending[0].blocked
+  assert.ok(blocked)
+  s.units.guard = makeUnit('cw', { id: 'guard', hex: alexandria[0], kind: 'infantry', toe: 6, cpa: 10, stacking: 1 })
+  const retry = structuredClone(s)
+  delete retry.world!.landTrack!.pending[0].blocked
+  land(s, 5, 2)
+  land(retry, 5, 2)
+  assert.notEqual(s.world!.landTrack!.pending[0].blocked, blocked)
+  assert.deepEqual(s, retry)
+  assert.equal(s.units[cw('7-in-hq')], undefined)
+  delete s.world!.control[cairo[0]]
+  land(s, 5, 3)
+  assert.equal(s.units[cw('7-in-hq')].hex, cairo[0])
+  assert.deepEqual(s.world!.landTrack!.pending, [])
+})
+
 test('A blocked shipment cannot bypass its withdrawal deadline', () => {
   const s = state()
   for (const hex of cairo) s.world!.control[hex] = 'axis'

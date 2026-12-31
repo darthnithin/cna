@@ -271,11 +271,30 @@ function options(s: Game, entry: Landing, id: string): CounterOverride {
   return { returning: true, veteran: s.registers.forces.profiles[id]?.veteran }
 }
 
+/** §4.43a. The Australian brigade and Layforce enter at Alexandria.
+ * Returning formations alone may choose either city. */
+function destinations(entry: Landing) {
+  if (entry.australians || entry.counters.includes('unit:cw:a')) return alexandria
+  return entry.returning ? bases : cairo
+}
+
+function stillBlocked(entry: Landing, previous: string, capacity: string): boolean {
+  if (previous === capacity) return true
+  // Keep the full receipt for replay, but movement in the other city
+  // cannot make room for a single-city delivery. Tiger uses tank room
+  // rather than ordinary counter space, so retain its full check.
+  if (!entry.counters.length) return false
+  const city = destinations(entry)
+  if (city === bases) return false
+  const from = city === cairo ? 0 : cairo.length
+  const before = previous.split(','), now = capacity.split(',')
+  return city.every((_, i) => before[from + i] === now[from + i])
+}
+
 function land(s: Game, entry: Landing, used: string[]): boolean {
   const { side, counters, id, trucks } = entry
   const initial = side === 'cw' ? boardIndex(s) : undefined
-  const candidates = (side === 'axis' ? ['Tripoli'] :
-    entry.australians || counters.includes('unit:cw:a') ? alexandria : entry.returning ? bases : cairo)
+  const candidates = (side === 'axis' ? ['Tripoli'] : destinations(entry))
     .filter(hex => !initial?.controlled(hex, 'axis'))
   if (!candidates.length) return false
   // Existing occupants stay put during placement. Append each successful
@@ -429,9 +448,12 @@ export function arrivals(s: Game): void {
     }
     // A city can be occupied or full. Retry the intact delivery next stage,
     // with no duplicate men, trucks, or partial modifications to the board.
-    if (entry.blocked && entry.blocked === capacity()) {
-      ledger(s).pending.push(entry)
-      continue
+    if (entry.blocked) {
+      const current = capacity()
+      if (stillBlocked(entry, entry.blocked, current)) {
+        ledger(s).pending.push(entry.blocked === current ? entry : { ...entry, blocked: current })
+        continue
+      }
     }
     // Land placements add counters, equipment and first-line transport.
     // They never commission or update aircraft. The special Tiger delivery
