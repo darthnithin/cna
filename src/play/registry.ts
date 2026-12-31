@@ -22,6 +22,7 @@ import { openingStock } from './stock.ts'
 import { openingGround } from './ground.ts'
 import { openingSkies } from './skies.ts'
 import { openingDeployment } from './deployment.ts'
+import { brevity } from './brevity.ts'
 
 const selection = z.strictObject({ units: z.array(id).min(1).max(2000) })
 const reserve: PlayPack = {
@@ -38,8 +39,10 @@ const reserve: PlayPack = {
 // resolved combat and setup operations, none of which are implicitly exported.
 const packs: PlayPack[] = [
   reserve, combat, movement, engineering, transport, forces, shipping, fleet, aircombat, air, recon,
-  command, breakdown, prisoners, rations, supply, openingStock, openingGround, openingSkies, openingDeployment,
+  command, breakdown, prisoners, rations, supply, openingStock, openingGround, openingSkies, openingDeployment, brevity,
 ]
+const stepG = [movement, combat, prisoners, brevity]
+const trainingOrders = new Set(stepG.flatMap(p => p.plays).map(p => p.name).filter(n => n !== 'movement.transit'))
 export const commands = new Map<string, Play>()
 const byPhase = new Map<Phase, Play[]>()
 for (const pack of packs) for (const action of pack.plays) {
@@ -51,6 +54,7 @@ for (const pack of packs) for (const action of pack.plays) {
   }
 }
 export function permitted(s: Game, actor: Side, a: Play): boolean {
+  if (s.scenario === 'brevity' && !trainingOrders.has(a.name)) return false
   const defender = fallbackWindow(s)
   if (defender) return actor === defender && a.name === 'combat.fallback'
   const captor = intakeWindow(s)
@@ -64,7 +68,7 @@ export function plays(s: Game, actor: Side) {
   return (byPhase.get(s.phase) ?? []).filter(a => permitted(s, actor, a))
 }
 export function enterPlay(s: Game) {
-  for (const pack of packs) pack.enter?.(s)
+  for (const pack of s.scenario === 'brevity' ? stepG : packs) pack.enter?.(s)
 }
 export function resolvePlay(s: Game) {
   // Locks restrict subsequent choices. Mandatory consequences can debit
@@ -72,7 +76,7 @@ export function resolvePlay(s: Game) {
   const locked = s.confirmed
   s.confirmed = []
   try {
-    for (const pack of packs) pack.auto?.(s)
+    for (const pack of s.scenario === 'brevity' ? stepG : packs) pack.auto?.(s)
   } finally {
     s.confirmed = locked
   }

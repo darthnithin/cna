@@ -35,6 +35,7 @@ function crossing(e: Edge, to: string): Step['edge'] {
 /** All connected ground routes, in normal preference order. The movement
  * calculator separately applies the unit profile, weather, mines and CP. */
 export function routeSteps(s: Game, from: string, to: string): RouteStep[] {
+  if (s.scenario === 'brevity' && (from[0] !== 'C' || to[0] !== 'C')) return []
   const origin = cells.get(from), destination = cells.get(to)
   if (!origin || !destination || origin.sheet === 'M' || origin.terrain === 'sea' ||
     destination.terrain === 'sea' || !adjacent(from, to)) return []
@@ -162,6 +163,7 @@ export function stackValue(s: Game, at: string, side: Side): number {
 }
 
 function localAmmo(s: Game, at: string, side: Side, here: Unit[]): boolean {
+  if (s.scenario === 'brevity') return true
   if (unlimitedBase(s, side, at)) return true
   if (here.some(u => {
     if (u.kind !== 'truck') return u.stock.ammo > 0

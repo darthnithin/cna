@@ -440,6 +440,7 @@ const management = [
 
 // §§44.23–29, 44.41–42. Numbers of uses for levels II through IV. I is unlimited.
 const quotas = {
+  brevity: [0, 0, 0],
   graziani: [0, 0, 0], italian: [0, 0, 0], tobruk: [6, 3, 1], crusader: [4, 2, 2],
   'last-chance': [0, 0, 0], 'long-retreat': [3, 0, 0], fox: [25, 12, 12], campaign: [25, 12, 12],
 }

@@ -27,6 +27,7 @@ export function createGame(options: Options = {}): Game {
 export function initiativeRatings(s: Game) { return ratings(s, rommelPenalty(s)) }
 
 export function completionRole(s: Game) {
+  if (s.scenario === 'brevity' && s.phase === 'arrivals') return 'axis'
   // R-032. While the Commonwealth assigns naval support the Axis may plot
   // a strike. Both sides lock orders before the result is determined.
   if (s.world && (s.phase === 'fleetAssignment' || s.phase === 'fleetRepair')) return 'both'
@@ -99,6 +100,7 @@ function switchPhase(s: Game, next: Phase) {
   if (next === 'initiative') s.initiative = fixedInitiative(s)
   if (next === 'organization' && (from === 'weather' || from === 'stormLocation')) s.pending = segments(s)
   if (next === 'reserve') {
+    if (s.scenario === 'brevity') s.first = s.initiative = 'cw'
     s.phasing = s.phasing === null ? s.first : other(s.phasing)
     s.repeat = false
   }
@@ -116,7 +118,7 @@ function checkCampaign(s: Game, e: Extract<Control, { type: 'endStage' }>) {
 function advanceClock(s: Game, next: Phase) {
   if (s.phase === 'stageEnd') {
     endStage(s)
-    if (next === 'initiative' || next === 'declaration') s.stage = s.stage === 1 ? 2 : 3
+    if (next === 'initiative' || next === 'declaration' || next === 'arrivals') s.stage = s.stage === 1 ? 2 : 3
   } else if (s.phase === 'turnEnd' && !finalStage(s)) {
     s.turn++
     s.stage = 1

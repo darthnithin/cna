@@ -86,7 +86,12 @@ test('the exported statechart is closed, including alternating command, reaction
   assert.equal(reachable.size,nodes.length)
   assert.deepEqual(byId.get('movement')!.routes.map(r=>r.to),['reaction','breakdown'])
   assert.equal(byId.get('reaction')!.routes[0].to,'movement')
-  assert.deepEqual(byId.get('release')!.routes.map(r=>r.to),['movement','trucks'])
+  assert.deepEqual(byId.get('release')!.routes, [
+    { to:'movement', via:'repeat' },
+    { to:'reserve', via:'next', when:'Brevity second player' },
+    { to:'stageEnd', via:'next', when:'Brevity' },
+    { to:'trucks', via:'next' },
+  ])
   const catalog=orderCatalog()
   assert.ok(catalog.length>100)
   assert.ok(catalog.every(x=>!x.name.startsWith('table.') && !x.name.startsWith('unit.')))

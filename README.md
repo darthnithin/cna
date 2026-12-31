@@ -33,6 +33,7 @@ node src/cli.ts replay examples/campaign.json.gz
 
 - [Player protocol and bot example](docs/playing.md) explains the TypeScript API, JSON Lines interface, private views and replay format.
 - [Scenario guide](docs/scenarios.md) lists all eight starts, dates, modes and victory conditions.
+- [Operation Brevity](docs/decisions/brevity.md) is an additional two-stage training scenario for the Land Game. Run `node src/cli.ts play --scenario brevity`.
 - [Verification results](docs/verification.md) cover eight scripted games and 32 combinations of scenario and mode with the default decisions.
 - [Decisions and independent checks](DECISIONS.md) links the September 1979 errata, indexed rulings, data comparisons and unresolved readings.
 - [Data license](data/LICENSE-DATA) and [manifest](data/checksums.json) identify the imported CC0 files. The book and map scans are not needed to run the engine.

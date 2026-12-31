@@ -89,6 +89,7 @@ function arrivals(s: Game) {
 
 /** Also called at intermediate convoy and forced-movement stops. */
 export function resolveWear(s: Game) {
+  if (s.scenario === 'brevity') return
   if (!s.world || !['breakdown', 'trucks', 'retreat', 'assault'].includes(s.phase)) return
   for (const side of sides) {
     for (const g of breakdownChecks(s, side)) {

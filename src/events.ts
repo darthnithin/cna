@@ -1,12 +1,14 @@
 import { z } from 'zod'
 import { die, side } from './rules.ts'
-import { modes, organization, phases, scenarios } from './model.ts'
+import { modes, organization, phases, playableScenarios } from './model.ts'
 import { optionalInitiative } from './calendar.ts'
 
 export const optionsSchema = z.strictObject({
-  scenario: z.enum(scenarios).default('campaign'),
+  scenario: z.enum(playableScenarios).default('campaign'),
   mode: z.enum(modes).default('full'),
   openingRoll: z.boolean().default(false),
+}).refine(o => o.scenario !== 'brevity' || o.mode === 'land', {
+  message: 'Operation Brevity uses the Land Game only',
 }).refine(o => !o.openingRoll || optionalInitiative(o.scenario), {
   message: 'Optional opening rolls apply only to Crusader, Last Chance and Long Retreat',
 })

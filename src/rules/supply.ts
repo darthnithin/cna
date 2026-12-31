@@ -182,6 +182,7 @@ function recordedTrace(s: Game, u: Unit, source: string, location: string): bool
 }
 
 function specialSupply(s: Game, u: Unit): boolean {
+  if (s.scenario === 'brevity') return true
   return s.phase !== 'construction' && (u.kind === 'raider' || freeSupply(s, u))
 }
 

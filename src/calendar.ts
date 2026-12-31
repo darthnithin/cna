@@ -20,6 +20,7 @@ export const catalog: Record<ScenarioId, Scenario> = {
   'long-retreat': scenario('The Long Retreat', 102, 1, 111, 1, '63.2', '63.92'),
   campaign: scenario('The Campaign for North Africa', 1, 1, 111, 3, '64.2 / 60', '64.7'),
   fox: scenario('The Desert Fox Campaign', 26, 3, 111, 3, '64.2 / 61', '64.7'),
+  brevity: scenario('Operation Brevity', 32, 1, 32, 2, 'Brevity', 'Brevity'),
 }
 export const index = (d: Moment) => (d.turn - 1) * 3 + d.stage - 1
 export const same = (d: Moment, other: Moment | null) => !!other && index(d) === index(other)

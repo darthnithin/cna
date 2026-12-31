@@ -12,6 +12,7 @@ import { dumpRoom } from './rules/supply.ts'
 import { firstLine } from './rules/transport.ts'
 import { airScheduleView } from './setup/air-arrivals.ts'
 import { openingAreas } from './setup/deployment.ts'
+import { brevityPlacements } from './play/brevity.ts'
 import { openingFacilities } from './setup/skies.ts'
 import { counterBlocks } from './setup/oa.ts'
 import { flightCounter } from './play/air.ts'
@@ -372,6 +373,7 @@ export function observe(s: Game, actor: Side) {
     phasing: s.phasing, repeat: s.repeat, weather: s.weather, railClosure: s.railClosure,
     pending: s.pending, confirmed: s.confirmed, result: s.result, rommel: s.rommel,
     control: s.world.control, railControl: s.world.railControl ?? {},
+    ...(s.scenario === 'brevity' ? { unplaced: brevityPlacements(s, actor) } : {}),
     ...(s.phase === 'setup' ? {
       deployment: openingAreas(s, actor), openingSupplies: s.world.openingSupplies?.[actor] ?? [],
     } : {}),

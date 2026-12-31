@@ -105,6 +105,7 @@ const schemas = {
   }),
   campaign: campaignFacts(catalog.campaign.start),
   fox: campaignFacts(catalog.fox.start),
+  brevity: z.strictObject({ objectives: z.int().min(0).max(4) }),
 } satisfies Record<ScenarioId, z.ZodType>
 
 export type VictoryFacts<S extends ScenarioId> = z.output<(typeof schemas)[S]>
@@ -122,6 +123,7 @@ export function exampleFacts<S extends ScenarioId>(scenario: S): VictoryFacts<S>
     ballot.control = Object.fromEntries(Object.keys(schema.shape.control.shape).map(key => [key, null]))
   }
   switch (scenario) {
+    case 'brevity': ballot.objectives = 0; break
     case 'italian': ballot.axisHasSupply = true; break
     case 'tobruk': ballot.egyptianTowns = { axis: 0, cw: 0 }; break
     case 'last-chance':
@@ -200,6 +202,12 @@ function scoreCampaign(facts: VictoryFacts<'campaign'>): Verdict {
 /** Score facts derived from the final board. Campaign instant victories are handled during play. */
 export function score(scenario: ScenarioId, facts: unknown): Verdict {
   switch (scenario) {
+    case 'brevity': {
+      const { objectives } = schemas.brevity.parse(facts)
+      return { winner: objectives >= 2 ? 'cw' : 'axis', rule: 'Brevity',
+        level: ['victory','victory','marginal','tactical','decisive'][objectives],
+        points: { axis: 4 - objectives, cw: objectives } }
+    }
     case 'graziani': return scoreGraziani(schemas.graziani.parse(facts))
     case 'italian': {
       const { control, axisHasSupply } = schemas.italian.parse(facts)

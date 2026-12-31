@@ -3,6 +3,7 @@
 import coastalShips from '../../data/tables/axis-coastal-ships.json' with { type: 'json' }
 import truckChart from '../../data/tables/truck-characteristics.json' with { type: 'json' }
 import { index, isCampaign } from '../calendar.ts'
+import brevity from '../../data/scenarios/operation-brevity.json' with { type: 'json' }
 import { supplies, type Depot, type Game, type Side, type Stock, type Unit } from '../model.ts'
 import { air, airDistance } from '../play/air.ts'
 import { transport } from '../play/transport.ts'
@@ -191,6 +192,7 @@ function points(s: Game, board: Board) {
 export function finalFacts(s: Game): unknown {
   const board = boardIndex(s)
   switch (s.scenario) {
+    case 'brevity': return { objectives: brevity.victory.control.hexes.filter(h => s.world!.control[h] === 'cw').length }
     case 'graziani': return graziani(s, board)
     case 'italian': return italian(s, board)
     case 'tobruk': return race(s, board)

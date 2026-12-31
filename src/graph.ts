@@ -32,6 +32,8 @@ export interface Node {
 }
 
 const guards = {
+  'Brevity': (s: Game) => s.scenario === 'brevity',
+  'Brevity second player': (s: Game) => s.scenario === 'brevity' && s.phasing === s.first,
   'plan rail': (s: Game) => s.logistics && (s.phase === 'setup' || calendar(s.turn + 1).week === 1),
   'Rommel on map': (s: Game) => (s.rommel === 'present' || s.rommel === 'away') && (s.stage === 1 || s.phase === 'turnEnd'),
   'already in operations': (s: Game) => s.stage !== 1,
@@ -68,7 +70,7 @@ const pass = [go('reserve', 'second player due'), go('stageEnd')]
  */
 export const graph: Record<Phase, Node> = {
   setup: node('start', 'Scenario setup', 'both', '4, 59–64',
-    'Check the deployed forces and starting stocks. Both sides confirm setup.', ...week),
+    'Check the deployed forces and starting stocks. Both sides confirm setup.', go('reserve','Brevity'), ...week),
   railPlan: node('start', 'Railway water run', 'cw', '54.34',
     'Choose the operations stage this month when the railroad will be occupied carrying water.', ...determine),
   rommel: node('start', 'Rommel availability', 'axis', '31',
@@ -130,7 +132,8 @@ export const graph: Record<Phase, Node> = {
   convoyAttack: node('arrivals', 'Abstract convoy attack', 'cw', '32.63–65, 58.1',
     'Check each arriving Axis convoy once. Apply the result by cargo type.', go('arrivals')),
   arrivals: node('arrivals', 'Convoy arrivals', 'both', '20, 32, 48, 56.28',
-    'Unload surviving cargo and enter scheduled reinforcements and replacements where permitted.', go('fleetAssignment')),
+    'Unload surviving cargo and enter scheduled reinforcements and replacements where permitted.',
+    go('reserve','Brevity'), go('fleetAssignment')),
   fleetAssignment: node('arrivals', 'Assign the fleet', 'cw', '30, 32.73',
     'Place Commonwealth ships for support. Plot any eligible abstract Axis attack in secret.', go('fleetRepair')),
   fleetRepair: node('arrivals', 'Fleet repairs', 'cw', '30, 32.7, 58.2',
@@ -176,7 +179,7 @@ export const graph: Record<Phase, Node> = {
     'Choose the order of assaults. Resolve each hex and reveal its probe status before the next.', go('release')),
   release: node('battle', 'Release reserves', 'active', '8.2, 18.2',
     'Release eligible reserves, then repeat the entire movement and combat sequence or finish it.',
-    go('movement', undefined, 'repeat'), go('trucks')),
+    go('movement', undefined, 'repeat'), go('reserve', 'Brevity second player'), go('stageEnd','Brevity'), go('trucks')),
   trucks: node('support', 'Truck convoys', 'active', '28, 30.52, 53–56',
     'Move unattached transport, prisoners and guards. Handle coastal moves and activate rolling stock.', go('rail', 'rail available'), go('towing')),
   rail: node('support', 'Rail transport', 'active', '8.7, 54.3, 54.4',
@@ -189,7 +192,7 @@ export const graph: Record<Phase, Node> = {
     'Send eligible patrols to unbombarded targets and disclose only the information earned.', ...pass),
   stageEnd: node('end', 'End operations stage', 'referee', '5, 6.24, 33, 48, 64.7',
     'Check campaign supply and occupation, apply rest and clear stage-only markers.',
-    go('finished', undefined, 'win'), go('victory', 'partial final turn'), go('strategicReturn', 'strategic recovery'),
+    go('finished', undefined, 'win'), go('victory', 'partial final turn'), go('arrivals','Brevity'), go('strategicReturn', 'strategic recovery'),
     go('turnEnd', 'third stage'), go('initiative', 'Crusader'), go('declaration')),
   strategicReturn: node('end', 'Strategic return', 'both', '33 VII, 48 VIII',
     'Recover surviving strategic aircraft from their weekly missions.', go('strategicMaintenance')),

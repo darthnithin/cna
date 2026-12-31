@@ -8,7 +8,10 @@ export const other = (side: Side): Side => side === 'axis' ? 'cw' : 'axis'
 export const modes = ['land', 'air', 'logistics', 'full'] as const
 export type Mode = typeof modes[number]
 export const scenarios = ['graziani', 'italian', 'tobruk', 'crusader', 'last-chance', 'long-retreat', 'campaign', 'fox'] as const
-export type ScenarioId = typeof scenarios[number]
+/** The eight printed starts form the four-mode matrix. The separately
+ * published training sheet uses a restricted Land Game sequence. */
+export const playableScenarios = [...scenarios, 'brevity'] as const
+export type ScenarioId = typeof playableScenarios[number]
 export type Stage = 1 | 2 | 3
 export type Moment = { turn: number, stage: Stage }
 export const sections = ['A', 'B', 'C', 'D', 'E'] as const

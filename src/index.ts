@@ -6,7 +6,7 @@ export {
 export type { Action, Config, ResolvedConfig } from './gameplay.ts'
 export type { Observation } from './observation.ts'
 export type { Game, Unit, Depot, Mode, Phase, Side, Stage, Moment, ScenarioId, Stock, World } from './model.ts'
-export { modes, phases, scenarios, sides, other } from './model.ts'
+export { modes, phases, scenarios, playableScenarios, sides, other } from './model.ts'
 export { catalog, calendar, countStages } from './calendar.ts'
 export { RuleError } from './rules.ts'
 export { cell, cells, adjacent, neighbors, distance, edge, place, country, isLand } from './world/map.ts'

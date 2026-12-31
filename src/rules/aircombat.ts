@@ -178,7 +178,7 @@ const maltaAA = order('aircombat.maltaAA', ['setup', 'reorganization'], 'cw', '4
       next[b.hex] = { light, heavy }
     }
     const old = total(ledger.batteries), sum = total(next)
-    const limit = { graziani: 17, italian: 17, tobruk: 26, crusader: 24, 'last-chance': 48, 'long-retreat': 48, fox: 26, campaign: 17 }
+    const limit = { graziani: 17, italian: 17, tobruk: 26, crusader: 24, 'last-chance': 48, 'long-retreat': 48, fox: 26, campaign: 17, brevity: 0 }
     if (s.phase === 'setup') check(sum.light + sum.heavy <= limit[s.scenario], '§44.18 Scenario Malta AA allowance exceeded')
     else check(sum.light === old.light && sum.heavy === old.heavy, '§44.18 Redeploy existing Malta AA only')
     ledger.batteries = next

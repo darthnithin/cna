@@ -7,7 +7,7 @@ import { configSchema } from './gameplay.ts'
 import { playBots } from './bots.ts'
 import { respond, status } from './protocol.ts'
 import { catalog, countStages } from './calendar.ts'
-import { scenarios } from './model.ts'
+import { playableScenarios } from './model.ts'
 import { check } from './rules.ts'
 import { describeError } from './session.ts'
 import { statechart, dot } from './statechart.ts'
@@ -42,7 +42,7 @@ async function main() {
   })
   if (!cmd || cmd === 'help' || v.help) return console.log(help)
   check(!rest.length && (!arg || ['orders','replay'].includes(cmd)), 'Unexpected positional argument')
-  if (cmd === 'scenarios') return print(scenarios.map(id => ({ id, ...catalog[id], stages: countStages(id) })))
+  if (cmd === 'scenarios') return print(playableScenarios.map(id => ({ id, ...catalog[id], stages: countStages(id) })))
   if (cmd === 'orders') return print(arg ? orderSchema(arg) : orderCatalog())
   if (cmd === 'graph') return v.dot ? console.log(dot()) : print(statechart())
   check(['play','session','replay'].includes(cmd), 'Unknown command. Run with --help.')

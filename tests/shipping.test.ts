@@ -72,7 +72,7 @@ function choose(s: Game, actor: Side, name: string, data: unknown) {
 }
 
 test('E-051, E-052 and R-097 seed all printed starts without a referee and never reroll', () => {
-  const starts: Record<ScenarioId, number[]> = {
+  const starts: Record<typeof scenarios[number], number[]> = {
     'last-chance': [102], 'long-retreat': [102], campaign: [1, 2], italian: [1, 2], graziani: [1, 2],
     tobruk: [27, 28], fox: [27, 28], crusader: [57, 58],
   }

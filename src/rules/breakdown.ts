@@ -192,7 +192,7 @@ export function canTravel(s: Game, u: Unit) {
 }
 
 export function travel(s: Game, u: Unit, bp: number, cp: number, sandCp: number) {
-  if (!u.toe || (bp === 0 && cp === 0)) return
+  if (s.scenario === 'brevity' || !u.toe || (bp === 0 && cp === 0)) return
   if (s.world && s.registers.oa?.[u.id]) {
     const parts = components(s, u)
     if (!parts.length) return

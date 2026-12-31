@@ -19,6 +19,8 @@ For a disputed case, check the September sheet against the relevant rule and cha
 
 ## Decision log by subsystem
 
+The separate [Operation Brevity training sheet](docs/decisions/brevity.md) uses only movement and combat on map C.
+
 - **Setup and calendar** — [scenario dates and exceptions](docs/scenarios.md), [deployment choices](docs/decisions/deployment.md), [organization and equipment](docs/decisions/oa.md), [ground](docs/decisions/ground.md), [opening stocks](docs/decisions/stock.md), [air deployment](docs/decisions/skies.md), [reinforcements and withdrawals](docs/decisions/arrivals.md), [air arrivals](docs/decisions/air-arrivals.md).
 - **Map and intelligence** — [geography](docs/decisions/map.md), [control, ZOC and stacking](docs/decisions/board.md), [paths](docs/decisions/paths.md), [player visibility](docs/decisions/observation.md), [reconnaissance](docs/decisions/recon.md).
 - **Operations** — [command](docs/decisions/command.md), [movement](docs/decisions/movement.md), [combat and fallback](docs/decisions/combat.md), [formations and replacements](docs/decisions/forces.md), [prisoners](docs/decisions/prisoners.md), [engineering](docs/decisions/engineering.md), [breakdown and repair](docs/decisions/breakdown.md).

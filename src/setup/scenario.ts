@@ -4,7 +4,7 @@ import type { Game, ScenarioId } from '../model.ts'
 const names = {
   graziani: 'grazianis-offensive', italian: 'italian-campaign', tobruk: 'rommels-arrival',
   crusader: 'operation-crusader', 'last-chance': 'the-last-chance', 'long-retreat': 'the-long-retreat',
-  campaign: 'campaign-game', fox: 'desert-fox-campaign',
+  campaign: 'campaign-game', fox: 'desert-fox-campaign', brevity: 'operation-brevity',
 } as const satisfies Record<ScenarioId, string>
 
 const root = new URL('../../data/', import.meta.url)

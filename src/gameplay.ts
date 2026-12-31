@@ -12,6 +12,7 @@ import { commands, enterPlay, permitted, plays, resolvePlay } from './play/regis
 import { closeAssault, fallbackWindow, resolveFallback } from './play/combat.ts'
 import { needsReaction } from './play/movement.ts'
 import { intakeWindow, passIntake } from './play/prisoners.ts'
+import { finishBrevityPlacement, startBrevity } from './play/brevity.ts'
 import { interceptWindow, passIntercept } from './play/recon.ts'
 import { syncPorts } from './play/shipping.ts'
 import { pair, roll } from './random.ts'
@@ -26,12 +27,14 @@ import { stock } from './setup/stock.ts'
 import { updateControl } from './world/board.ts'
 import { campaignFacts, finalFacts, noteCampaignOccupation } from './world/victory.ts'
 
-export const configSchema = optionsSchema.safeExtend({
+const baseConfig = optionsSchema.safeExtend({
   seed: z.int().min(0).max(0xffffffff).default(1979), earnedAces: z.boolean().optional(),
 }).refine(o => !o.earnedAces || o.scenario === 'campaign' && (o.mode === 'full' || o.mode === 'air'), {
   message: '§40.18 Earned aces require the full-length campaign with the air game',
 })
-export type Config = z.input<typeof configSchema>
+export type Config = z.input<typeof baseConfig>
+export const configSchema = z.preprocess((v: Config) =>
+  v?.scenario === 'brevity' && v.mode === undefined ? { ...v, mode: 'land' } : v, baseConfig)
 export type ResolvedConfig = z.output<typeof configSchema>
 export const actionSchema = z.strictObject({
   actor: side, name: z.string().min(1).max(100), data: z.record(z.string(), z.json()).default({}),
@@ -54,11 +57,11 @@ function occupy(s: Game) {
 
 function arrive(s: Game) {
   if (s.phase === 'reorganization') organizationChanges(s)
-  if (s.phase === 'arrivals') {
+  if (s.phase === 'arrivals' && s.scenario !== 'brevity') {
     arrivals(s)
     airArrivals(s)
   }
-  if (s.phase === 'stageEnd') {
+  if (s.phase === 'stageEnd' && s.scenario !== 'brevity') {
     withdrawals(s)
     airWithdrawals(s)
   }
@@ -70,6 +73,11 @@ export function startGame(config: ResolvedConfig): Game {
   const { seed, earnedAces, ...rules } = config
   const s = createGame(rules)
   s.world = { seed, draws: 0, control: {} }
+  if (s.scenario === 'brevity') {
+    startBrevity(s)
+    arrive(s)
+    return s
+  }
   if (earnedAces) s.world.earnedAces = { sequence: { axis: 0, cw: 0 }, pending: {} }
   deploy(s)
   updateControl(s)
@@ -122,7 +130,7 @@ export function choices(s: Game, actor: Side): ParsedAction[] {
       for (const segment of s.pending) out.push({ actor, name: 'select', data: { segment } })
       break
     case 'release':
-      out.push({ actor, name: 'repeat', data: {} })
+      if (s.scenario !== 'brevity') out.push({ actor, name: 'repeat', data: {} })
       break
   }
   return out
@@ -203,7 +211,7 @@ export function runAction(s: Game, a: ParsedAction) {
     check(permitted(s, a.actor, play), a.name + ' unavailable to ' + a.actor + ' at ' + s.phase + ' (§' + play.rule + ')')
     play.run(s, a.actor, a.data)
     occupy(s)
-    if (s.phase === 'setup') assertOpeningFacilities(s)
+    if (s.phase === 'setup' && s.scenario !== 'brevity') assertOpeningFacilities(s)
   } else if (fallbackWindow(s)) {
     check(a.name === 'pass' && !Object.keys(a.data).length, 'Only a retreat order or pass is available')
     resolveFallback(s)
@@ -220,7 +228,14 @@ export function runAction(s: Game, a: ParsedAction) {
     check(a.name === 'pass' && !Object.keys(a.data).length, 'Choose an assault or pass')
     closeAssault(s, s.registers.combat.assaultTargets[0])
     occupy(s)
-  } else execute(s, control(s, a))
+  } else {
+    const e = control(s, a)
+    if (s.scenario === 'brevity' && (s.phase === 'setup' || s.phase === 'arrivals')) {
+      finishBrevityPlacement(s, a.actor)
+      occupy(s)
+    }
+    execute(s, e)
+  }
 
   // Any roll, mandatory cleanup, arrival or assessment that needs no decision
   // belongs to this transition. No replay record can supply a random outcome.
