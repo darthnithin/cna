@@ -1140,8 +1140,8 @@ function rail(s: Game, actor: Side, data: z.output<typeof railOrder>) {
 // games the points follow the fate of the unit or supply counter (§32.56).
 function reconcileAttachments(s: Game) {
   const r = s.registers.transport
-  for (const [key, t] of Object.entries(r.trucks)) {
-    const u = s.units[key]
+  for (const key in r.trucks) {
+    const t = r.trucks[key], u = s.units[key]
     if (!t.host || u?.status !== 'active') continue
     if (t.duty === 'supply') {
       const d = s.depots[t.host]

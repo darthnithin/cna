@@ -118,10 +118,10 @@ type Target = { unit: string, group?: 'armor' | 'gun' } | { dummy: string }
 function targetKey(t: Target) {
   return 'unit' in t ? JSON.stringify([t.unit, t.group ?? '']) : '#' + t.dummy
 }
-function targets(s: Game, actor: Side, at: string) {
+function targets(s: Game, actor: Side, at: string, board?: ReturnType<typeof boardIndex>) {
   const enemy = other(actor)
   const lists: Record<Kind, Target[]> = { infantry: [], gun: [], armor: [] }
-  const troops = occupied(s, at, enemy).filter(u => (live(s, u) && book(s).profiles[u.id]) ||
+  const troops = (board ? board.occupied(at, enemy) : occupied(s, at, enemy)).filter(u => (live(s, u) && book(s).profiles[u.id]) ||
     (u.kind === 'recovery' && u.toe)).sort((a, b) => a.id < b.id ? -1 : Number(a.id > b.id))
   for (const u of troops) {
     if (u.kind === 'recovery') {
@@ -154,9 +154,10 @@ function targets(s: Game, actor: Side, at: string) {
 // Rejection sampling avoids bias for classes of arbitrary size.
 function numberTargets(s: Game) {
   const order = policy(s).order = {} as Record<string, number>
-  for (const side of sides) for (const { hex, kind, count } of barrageTargets(s, side)) {
-    if (count < 2) continue
-    const keys = targets(s, side, hex)[kind].map(targetKey)
+  const board = boardIndex(s)
+  for (const side of sides) for (const { entries } of barrageGroups(s, side, board)) {
+    if (entries.length < 2) continue
+    const keys = entries.map(targetKey)
     for (let i = keys.length; i > 1; i--) {
       let range = 1
       while (range < i) range *= 6
@@ -174,6 +175,12 @@ function numberTargets(s: Game) {
 
 export function barrageTargets(s: Game, actor: Side): { hex: string, kind: Kind, count: number }[] {
   if (s.phase !== 'barragePlan') return []
+  return barrageGroups(s, actor, boardIndex(s)).map(({ hex, kind, entries }) => ({ hex, kind, count: entries.length }))
+}
+
+// Use one index for every potential gun and naval target. The public list
+// contains counts only, in the same hex and class order as the private rolls.
+function barrageGroups(s: Game, actor: Side, board: ReturnType<typeof boardIndex>) {
   const reachable = new Set<string>()
   for (const u of Object.values(s.units)) {
     if (u.side !== actor || !live(s, u) || !book(s).profiles[u.id]?.barrage || u.reserve || u.airPinned || u.pinned) continue
@@ -185,8 +192,8 @@ export function barrageTargets(s: Game, actor: Side): { hex: string, kind: Kind,
     for (const at of [from, ...neighbors(from)]) if (isLand(at) && canBombard(s, key, at)) reachable.add(at)
   }
   return [...reachable].sort().flatMap(at => {
-    const list = targets(s, actor, at)
-    return kinds.filter(k => list[k].length).map(kind => ({ hex: at, kind, count: list[kind].length }))
+    const list = targets(s, actor, at, board)
+    return kinds.filter(k => list[k].length).map(kind => ({ hex: at, kind, entries: list[kind] }))
   })
 }
 

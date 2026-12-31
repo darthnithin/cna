@@ -8,7 +8,7 @@ import { isCampaign, monthSlots, partialMonth } from './calendar.ts'
 import { completionRole, createGame, dispatchControl } from './engine.ts'
 import { optionsSchema, type Control } from './events.ts'
 import { other, sides, type Game, type Side } from './model.ts'
-import { commands, enterPlay, permitted, plays, resolvePlay } from './play/registry.ts'
+import { commands, enterPlay, hasPlay, permitted, resolvePlay } from './play/registry.ts'
 import { closeAssault, fallbackWindow, resolveFallback } from './play/combat.ts'
 import { needsReaction } from './play/movement.ts'
 import { intakeWindow, passIntake } from './play/prisoners.ts'
@@ -190,7 +190,7 @@ function forced(s: Game): Control | null {
   }
   if (needsReaction(s)) return { type: 'react', actor: s.phasing! }
   const actor = nextPlayer(s)
-  if (actor && plays(s, actor).length) return null
+  if (actor && hasPlay(s, actor)) return null
   return { type: 'done', actor: actor ?? 'referee', phase: s.phase }
 }
 

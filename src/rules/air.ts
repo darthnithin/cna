@@ -384,8 +384,10 @@ function afterGroundAction(s: Game, name: string) {
   const mover = s.units[key]
   for (const b of fields(s)) {
     if (b.region !== 'map' || b.majorCity || b.side === mover.side) continue
-    const distance = mapDistance(mover.hex, b.hex)
-    if (distance !== null && distance > 1 && !adjacentEnemy(s, b)) b.adjacent = false
+    if (b.adjacent) {
+      const distance = mapDistance(mover.hex, b.hex)
+      if (distance !== null && distance > 1 && !adjacentEnemy(s, b)) b.adjacent = false
+    }
     if (vulnerable(s, b, mover.hex)) a.threats.push(b.id)
   }
 }

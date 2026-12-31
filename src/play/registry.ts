@@ -63,6 +63,11 @@ export function permitted(s: Game, actor: Side, a: Play): boolean {
 export function plays(s: Game, actor: Side) {
   return (byPhase.get(s.phase) ?? []).filter(a => permitted(s, actor, a))
 }
+/** Resolving compulsory phases needs only the first available decision.
+ * A player's status still enumerates the full set of orders. */
+export function hasPlay(s: Game, actor: Side) {
+  return byPhase.get(s.phase)?.some(a => permitted(s, actor, a)) ?? false
+}
 export function enterPlay(s: Game) {
   for (const pack of packs) pack.enter?.(s)
 }

@@ -500,20 +500,22 @@ function reconcile(s: Game) {
     return false
   })
   // Keep the last roster of a destroyed HQ for the §19.63 revival test.
-  for (const p of new Set(Object.values(f.assigned))) {
-    if (!live(s,p) && !f.cadre[p]) f.cadre[p] = Object.keys(f.assigned).filter(k => f.assigned[k] === p)
-  }
-  for (const [key,p] of Object.entries(f.assigned)) {
-    if (!live(s,key) || !live(s,p)) {
-      if (s.units[key]?.status === 'eliminated' && s.units[key].maxToe <= 2) f.former[key] = p
+  // Capture the complete roster before removing the first link to that HQ.
+  for (const key in f.assigned) {
+    const p = f.assigned[key], u = s.units[key], active = live(s,p)
+    if (!active && !f.cadre[p]) f.cadre[p] = Object.keys(f.assigned).filter(k => f.assigned[k] === p)
+    if (!active || u?.status !== 'active') {
+      if (u?.status === 'eliminated' && u.maxToe <= 2) f.former[key] = p
       delete f.assigned[key]
     }
   }
-  for (const [key,p] of Object.entries(f.attached)) {
-    if (!live(s,key) || !live(s,p) || s.units[key].hex !== s.units[p].hex) unlink(f,key)
+  for (const key in f.attached) {
+    const u = s.units[key], parent = s.units[f.attached[key]]
+    if (u?.status !== 'active' || parent?.status !== 'active' || u.hex !== parent.hex) unlink(f,key)
   }
   for (const u of Object.values(s.units)) {
-    if (f.guns[u.id] && (u.status === 'eliminated' || u.status === 'captured')) loseGuns(s,u,f.guns[u.id].quantity)
+    if (u.status !== 'eliminated' && u.status !== 'captured') continue
+    if (f.guns[u.id]) loseGuns(s,u,f.guns[u.id].quantity)
     if (u.status === 'eliminated' && s.scenario !== 'last-chance' && !f.forfeited.includes(u.id) &&
       (spec(s,u) === 'construction' || isConstructionBattalion(s,u))) f.rebuild[u.id] ??= index(s) + 6
   }

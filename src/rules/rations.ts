@@ -648,8 +648,9 @@ export const rations: RulePack = {
     if (!s.logistics) return
     // Settle CP uses outside movement and assault, including fire and well work.
     // A unit may also cross the Italian threshold or lose transport after issue.
-    for (const [key, a] of Object.entries(s.registers.rations.units)) {
-      const u = s.units[key]
+    const accounts = s.registers.rations.units
+    for (const key in accounts) {
+      const a = accounts[key], u = s.units[key]
       if (!u || !regular(u)) continue
       if (a.water === 'idle' && u.cp > 0) issueWater(s, u, true)
       if (a.pastaMissing || a.water === 'short') limits(s, u, a)

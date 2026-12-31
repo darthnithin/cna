@@ -33,6 +33,24 @@ function finishStage(s: Game) {
   s.phase = 'training'
 }
 
+test('§19.63 Reconciliation records each lost HQ’s whole roster before unlinking casualties', () => {
+  const s = fixture('assault')
+  for (const key of ['A','B','C']) add(s, key, 'hq')
+  for (const key of ['a1','b1','a2','b2','c1']) add(s, key, 'infantry', { toe: 2, maxToe: 2 })
+  f(s).assigned = { a1:'A', b1:'B', a2:'A', b2:'B', c1:'C' }
+  f(s).attached = { ...f(s).assigned }
+  f(s).substitutes = ['a2','b2']
+  f(s).displaced = ['a1','a2','b1']
+  for (const key of ['A','B','a1','b2']) lose(s.units[key], s.units[key].toe)
+  forces.leave!(s)
+  assert.deepEqual(f(s).cadre, { A:['a1','a2'], B:['b1','b2'] })
+  assert.deepEqual(f(s).former, { a1:'A', b2:'B' })
+  assert.deepEqual(f(s).assigned, { c1:'C' })
+  assert.deepEqual(f(s).attached, { c1:'C' })
+  assert.deepEqual(f(s).substitutes, [])
+  assert.deepEqual(f(s).displaced, [])
+})
+
 test('§§9, 19 detached assignments still occupy a slot, extra attachments spend CP on both counters', () => {
   let s = brigade(brigade(fixture('setup'),'A'),'B')
   add(s,'rifles')

@@ -27,8 +27,12 @@ import { play, type PlayPack } from './types.ts'
 const book = (s: Game) => s.registers.prisoners
 const parties = (s: Game) => Object.values(book(s).parties)
 const field = (u: Unit) => u.status === 'active' && u.kind !== 'raider' && isLand(u.hex)
-const locations = (s: Game, side: Side) => new Set(Object.values(s.units)
-  .filter(u => field(u) && u.side === side && u.id !== s.registers.recon.escort?.sas).map(u => u.hex))
+function locations(s: Game, side: Side, units = Object.values(s.units)) {
+  const result = new Set<string>()
+  const escort = s.registers.recon.escort?.sas
+  for (const u of units) if (u.side === side && field(u) && u.id !== escort) result.add(u.hex)
+  return result
+}
 const byName = (a: string, b: string) => a < b ? -1 : a === b ? 0 : 1
 
 // §28.12. An outstanding group suspends the normal turn. Both armies can
@@ -139,9 +143,10 @@ export function inspectZoc(s: Game, closingReaction = false) {
   if (!s.world || !s.phasing || s.registers.combat.pending) return
   // §3.36 applies immediately, even if a reaction created the enemy ZOC.
   // §10.29 applies to the other exposed units only in the enemy's phase.
-  const sites = { axis: locations(s, 'axis'), cw: locations(s, 'cw') }
-  const candidates = Object.values(s.units).filter(u => (u.side !== s.phasing || u.kind === 'hq') &&
-    field(u) && defenseless(s, u) && neighbors(u.hex).some(h => sites[other(u.side)].has(h)))
+  const units = Object.values(s.units)
+  const sites = { axis: locations(s, 'axis', units), cw: locations(s, 'cw', units) }
+  const candidates = units.filter(u => (u.side !== s.phasing || u.kind === 'hq') &&
+    field(u) && neighbors(u.hex).some(h => sites[other(u.side)].has(h)) && defenseless(s, u))
   if (!candidates.length) return
   const board = boardIndex(s)
   for (const u of candidates) {
@@ -244,12 +249,19 @@ function accepts(s: Game, u: Unit) {
 
 function surrenderAvailable(s: Game, actor: Side) {
   if (!s.world || s.registers.recon.patrol) return false
-  const here = locations(s, actor)
+  const units = Object.values(s.units)
+  const here = locations(s, actor, units)
   for (const lot of Object.values(s.registers.forces.lots)) {
     if (lot.side === actor && lot.state === 'landed') here.add(lot.hex)
   }
-  return Object.values(s.units).some(u => u.side !== actor && field(u) &&
-    neighbors(u.hex).some(h => here.has(h)) && isCombat(s, u))
+  // A stack can have dozens of counters, all with the same neighbors.
+  const distant = new Set<string>()
+  for (const u of units) {
+    if (u.side === actor || !field(u) || distant.has(u.hex)) continue
+    if (!neighbors(u.hex).some(h => here.has(h))) distant.add(u.hex)
+    else if (isCombat(s, u)) return true
+  }
+  return false
 }
 
 const surrender = play('prisoners.surrender', surrenderPhases, 'both', '17.51–56', z.strictObject({

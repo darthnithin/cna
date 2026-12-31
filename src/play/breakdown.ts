@@ -137,12 +137,17 @@ function recordCrewMovement(s: Game, u: Unit, path: Step[]) {
 
 function towable(s: Game, actor: Side) {
   const b = s.registers.breakdown
+  let crews: Set<string> | undefined
   return Object.values(b.markers).some(m => {
-    if (m.side !== actor || m.held || m.towed || facility(s, actor, m.hex)) return false
+    if (m.side !== actor || m.held || m.towed) return false
     if (m.hex.startsWith('#') && m.hex.endsWith(':') !== (s.phase === 'towing')) return false
-    if (s.phase === 'towing') return true
-    return m.kind === 'tank' && Object.values(s.units).some(u => availableCrew(s, actor, u) &&
-      u.hex === m.hex && u.cp < 25 && b.crews[u.id] !== 'repair' && !b.towed.includes(u.id))
+    if (s.phase !== 'towing') {
+      if (m.kind !== 'tank') return false
+      crews ??= new Set(Object.values(s.units).filter(u => availableCrew(s, actor, u) &&
+        u.cp < 25 && b.crews[u.id] !== 'repair' && !b.towed.includes(u.id)).map(u => u.hex))
+      if (!crews.has(m.hex)) return false
+    }
+    return !facility(s, actor, m.hex)
   })
 }
 

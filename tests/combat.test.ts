@@ -327,6 +327,24 @@ test('World §§10.3, 15.82 compulsory engagements and legal retreats resolve an
   assert.equal(s.world!.draws, 0)
 })
 
+test('World §12 simultaneous guns number anonymous classes once for both sides in map order', () => {
+  const s = resolveTo(mapped([
+    counter('aGun', 'axis', 'gun', 4, 'C3308'), counter('bGun', 'cw', 'gun', 4, 'C3309'),
+    foot('a2', 'axis', 2, 'C3308'), foot('a1', 'axis', 2, 'C3308'),
+    foot('b2', 'cw', 2, 'C3309'), foot('b1', 'cw', 2, 'C3309'),
+  ]), 'barragePlan')
+  const before = structuredClone(s)
+  for (const side of ['cw','axis'] as const) {
+    const hex = side === 'cw' ? 'C3308' : 'C3309'
+    assert.deepEqual(barrageTargets(s, side), [{ hex, kind:'infantry', count:2 }, { hex, kind:'gun', count:1 }])
+  }
+  assert.deepEqual(s, before)
+  assert.equal(s.world!.draws, 2)
+  const ranks = s.world!.combatOrders!.order
+  for (const side of ['a','b'])
+    assert.deepEqual([1,2].map(i => ranks[JSON.stringify([side + i,''])]).sort(), [0,1])
+})
+
 test('World §§12.22–24, 16.46 anonymous target counts include a dummy. Queries never draw or reveal an ID', () => {
   let s = mapped([counter('gun', 'axis', 'gun', 5, 'C3308'), counter('tank', 'cw', 'armor', 6, 'C3309')])
   s.registers.recon.dummies.C3309 = { side: 'cw' }
