@@ -8,7 +8,7 @@ import weapons from '../data/tables/weapon-systems.json' with {type:'json'}
 import {calendar} from '../src/calendar.ts'
 import {cells} from '../src/world/map.ts'
 import {Archive, category, inventory, nextIndex} from '../ui/archive.ts'
-import {controlledHexes, orderPath, pieces, stacks, trails} from '../ui/board.ts'
+import {controlledHexes, orderPath, pieces, stacks, trails, truckVariant, transportOrigin} from '../ui/board.ts'
 import {Camera} from '../ui/camera.ts'
 import {atPoint, center} from '../ui/geo.ts'
 import {miniature, type MiniatureKind, type Nation} from '../ui/miniatures.ts'
@@ -132,6 +132,29 @@ test('the selected piece uses its own recorded equipment, including mixed stacks
   }
 })
 
+test('convoy cabs and loads reflect the disclosed transport register', () => {
+  const p = new Player(load())
+  const trucks = p.frame.units.filter(u => u.kind === 'truck')
+  for (const origin of ['german', 'italian', 'cw'] as const) {
+    const u = trucks.find(v => v.truckOrigin === origin && v.name === 'Medium trucks' && v.cargo.water && v.cargo.stores)!
+    assert.ok(u)
+    p.selectUnit(u)
+    const v = p.view.pieces.find(q => q.unit?.id === u.id)!
+    assert.equal(v.nation, {german:'de',italian:'it',cw:'cw'}[origin])
+    assert.equal(v.variant, 'medium')
+    const contact = { ...u, masked:true }
+    assert.equal(truckVariant(contact), '')
+    assert.equal(transportOrigin(contact), '')
+  }
+  const water = trucks.find(u => u.cargo.water && !u.cargo.stores && !u.cargo.ammo && u.truckOrigin === 'cw')!
+  assert.ok(water)
+  assert.ok(truckVariant(water).endsWith(':drums'))
+  const empty = trucks.find(u => Object.values(u.cargo).every(n => n === 0))!
+  assert.ok(empty)
+  assert.ok(truckVariant(empty).endsWith(':open'))
+  assert.ok(truckVariant({...empty,cargo:{...empty.cargo,ammo:12}}).endsWith(':cases'))
+})
+
 test('only an explicit movement order animates a model, with no guessed transport path',()=>{
   const a=load()
   const event=a.reel.actions.find(e=>e.name==='movement.move')!
@@ -205,6 +228,8 @@ test('all aircraft, vessels and weapons produce finite, instancing-safe geometry
     model('ship','cw',v.ship)
   }
   for(const c of ['it','de','cw'])for(const k of ['infantry','truck','scout','camel','depot','hq'] as const)model(k,c,'')
+  for(const c of ['it','de','cw'])for(const k of ['light','medium','heavy'])
+    for(const load of ['', ':drums', ':open', ':cases'])model('truck',c,k+load)
   model('infantry','it','bersaglieri')
   model('infantry','cw','sikh')
 })

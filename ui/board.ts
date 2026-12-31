@@ -96,6 +96,19 @@ export function nationOf(s: Side, unit?: ReelUnit, model = ''): Nation {
   if (s === 'cw') return 'cw'
   return unit?.id.startsWith('unit:de:') || unit && !unit.italian && !unit.masked ? 'de' : 'it'
 }
+/** Only give a load a visual cue if this perspective discloses the cargo. */
+export function truckVariant(u?: ReelUnit) {
+  if (!u || u.kind !== 'truck' || u.masked) return ''
+  const size = u.name.split(' ')[0].toLowerCase()
+  const { fuel, water, stores, ammo } = u.cargo
+  const liquid = fuel + water, dry = ammo + stores
+  if (u.guns || liquid && dry) return size
+  return size + (liquid ? ':drums' : dry ? ':cases' : ':open')
+}
+export function transportOrigin(u: ReelUnit) {
+  if (!u.truckOrigin || u.masked) return ''
+  return { italian: 'Italian', german: 'German', cw: 'Commonwealth' }[u.truckOrigin]
+}
 const priorities: Record<UnitKind, number> = {
   armor: 9, recce: 5, gun: 4, infantry: 6, raider: 6, truck: 2, recovery: 3, hq: 4, other: 3, sgsu: 1, engineer: 3,
 }
@@ -148,7 +161,7 @@ export function pieces(groups: Stack[], base: Lens, focus?: string | null, chose
     const type = kind === 'fighter' ? flight?.model : equipment?.weapon
     const variant = kind==='infantry' && /bersaglieri/i.test(unit?.name ?? '') ? 'bersaglieri' :
       kind==='infantry' && /\bSikhs?\b/i.test(unit?.name ?? '') ? 'sikh' : type?.split(':').at(-1) ??
-      (kind === 'ship' ? ship?.name : kind === 'truck' ? unit?.name.split(' ')[0].toLowerCase() : '') ?? ''
+      (kind === 'ship' ? ship?.name : kind === 'truck' ? truckVariant(unit) : '') ?? ''
     const nation = nationOf(s.side, unit, type)
     const model = kind === 'ship' ? ship?.id : type
     const name = kind === 'ship' ? ship?.name : kind === 'fighter' ? flight?.designation : unit?.name

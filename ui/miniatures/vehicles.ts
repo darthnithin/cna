@@ -13,68 +13,191 @@ export function wheel(m: Sculpt, p: Paint, x: number, y: number, z: number, r: n
   disc(p.steel, .096, .115, r * .14, 6)
 }
 
+// Convoys record origin, class and cargo, without prescribing a make.
+// Use period cab families. A full canvas tilt conceals mixed deliveries,
+// and an open bed distinguishes a return journey from a loaded truck.
 export function truck(m: Sculpt, p: Paint, variant = '') {
-  // Chassis, differentials and mudguards.
-  m.box(p.iron, 0, .80, 0, 5.14, .41, 1.34)
-  m.box(p.shadow, -1.02, 1.03, 0, 3.25, .19, 2.07)
-  for (const x of variant === 'heavy' ? [-1.99, -.85, 1.90] : [-1.68, 1.90]) {
-    m.rod(p.iron, [x, .535, -1], [x, .535, 1], .105)
-    for (const s of sides) wheel(m, p, x, .54, .905 * s, .54, .375)
+  const [size, load] = variant.split(':')
+  const light = size === 'light',
+    heavy = size === 'heavy'
+  const forward = p.cw || (p.nation === 'it' && size === 'medium')
+  const back = light ? -2.16 : heavy ? -3.18 : -2.685
+  const front = forward ? 0.579 : 0.096
+  const tandem = heavy && p.nation !== 'it'
+  const axles = tandem ? [-2.275, -1.124, 1.9] : [light ? -1.315 : heavy ? -2.02 : -1.68, 1.9]
+  const mid = (back + 2.6) / 2
+  m.box(p.iron, mid, 0.8, 0, 2.6 - back, 0.41, 1.34)
+  for (const x of axles) {
+    m.rod(p.iron, [x, 0.535, -1], [x, 0.535, 1], 0.105)
+    for (const s of sides) {
+      if (x < 0 && !light && !p.cw) m.rod(p.rubber, [x, 0.54, s * 0.438], [x, 0.54, s * 0.717], 0.539, 16)
+      wheel(m, p, x, 0.54, 0.905 * s, 0.54, 0.375)
+    }
   }
   for (const s of sides) {
-    m.box(p.body, 1.95, 1.126, .896 * s, 1.435, .16, .564, .115, .048)
-    m.box(p.iron, .67, .593, .944 * s, 1.10, .116, .38)
-    m.box(p.shadow, -.035, .787, .814 * s, .52, .42, .32, .04)
-    m.box(p.iron, -2.56, .666, .893 * s, .087, .702, .407)
+    m.box(p.body, 1.95, 1.17, 0.938 * s, 1.435, 0.154, 0.532, 0.102, 0.048)
+    m.box(p.iron, forward ? 0.98 : 0.67, 0.593, 0.944 * s, forward ? 0.627 : 1.1, 0.116, 0.38)
+    m.box(p.shadow, -0.035, 0.787, 0.814 * s, 0.52, 0.42, 0.32, 0.04)
+    m.box(p.iron, back + 0.144, 0.666, 0.893 * s, 0.087, 0.702, 0.407)
+    m.box(p.soot, back - 0.058, 0.926, 0.77 * s, 0.094, 0.145, 0.276)
+    m.box(0xa6362d, back - 0.109, 0.951, 0.79 * s, 0.035, 0.082, 0.162)
   }
-  m.box(p.iron, 2.671, .687, 0, .235, .20, 2.19, .034)
-  m.box(p.body, 2.692, .808, 0, .183, .08, 2.196)
-  m.box(p.body, 1.979, 1.39, 0, 1.253, .88, 1.416, .079, .138)
-  m.box(p.soot, 2.609, 1.346, 0, .034, .677, 1.153)
-  for (let i = -4; i <= 4; i++) m.box(p.steel, 2.641, 1.341, .122 * i, .047, .637, .046)
+  m.box(p.iron, 2.671, 0.687, 0, 0.235, 0.2, 2.19, 0.034)
+  m.box(p.body, 2.692, 0.808, 0, 0.183, 0.08, 2.196)
+  if (forward) forwardCab(m, p)
+  else bonnet(m, p)
+  truckBed(m, p, front, back, load)
+}
+
+// Fiat 626-style cab with rounded upper corners. The angular Commonwealth
+// cab moves back behind a short radiator cowl in the early CMP configuration.
+function forwardCab(m: Sculpt, p: Paint) {
+  const cmp = p.cw
+  const face = cmp ? 2.144 : 2.586
+  const rear = 0.704
+  const cut = cmp ? 0.06 : 0.161
+  const top = cmp ? 2.462 : 2.531
+  const rim = (x: number, y: number, w: number) => horizontal(y, plan((x + rear) / 2, 0, x - rear, w, cut))
+  m.box(p.body, 1.645, 0.994, 0, 1.86, 0.5, 1.43, 0.12)
+  m.box(p.body, 0.98, 1.051, 0, 0.595, 0.517, 2.008, 0.07)
+  m.loft(p.body, [rim(face, 1.186, 2.043), rim(face, 1.741, 2.061), rim(face - 0.068, 1.909, 1.974)])
+  m.loft(p.blue, [rim(face - 0.085, 1.907, 1.923), rim(face - 0.218, top, 1.845)])
   for (const s of sides) {
-    m.rod(p.iron, [2.31, 1.349, .844 * s], [2.567, 1.349, .844 * s], .154)
-    m.rod(p.cream, [2.563, 1.349, .844 * s], [2.594, 1.349, .844 * s], .122, 8, .107)
-    for (let i = 0; i < 4; i++) m.box(p.shadow, 1.66 + i * .124, 1.484, .71 * s, .056, .283, .033)
+    const z = s * 0.943
+    m.box(p.body, 0.842, 2.16, z, 0.305, 0.68, 0.095, 0.035)
+    m.box(p.body, 1.073, 2.16, z, 0.076, 0.68, 0.089)
+    m.beam(p.light, [face - 0.105, 1.89, z], [face - 0.241, top, z * 0.954], 0.122, 0.128)
+    m.box(p.shadow, 1.429, 1.547, s * 1.032, 0.774, 0.569, 0.031)
+    m.box(p.body, 1.43, 1.553, s * 1.056, 0.715, 0.521, 0.035)
+    m.box(p.iron, 1.199, 1.713, s * 1.093, 0.167, 0.041, 0.053)
+    m.beam(p.steel, [face - 0.179, 1.91, z], [face - 0.13, 2.196, s * 1.249], 0.045)
+    m.box(p.iron, face - 0.127, 2.223, s * 1.252, 0.084, 0.194, 0.162, 0.024)
+    m.box(p.glint, face - 0.179, 2.223, s * 1.252, 0.02, 0.144, 0.119)
+    m.rod(p.body, [2.339, 1.372, 0.883 * s], [2.653, 1.372, 0.883 * s], 0.165, 10)
+    m.rod(p.cream, [2.654, 1.372, 0.883 * s], [2.686, 1.372, 0.883 * s], 0.129, 10, 0.101)
+    m.beam(p.soot, [face - 0.075, 1.933, 0.293 * s], [face - 0.127, 2.11, 0.661 * s], 0.027)
+  }
+  m.beam(p.body, [face - 0.076, 1.889, 0], [face - 0.218, top, 0], 0.074, 0.088)
+  m.loft(cmp ? p.body : p.canvas, [
+    rim(face - 0.08, top - 0.007, 2.078),
+    rim(face - 0.08, top + 0.077, 2.078),
+    rim(face - 0.17, top + 0.168, 1.894),
+  ])
+  if (cmp) {
+    m.loft(p.body, [rim(2.656, 1.139, 1.388), rim(2.656, 1.643, 1.388), rim(2.156, 1.848, 1.37)])
+    m.box(p.shadow, 1.312, top + 0.17, 0, 0.739, 0.036, 0.836, 0.081)
+    m.box(p.body, 1.313, top + 0.205, 0, 0.681, 0.038, 0.757, 0.075)
+    m.rod(0xd6a73f, [2.767, 0.778, 0.827], [2.818, 0.778, 0.827], 0.134, 10)
+  }
+  const grille = cmp ? 2.662 : 2.589
+  const w = cmp ? 1.141 : 1.233
+  m.box(p.steel, grille, 1.342, 0, 0.099, 0.827, w, 0.032)
+  m.box(p.soot, grille + 0.051, 1.34, 0, 0.053, 0.754, w - 0.064)
+  for (let i = -5; i <= 5; i++) {
+    if (cmp) m.box(p.iron, grille + 0.089, 1.35 + i * 0.062, 0, 0.047, 0.032, w - 0.08)
+    else m.box(p.steel, grille + 0.089, 1.337, i * 0.099, 0.039, 0.736, 0.028)
+  }
+  if (cmp) for (const s of sides) m.box(p.body, grille + 0.125, 1.34, 0.314 * s, 0.057, 0.807, 0.061)
+  else m.box(0x8f422c, grille + 0.118, 1.612, 0, 0.033, 0.094, 0.221)
+}
+
+function bonnet(m: Sculpt, p: Paint) {
+  m.box(p.body, 1.979, 1.39, 0, 1.253, 0.88, 1.416, 0.079, 0.138)
+  m.box(p.soot, 2.609, 1.346, 0, 0.034, 0.677, 1.153)
+  for (let i = -4; i <= 4; i++) m.box(p.steel, 2.641, 1.341, 0.122 * i, 0.047, 0.637, 0.046)
+  for (const s of sides) {
+    m.rod(p.iron, [2.31, 1.349, 0.844 * s], [2.567, 1.349, 0.844 * s], 0.154)
+    m.rod(p.cream, [2.563, 1.349, 0.844 * s], [2.594, 1.349, 0.844 * s], 0.122, 8, 0.107)
+    for (let i = 0; i < 4; i++) m.box(p.shadow, 1.66 + i * 0.124, 1.484, 0.71 * s, 0.056, 0.283, 0.033)
   }
 
   // The panes form a solid wraparound insert under the overhanging cab roof.
-  m.box(p.body, .843, 1.335, 0, 1.281, 1.15, 1.907, .09, .055)
+  m.box(p.body, 0.843, 1.335, 0, 1.281, 1.15, 1.907, 0.09, 0.055)
   m.loft(p.blue, [
-    horizontal(1.871, plan(.837, 0, 1.277, 1.841, .06)),
-    horizontal(2.48, plan(.708, 0, 1.047, 1.798, .06)),
+    horizontal(1.871, plan(0.837, 0, 1.277, 1.841, 0.06)),
+    horizontal(2.48, plan(0.708, 0, 1.047, 1.798, 0.06)),
   ])
-  for (const i of [-1, 0, 1]) m.beam(p.body, [1.472, 1.882, .871 * i], [1.228, 2.47, .832 * i], .077, .10)
+  for (const i of [-1, 0, 1]) m.beam(p.body, [1.472, 1.882, 0.871 * i], [1.228, 2.47, 0.832 * i], 0.077, 0.1)
   for (const s of sides) {
-    m.box(p.body, .329, 2.188, .88 * s, .26, .651, .13)
-    m.box(p.shadow, .8, 1.64, .965 * s, .18, .15, .031)
-    m.box(p.steel, .456, 1.44, .993 * s, .194, .045, .084)
-    m.beam(p.iron, [1.28, 2.05, .873 * s], [1.289, 2.277, 1.19 * s], .045)
-    m.box(p.iron, 1.28, 2.275, 1.198 * s, .08, .225, .155, .029)
-    m.box(p.glint, 1.227, 2.279, 1.198 * s, .026, .175, .105)
+    m.box(p.body, 0.329, 2.188, 0.88 * s, 0.26, 0.651, 0.13)
+    m.box(p.shadow, 0.8, 1.64, 0.965 * s, 0.18, 0.15, 0.031)
+    m.box(p.steel, 0.456, 1.44, 0.993 * s, 0.194, 0.045, 0.084)
+    m.beam(p.iron, [1.28, 2.05, 0.873 * s], [1.289, 2.277, 1.19 * s], 0.045)
+    m.box(p.iron, 1.28, 2.275, 1.198 * s, 0.08, 0.225, 0.155, 0.029)
+    m.box(p.glint, 1.227, 2.279, 1.198 * s, 0.026, 0.175, 0.105)
   }
-  m.box(p.body, .769, 2.54, 0, 1.399, .19, 2.034, .127, .068)
-  m.box(p.shadow, .745, 2.64, 0, .731, .022, .796, .042)
-  m.box(p.body, .745, 2.665, 0, .689, .033, .755, .042)
+  m.box(p.body, 0.769, 2.54, 0, 1.399, 0.19, 2.034, 0.127, 0.068)
+  m.box(p.shadow, 0.745, 2.64, 0, 0.731, 0.022, 0.796, 0.042)
+  m.box(p.body, 0.745, 2.665, 0, 0.689, 0.033, 0.755, 0.042)
 
-  // Arched canvas tilt held by four webbing straps over the wooden bed.
-  const tilt = (k: number): Profile => [
-    [-k, 1.55], [-k, 2.28], [-.81 * k, 2.58], [-.48, 2.71 + k - 1],
-    [.48, 2.71 + k - 1], [.81 * k, 2.58], [k, 2.28], [k, 1.55],
-  ]
-  m.loft(p.canvas, [-2.61, .069].map(x => section(x, tilt(.99))))
-  for (const x of [-2.513, -1.695, -.865, -.038])
-    m.loft(p.webbing, [x - .045, x + .045].map(h => section(h, tilt(1.023))))
-  m.box(p.shadow, -1.277, 1.415, 0, 2.857, .61, 2.15)
-  for (const s of sides) {
-    for (const y of [1.291, 1.564]) m.box(p.body, -1.28, y, s * 1.079, 2.805, .227, .026)
-    for (const x of [-2.51, -1.692, -.865, -.037]) m.box(p.light, x, 1.421, s * 1.107, .084, .641, .06)
+  if (p.nation === 'de') {
+    m.beam(p.nickel, [2.685, 1.261, -0.439], [2.685, 1.428, 0.439], 0.046)
+    m.box(p.body, 2.042, 1.832, 0, 1.034, 0.038, 0.027)
   }
-  m.box(p.shadow, -2.628, 2.076, 0, .058, .666, 1.34)
-  m.rod(p.webbing, [-2.659, 2.423, -.723], [-2.659, 2.423, .723], .108)
-  m.rod(p.rubber, [-2.688, 1.349, 0], [-2.953, 1.349, 0], .464, 12)
-  m.rod(p.body, [-2.943, 1.349, 0], [-2.982, 1.349, 0], .252)
-  m.rod(p.iron, [-2.98, 1.349, 0], [-3.02, 1.349, 0], .117)
+}
+
+function truckBed(m: Sculpt, p: Paint, front: number, back: number, load: string | undefined) {
+  const length = front - back,
+    x = (front + back) / 2
+  const posts = [0.041, 0.347, 0.653, 0.959].map(t => back + t * length)
+  m.box(p.shadow, x, 1.152, 0, length, 0.146, 2.116)
+  for (let i = -4; i <= 4; i++) m.box(i % 2 ? p.boards : p.canvas, x, 1.223, i * 0.216, length - 0.049, 0.036, 0.21)
+  for (const sign of sides) {
+    for (const y of [1.344, 1.545, 1.746]) m.box(p.body, x, y, sign * 1.026, length, 0.19, 0.083)
+    for (const h of posts) m.box(p.light, h, 1.481, sign * 1.087, 0.081, 0.746, 0.052)
+    for (const dx of [back + 0.074, front - 0.074]) m.box(p.iron, dx, 1.231, sign * 0.632, 0.125, 0.11, 0.208)
+  }
+  for (const dx of [back, front]) for (const y of [1.344, 1.545, 1.746]) m.box(p.body, dx, y, 0, 0.077, 0.19, 2.073)
+  if (load === 'open' || load === 'drums' || load === 'cases') {
+    // A folded tilt rests against the headboard. Containers indicate
+    // cargo type, never a one-for-one conversion from supply points.
+    m.rod(p.canvas, [front - 0.232, 1.851, -0.986], [front - 0.232, 1.851, 0.986], 0.192, 10)
+    for (const s of sides) m.rod(p.webbing, [front - 0.232, 1.851, 0.56 * s], [front - 0.232, 1.851, 0.659 * s], 0.203, 10)
+    if (load === 'drums') {
+      const count = length > 3.1 ? 4 : 3
+      for (let i = 0; i < count; i++)
+        for (const side of [-1, 0, 1]) {
+          const h = back + 0.36 + (i * (length - 0.94)) / (count - 1),
+            z = side * 0.63
+          m.drum(p.trim, h, 1.688, z, 0.29, 0.887)
+          for (const y of [1.502, 1.839, 2.121]) m.drum(p.iron, h, y, z, 0.298, 0.038)
+          m.drum(p.nickel, h - 0.13, 2.153, z + 0.081, 0.048, 0.045)
+        }
+    } else if (load === 'cases') {
+      for (const s of sides)
+        for (let j = 0; j < 2; j++) {
+          const w = (length - 0.486) * 0.5,
+            h = back + 0.067 + w * (j + 0.5)
+          m.box(p.boards, h, 1.663, 0.47 * s, w - 0.057, 0.817, 0.849, 0.024)
+          for (const l of sides) m.box(p.webbing, h + l * w * 0.31, 1.695, 0.47 * s, 0.065, 0.844, 0.864)
+        }
+    }
+  } else {
+    const tilt = (k: number): Profile => [
+      [-k, 1.796],
+      [-k, 2.28],
+      [-0.81 * k, 2.58],
+      [-0.48, 2.71 + k - 1],
+      [0.48, 2.71 + k - 1],
+      [0.81 * k, 2.58],
+      [k, 2.28],
+      [k, 1.796],
+    ]
+    m.loft(
+      p.canvas,
+      [back + 0.02, front - 0.016].map(dx => section(dx, tilt(0.99)))
+    )
+    for (const dx of posts)
+      m.loft(
+        p.webbing,
+        [dx - 0.039, dx + 0.039].map(h => section(h, tilt(1.023)))
+      )
+    m.box(p.shadow, back - 0.002, 2.076, 0, 0.056, 0.534, 1.34)
+    m.rod(p.webbing, [back - 0.047, 2.423, -0.723], [back - 0.047, 2.423, 0.723], 0.108)
+  }
+  m.rod(p.rubber, [back - 0.047, 1.369, 0], [back - 0.302, 1.369, 0], 0.464, 16)
+  m.rod(p.body, [back - 0.301, 1.369, 0], [back - 0.34, 1.369, 0], 0.252)
+  m.rod(p.iron, [back - 0.338, 1.369, 0], [back - 0.381, 1.369, 0], 0.117)
 }
 
 export function artillery(m: Sculpt, p: Paint, variant = '') {

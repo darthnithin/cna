@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { cells } from '../../src/world/map.ts'
 import { commodities, kindName, nextIndex, sideName, signed, sides, titleAction, type Change } from '../archive.ts'
-import { aircraftCount, human, locationName, modelKind, nationOf, onBoard, placeName, terrainName } from '../board.ts'
+import { aircraftCount, human, locationName, modelKind, nationOf, onBoard, placeName, terrainName, transportOrigin } from '../board.ts'
 import { Icon, Tool } from '../icons.tsx'
 import { shipClass } from '../miniatures/craft.ts'
 import type { Props } from '../player.ts'
@@ -80,7 +80,9 @@ export function Unit({p}: Props) {
       <IconBadge side={u.side} icon={symbols[u.kind]}/>
       <div><small>{sideName[u.side]} · {kindName[u.kind]}</small><h2>{u.name}</h2></div>
     </div>
-    {u.formation && <p class="formation-name">{u.formation}</p>}
+    {(u.formation || u.truckOrigin) && <p class="formation-name">
+      {[u.formation, transportOrigin(u)].filter(Boolean).join(' · ')}
+    </p>}
     <div class="pin-row"><Position p={p} hex={u.hex} detail/>
       {count>1 && <button class="inline" onClick={()=>p.selectHex(u.hex)}>{count} in hex<Icon name="right" size={12}/></button>}
     </div>

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { cells } from '../../src/world/map.ts'
 import { bound, categories, kindName, modes, sideName, sides, titleAction, type Category, type Mode } from '../archive.ts'
-import { human, locationName, onBoard, placeName, terrainName } from '../board.ts'
+import { human, locationName, onBoard, placeName, terrainName, transportOrigin } from '../board.ts'
 import { Icon, Tool } from '../icons.tsx'
 import type { Props } from '../player.ts'
 import type { ReelUnit, Side } from '../reel.ts'
@@ -116,7 +116,8 @@ export function Search({ p }: Props) {
     }
     if (type==='units' || type==='all') for (const u of frame.units) {
       const n=u.masked ? 0 : archive.ordered(u.id,p.side)
-      const rank=q ? score(u.hex,u.abbr,u.name,u.formation,kindName[u.kind],...u.equipment.map(e=>e.name),u.masked?'':u.id) : 1
+      const rank=q ? score(u.hex,u.abbr,u.name,u.formation,kindName[u.kind],...u.equipment.map(e=>e.name),
+        u.masked?'':u.id, u.truckOrigin ? transportOrigin(u)+' '+u.name : '') : 1
       if (!rank) continue
       result.push({name:u.name,rank:rank+bound(n,0,300)/500,u,action:()=>p.selectUnit(u)})
     }
@@ -159,7 +160,7 @@ export function Search({ p }: Props) {
       if (!u) return <Entry key={name+i} title={name} sub={sub} action={action}
         icon={side?<span class={'mark '+side}/>:<Icon name="target" size={17}/>}/>
       const n=u.masked ? 0 : archive.ordered(u.id,p.side)
-      return <UnitEntry key={u.id} p={p} u={u} note={[u.status==='active'?locationName(u.hex):human(u.status),u.formation].filter(Boolean).join(' · ')}
+      return <UnitEntry key={u.id} p={p} u={u} note={[u.status==='active'?locationName(u.hex):human(u.status),u.formation,transportOrigin(u)].filter(Boolean).join(' · ')}
         value={n ? <span class="record-stamp">{n}<br/>{n===1?'order':'orders'}</span> : undefined}/>
     }}/>
   </>
