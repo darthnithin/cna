@@ -1,6 +1,6 @@
 /** Formation links, training and replacements. The authoritative play pack
  * derives counter data, production, supplies and itineraries before dispatch. */
-import { attachedIds, attachmentTree, editAttachments, editUnits, openingAir, rosterValues } from '../rosters.ts'
+import { attachedIds, attachmentTree, editAttachments, editUnits, airRoster, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import type { AuxiliaryGuns } from '../auxiliary.ts'
 import { emptyStock, other, type Game, type Moment, type Side, type Stage, type Unit } from '../model.ts'
@@ -1316,7 +1316,7 @@ export const forces: RulePack = {
     if (name === 'forces.pool' || name === 'forces.plan' || name === 'forces.unplan') return
     // Airfield setup already reconciled every formation. Opening aircraft
     // and pilots cannot move a unit, and each new SGSU is active and unattached.
-    if (openingAir(s) && (name === 'air.add' || name === 'air.pilot' || name === 'air.squadron')) return
+    if (s.phase === 'setup' && airRoster(s) && (name === 'air.add' || name === 'air.pilot' || name === 'air.squadron')) return
     if (name === 'combat.assault' && s.phasing === 'axis' && s.turn <= 12) {
       const matruh = 'unit:cw:selby-force-the-matruh-garrison'
       const host = s.units[matruh], v = book(s).profiles[matruh]

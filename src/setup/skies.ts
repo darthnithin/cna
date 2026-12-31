@@ -3,7 +3,7 @@
  * The engine supplies every aircraft card, pilot rating and map fact. */
 import type { Game, Side } from '../model.ts'
 import type { AirBase, Plane } from '../rules/air.ts'
-import { withOpeningAir } from '../rosters.ts'
+import { withAirAdditions } from '../rosters.ts'
 import { issue } from '../registry.ts'
 import { check } from '../rules.ts'
 import { pair } from '../random.ts'
@@ -586,7 +586,7 @@ export function skies(s: Game): void {
   }
   // §60.32 disallows opening deployments in these two printed boxes.
   for (const id of ['italy', 'sicily']) if (!s.registers.air.bases[id]) fixed(s, id)
-  withOpeningAir(s, () => {
+  withAirAdditions(s, () => {
     if (s.turn === 1) d.placeGroups('italian', groups(frames(axis.air.planes), 12, axis.air.sgsu))
     else if (s.turn === 26) rommel(s, axis.air, d)
     else if (s.turn === 57) crusader(s, axis.air, d)

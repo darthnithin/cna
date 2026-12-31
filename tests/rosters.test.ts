@@ -3,21 +3,45 @@ import assert from 'node:assert/strict'
 import { copyGame } from '../src/copy.ts'
 import { createGame } from '../src/engine.ts'
 import { createMatch, stateHash } from '../src/index.ts'
-import { editPlanes, editSquadrons, editUnits, indexRosters, openingAir, rosterValues, withOpeningAir } from '../src/rosters.ts'
+import { issue } from '../src/registry.ts'
+import { airRoster, editPlanes, editSquadrons, editUnits, indexRosters, rosterValues, withAirAdditions } from '../src/rosters.ts'
 
 test('the aircraft deployment roster is private and expires even on a rejected setup', () => {
   const s = createGame({scenario: 'last-chance', mode: 'full'})
   const before = structuredClone(s)
-  assert.throws(() => withOpeningAir(s, () => {
-    assert.ok(openingAir(s))
-    assert.equal(openingAir(copyGame(s)), undefined)
+  assert.throws(() => withAirAdditions(s, () => {
+    assert.ok(airRoster(s))
+    assert.equal(airRoster(copyGame(s)), undefined)
     assert.deepEqual(s, before)
     throw new Error('bad deployment')
   }), /bad deployment/)
-  assert.equal(openingAir(s), undefined)
-  withOpeningAir(s, () => assert.ok(openingAir(s)))
-  assert.equal(openingAir(s), undefined)
+  assert.equal(airRoster(s), undefined)
+  withAirAdditions(s, () => assert.ok(airRoster(s)))
+  assert.equal(airRoster(s), undefined)
   assert.deepEqual(Reflect.ownKeys(s), Reflect.ownKeys(before))
+})
+
+test('a batch starts with existing aircraft and checks ready and reserve slots on each addition', () => {
+  const s = createGame({scenario: 'campaign', mode: 'full'})
+  issue(s, 'air.base', 'axis', { id: 'base', hex: 'C1020' })
+  issue(s, 'air.squadron', 'axis', { id: 'q', base: 'base', nation: 'italian', kind: 'fighter' })
+  const add = (game: typeof s, ids: string[]) => issue(game, 'air.add', 'axis',
+    { ids, squadron: 'q', kind: 'fighter', model: 'fighter', range: 40 })
+  add(s, ['existing'])
+  const plain = structuredClone(s)
+  const first = Array.from({ length: 8 }, (_, i) => 'ready-' + i)
+  const last = ['spare-1', 'spare-2', 'spare-3']
+  withAirAdditions(s, groups => {
+    assert.equal(groups.get('q')?.length, 1)
+    add(s, first)
+    add(s, last)
+    assert.equal(groups.get('q')?.length, 12)
+    assert.throws(() => add(s, ['extra']), /Squadron full/)
+  })
+  add(plain, first)
+  add(plain, last)
+  assert.deepEqual(s, plain)
+  assert.deepEqual(Object.values(s.registers.air.planes).filter(p => p.reserve).map(p => p.id), last)
 })
 
 test('private roster indexes follow record order and live rows without entering saved game data', () => {

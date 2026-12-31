@@ -1,6 +1,6 @@
 /** §§34.8, 35, 43. Routine orders for both air staffs. The clock, chart
  * cells, actual local capacity and owned squadrons determine what enters. */
-import { editSquadrons, rosterValues } from '../rosters.ts'
+import { editSquadrons, planesBySquadron, rosterValues, withAirAdditions } from '../rosters.ts'
 import type { Game, Side } from '../model.ts'
 import type { AirBase, Plane } from '../rules/air.ts'
 import { canCommission, capacity, fighter } from '../rules/air.ts'
@@ -96,15 +96,6 @@ export function airManifest(side: Side, turn: number): Arrival[] {
   return lots
 }
 
-function members(s: Game): Map<string, Plane[]> {
-  const map = new Map<string, Plane[]>()
-  for (const p of rosterValues(s.registers.air.planes)) {
-    if (!map.has(p.squadron)) map.set(p.squadron, [])
-    map.get(p.squadron)!.push(p)
-  }
-  return map
-}
-
 function fulfills(p: Plane, o: Obligation) {
   if (p.temporary || p.damage !== null || p.flight) return false
   if (o.special === 'beaufighter' && !beaufighter(p.model)) return false
@@ -172,7 +163,7 @@ export function airWithdrawals(s: Game): void {
   l.withdrawalTurn = s.turn
   if (!l.due.length || (calendar(s.turn).week !== 1 && s.turn !== 8)) return
   const a = s.registers.air
-  const stock = members(s)
+  const stock = planesBySquadron(s)
   const eligible = rosterValues(a.squadrons).filter(q => q.side === 'cw' && q.lostOn === null &&
     a.bases[q.base].side === 'cw' && (stock.get(q.id)?.length ?? 0) >= 12)
   const { selected, pending, pilotCounts } = matchWithdrawals(l.due, eligible, stock, a.pilots)
@@ -224,7 +215,7 @@ function openBases(s: Game) {
   const german = rosterValues(a.planes).filter(p => p.side === 'axis' && !p.temporary && medBomber(p.model))
   let need = Math.ceil(german.length / 2) - german.filter(p => a.bases[p.base].region === 'crete').length
   if (need <= 0) return
-  const groups = members(s)
+  const groups = planesBySquadron(s)
   for (const q of rosterValues(a.squadrons)) {
     if (need <= 0) break
     if (!['sicily', 'italy'].includes(a.bases[q.base].region) || s.units[q.id] || q.nation !== 'german') continue
@@ -269,9 +260,8 @@ const category = (c: Card) => c.kind === 'transport' ? 'transport' :
 
 /** Build a short-lived index of the actual berths for this arrival phase.
  * Never store mutable indexes outside the serializable game state. */
-function receiving(s: Game, l: AirSchedule) {
+function receiving(s: Game, l: AirSchedule, groups: Map<string, Plane[]>) {
   const a = s.registers.air
-  const groups = members(s)
   const sites = Object.values(a.bases)
   const local = new Map<string, Squadron[]>()
   for (const b of sites) local.set(b.id, [])
@@ -313,6 +303,7 @@ function receiving(s: Game, l: AirSchedule) {
     let short: Squadron | undefined
     let empty: Squadron | undefined
     let free: AirBase | undefined
+    let canOpen: boolean | undefined
     for (const b of fields) {
       const here = local.get(b.id)!
       const max = capacity(s, b)
@@ -339,7 +330,8 @@ function receiving(s: Game, l: AirSchedule) {
         }
         mixed ??= q
       }
-      if (here.length < max && (b.region !== 'map' || physical < Math.ceil(onMap / 12) + 2 && canCommission(s, 'cw'))) free ??= b
+      if (!free && here.length < max && (b.region !== 'map' ||
+        physical < Math.ceil(onMap / 12) + 2 && (canOpen ??= canCommission(s, 'cw')))) free = b
     }
     if (short) return short
     if (empty) return empty
@@ -369,8 +361,6 @@ function receiving(s: Game, l: AirSchedule) {
       check(n > 0, '§34.81 No room for air reinforcements')
       const ids = Array.from({ length: n }, () => 'plane:arrival:' + q.nation + ':' + (++l.serial))
       issue(s, 'air.add', q.side, { ...card, ids, squadron: q.id })
-      set.push(...ids.map(id => a.planes[id]))
-      groups.set(q.id, set)
       if (b.region === 'map') onMap += n
       if (b.region === 'malta') l.maltaCount += n
       lot.count -= n
@@ -442,15 +432,17 @@ export function airArrivals(s: Game): void {
   }
   if (l.waiting.length) {
     if (l.waiting.some(lot => lot.model.startsWith('aircraft:it:cant-z-50') || lot.model === 'aircraft:de:ar-196')) westernBasin(s)
-    const deliver = receiving(s, l)
-    const blocked = new Set<string>()
-    const month = monthly(s.turn)
-    for (const lot of l.waiting) {
-      const key = lot.model + (monthly(lot.turn) === month ? ':current' : '')
-      if (blocked.has(key)) continue
-      deliver(lot)
-      if (lot.count) blocked.add(key)
-    }
+    withAirAdditions(s, groups => {
+      const deliver = receiving(s, l, groups)
+      const blocked = new Set<string>()
+      const month = monthly(s.turn)
+      for (const lot of l.waiting) {
+        const key = lot.model + (monthly(lot.turn) === month ? ':current' : '')
+        if (blocked.has(key)) continue
+        deliver(lot)
+        if (lot.count) blocked.add(key)
+      }
+    })
     l.waiting = l.waiting.filter(x => x.count > 0)
   }
   if (s.stage === 1) pilots(s, l)
