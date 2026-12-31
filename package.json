@@ -16,7 +16,7 @@
     "bots": "node src/cli.ts play",
     "replay": "node src/cli.ts replay",
     "verify:data": "node tools/verify-data.ts",
-    "audit": "npm run verify:data && node tools/audit-map.mjs && node tools/audit-oa.mjs && node tools/audit-scenarios.mjs && node tools/audit-tables.mjs",
+    "audit": "npm run verify:data && node tools/audit-decisions.mjs && node tools/audit-map.mjs && node tools/audit-oa.mjs && node tools/audit-scenarios.mjs && node tools/audit-tables.mjs",
     "verify:scenarios": "node tools/verify-scenarios.ts",
     "verify:bots": "node tools/verify-bots.ts",
     "verify:example": "node tools/verify-example.ts",

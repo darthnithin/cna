@@ -4,6 +4,8 @@ The engine uses the supplied *The Campaign for North Africa* EPUB for the rules,
 
 For a disputed case, check the September sheet against the relevant rule and chart, then the indexed corrections and [community rulings at the imported revision](https://github.com/memoriesadrift/cna/tree/7806771d14d85d92ab0642af46b005781e5dd864/rulings). The rulings carry `R-` identifiers. Distinguish accepted answers from proposals. If evidence still conflicts, record the reading, the alternative and the consequence in the relevant note below. A section number without an E or R identifier refers to a printed rule or an implementation choice for which no directly applicable correction was found.
 
+The [index by source ID](docs/audit/decision-index.md) links all 56 corrections and 156 rulings to these notes. Five rulings were superseded. The index identifies their replacements. This checks citation coverage only. The [implementation audit](docs/audit/errata-coverage.md) lists the tests and their limits.
+
 ## Decisions that change play
 
 | Case | Implemented reading | Reason and evidence |
