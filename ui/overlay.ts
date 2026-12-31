@@ -5,7 +5,8 @@ import { Camera, type Pixel, type Projection } from './camera.ts'
 import { atPoint, center } from './geo.ts'
 import { elevation } from './terrain.ts'
 import type { Placement } from './motion.ts'
-import type { Side } from './reel.ts'
+import type { Frame, Side } from './reel.ts'
+import { sheetCenter, sheets, sheetWidth, weatherNames, type Sheet } from './weather.ts'
 
 type Brush = CanvasRenderingContext2D
 const color = { axis: '#cd4f35', cw: '#2266a3' }
@@ -33,7 +34,7 @@ function size(canvas: HTMLCanvasElement, width: number, height: number, ratio: n
   return ctx
 }
 
-export type Hit = { hex: string, piece?: Piece }
+export type Hit = { hex: string, piece?: Piece, sheet?:Sheet }
 interface Target extends Hit, Pixel { w: number, h: number }
 interface Box extends Pixel { w: number, h: number }
 const overlaps = (a: Box, b: Box) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2
@@ -75,7 +76,7 @@ export class Overlay {
     return hit ?? (hex ? { hex } : null)
   }
   draw(pieces: Placement[], layers: Record<Layer, boolean>, order: BoardOrder, focus: Focus, hover: string | null,
-    progress: number, fallback?: Record<string, Side>) {
+    progress: number, weather: Frame['weather'], fallback?: Record<string, Side>) {
     const c = this.brush, camera = this.camera
     c.clearRect(0, 0, camera.width, camera.height)
     c.lineJoin = 'round'
@@ -107,8 +108,59 @@ export class Overlay {
     } else {
       this.#markers(onscreen, focus)
     }
-    if (layers.labels) { this.#names(); this.#regions() }
+    if (layers.labels) { this.#atlas(weather); this.#names(); this.#regions() }
     this.navigator.draw(pieces, final)
+  }
+  #atlas(weather:Frame['weather']) {
+    const c=this.brush, cam=this.camera
+    if (cam.pose.span<115 || cam.pose.pitch<60 || Math.abs(Math.sin(cam.pose.bearing*Math.PI/180))>.12) return
+    const tint = { normal:'#bad0cc', hot:'#ffd98c', rain:'#9dd8ff', sand:'#ffb977' }
+    c.save()
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.font='500 11px '+mono
+    c.letterSpacing='.6px'
+    // Keep all five tabs aligned. A tall phone has room south of the
+    // desert, while the camera controls can obscure eastern Egypt above.
+    const row = (above: boolean) => sheets.map(sheet => {
+      const p = cam.project(sheetCenter(sheet), 0, above ? -64 : 48)
+      const span = sheetWidth * p.scale
+      const label = sheet + ' · ' + weatherNames[weather[sheet]].toUpperCase()
+      const text = c.measureText(label).width + 33 < span ? label : sheet
+      const width = c.measureText(text).width + 21
+      const y = Math.round(p.y) + (above ? -8 : 22)
+      const box = { x: p.x, y, w: width, h: 34 }
+      if (span < 43 || p.x - width / 2 < cam.left || p.x + width / 2 > cam.width ||
+          y < cam.top + 13 || y > cam.height - cam.bottom - 15 ||
+          this.#reserved.some(q => overlaps(q, box))) return
+      return { sheet, p, span, text, width, y, box, direction: above ? 1 : -1 }
+    }).filter(entry => entry !== undefined)
+    const north = row(true)
+    const south = north.length < sheets.length ? row(false) : []
+    for (const { sheet, p, span, text, width, y, box, direction } of south.length > north.length ? south : north) {
+      c.beginPath()
+      c.roundRect(p.x-width/2,y-12,width,24,12)
+      c.fillStyle='#102c3485'
+      c.fill()
+      c.strokeStyle='#d0e0cd47'
+      c.lineWidth=1
+      c.stroke()
+      c.fillStyle=tint[weather[sheet]]
+      c.fillText(text,p.x,y)
+      if(span>width+20) {
+        c.beginPath()
+        for(const side of [-1,1]){
+          const x=p.x+side*(span/2-2)
+          c.moveTo(p.x+side*(width/2+5),y)
+          c.lineTo(x,y)
+          c.lineTo(x,y+5*direction)
+        }
+        c.stroke()
+      }
+      this.#reserved.push(box)
+      this.hits.push({...box,w:Math.max(width,40),hex:'',sheet})
+    }
+    c.restore()
   }
   // Readable overview when individual sculpts would be smaller than a fingertip.
   #markers(visible: { p: Projection, piece: Piece }[], focus: Focus) {

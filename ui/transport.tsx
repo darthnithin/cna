@@ -4,8 +4,7 @@ import { locationName } from './board.ts'
 import { Icon, Tool } from './icons.tsx'
 import type { Player, Props } from './player.ts'
 import type { ReelAction } from './reel.ts'
-
-const weather = { normal: 'Clear', hot: 'Hot', rain: 'Rain', sand: 'Sandstorm' }
+import { weatherNames as weather } from './weather.ts'
 export const fmt = (n: number) => n.toLocaleString('en-US')
 export const stamp = (m: { turn: number, stage: number }) => 'T' + String(m.turn).padStart(2, '0') + '.' + m.stage
 export const resultName = (p: Player) => !p.score ? '' : p.score.winner === 'draw' ? 'Draw' : sideName[p.score.winner] + ' victory'

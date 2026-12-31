@@ -3,6 +3,7 @@ import { layerDefault, onBoard, orderPath, pieces, stacks, trails, type Focus, t
 import type { Field, View } from './field.ts'
 import type { Hit } from './overlay.ts'
 import type { Frame, ReelUnit, Side } from './reel.ts'
+import {sheetCenter} from './weather.ts'
 
 export type Drawer = 'ledger' | 'journal' | 'event' | 'time' | 'stack' | 'unit' | 'search' | 'about'
 export type Menu = 'lens' | 'side' | 'speed' | 'mode' | 'more'
@@ -112,6 +113,11 @@ export class Player {
     this.menu = this.menu === menu ? undefined : menu
     this.repaint()
   }
+  hideControls() {
+    this.menu=undefined
+    this.clean=!this.clean
+    this.repaint()
+  }
   selectPerspective(side?: Side) {
     this.stop()
     this.#clear()
@@ -156,6 +162,17 @@ export class Player {
     if (this.menu) { this.close(); return }
     if (this.clean) { this.clean = false; this.repaint(); return }
     if (!hit) { this.close(); return }
+    if (hit.sheet) {
+      this.stop()
+      this.#clear()
+      this.repaint(true)
+      if (this.field) {
+        const c=this.field.camera
+        this.field.fly({x:sheetCenter(hit.sheet),z:({A:0,B:-19,C:-12,D:-6,E:0})[hit.sheet],
+          y:.38,pitch:51,bearing:0,span:Math.max(32/c.usable,57/c.ratio)},800)
+      }
+      return
+    }
     if (hit.piece?.unit) this.selectUnit(hit.piece.unit)
     else if (hit.piece?.kind==='fighter' || hit.piece?.kind==='ship') {
       this.selectHex(hit.hex)
@@ -332,7 +349,8 @@ export class Player {
       case ' ': this.togglePlay(); break
       case 'arrowright': case 'arrowleft':
         this.step(e.key === 'ArrowRight' ? 1 : -1, e.shiftKey ? 'stages' : 'actions'); break
-      case '[': case ']': this.step(e.key === ']' ? 1 : -1, e.shiftKey ? 'turns' : 'orders'); break
+      case '[': case ']': case '{': case '}':
+        this.step(e.key === ']' || e.key === '}' ? 1 : -1, e.shiftKey ? 'turns' : 'orders'); break
       case 'home': this.seek(0); break
       case 'end': this.seek(this.last); break
       case 'f': this.navigate('theater'); break
@@ -347,7 +365,7 @@ export class Player {
       case 'j': this.open('journal'); break
       case '/': this.open('search'); break
       case '?': this.open('about'); break
-      case 'h': this.#clear(); this.clean = !this.clean; this.repaint(true); break
+      case 'h': this.hideControls(); break
       default: return
     }
     e.preventDefault()

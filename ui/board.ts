@@ -21,11 +21,14 @@ export function placeName(hex: string) {
 }
 export const locationName = (hex: string) => placeName(hex) || hex
 export const onBoard = (id?: string | null): id is string => !!id && cells.has(id)
+/** The engine also tracks control of off-board areas such as Tunis. */
+export const controlledHexes = (ownership:Frame['control']) =>
+  Object.entries(ownership).filter(([id])=>onBoard(id))
 export const lenses = { all: 'All forces', ground: 'Ground', supply: 'Supply', air: 'Air', fleet: 'Fleet' }
 export type Lens = keyof typeof lenses
-export const layers = { labels: 'Place names', grid: 'Hex grid', routes: 'Roads & rail', control: 'Control', trails: 'Order paths' }
+export const layers = { labels: 'Place names', grid: 'Hex grid', routes: 'Roads & rail', control: 'Control', trails: 'Order paths', weather:'Weather effects' }
 export type Layer = keyof typeof layers
-export const layerDefault = { labels: true, grid: true, routes: true, control: false, trails: true }
+export const layerDefault = { labels: true, grid: true, routes: true, control: false, trails: true, weather:true }
 export interface Point { x: number, z: number }
 export interface Stack {
   hex: string

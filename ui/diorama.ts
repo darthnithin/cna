@@ -1,13 +1,14 @@
 import * as THREE from 'three'
 import { bound } from './archive.ts'
-import { type BoardOrder, type Layer, type Piece, yawOffset } from './board.ts'
+import { type BoardOrder, controlledHexes, type Layer, type Piece, yawOffset } from './board.ts'
 import { Camera } from './camera.ts'
 import { Portrait } from './portrait.ts'
 import { Traces } from './traces.ts'
 import type { Placement } from './motion.ts'
 import { center } from './geo.ts'
 import { miniature, type MiniatureKind } from './miniatures.ts'
-import type { Side } from './reel.ts'
+import type { Frame, Side } from './reel.ts'
+import { Atmosphere } from './weather.ts'
 import { elevation, terrain } from './terrain.ts'
 
 const sizes: Record<MiniatureKind, number> = {
@@ -160,6 +161,7 @@ export class Diorama {
   readonly #figures = new Figures()
   readonly #traces = new Traces()
   readonly #portrait = new Portrait()
+  readonly #atmosphere = new Atmosphere()
   #last?: Piece[]
   readonly #sun = new THREE.DirectionalLight(0xffe9c9, 2.36)
   readonly #selection = new THREE.Mesh(
@@ -188,12 +190,13 @@ export class Diorama {
     const bounce = new THREE.DirectionalLight(0xffefd8,.57)
     bounce.position.set(24,12,37)
     this.scene.add(sky, sun, sun.target, bounce, this.#land.group, this.#figures.group, this.#control, this.#selection, this.#traces.group)
+    this.scene.add(this.#atmosphere.veil)
   }
   control(ownership: Record<string, Side>) {
     const hexes = this.#control
     hexes.count = 0
     const transform = new THREE.Matrix4(), colors = { axis: new THREE.Color(0xcd3c24), cw: new THREE.Color(0x1164bb) }
-    for (const [hex, side] of Object.entries(ownership)) {
+    for (const [hex, side] of controlledHexes(ownership)) {
       const { x, z } = center(hex)
       hexes.setMatrixAt(hexes.count, transform.makeTranslation(x, elevation(hex) + .035, z))
       hexes.setColorAt(hexes.count++, colors[side])
@@ -209,7 +212,7 @@ export class Diorama {
     this.#portrait.dispose()
     this.renderer.dispose()
   }
-  draw(camera: Camera, pieces: Placement[], layers: Record<Layer, boolean>, order: BoardOrder, progress: number, selection?:string) {
+  draw(camera: Camera, pieces: Placement[], layers: Record<Layer, boolean>, order: BoardOrder, progress: number, weather: Frame['weather'], selection?:string) {
     if (pieces !== this.#last) {
       this.#land.clearBases(pieces.map(p=>p.hex))
       this.#last=pieces
@@ -227,6 +230,7 @@ export class Diorama {
     this.#traces.draw(order,camera.pixels,progress,layers.trails)
     this.#land.grid.visible = layers.grid
     this.#land.routes.visible = layers.routes
+    this.#atmosphere.set(weather,layers.weather,camera.width,camera.height)
     this.#control.visible = layers.control
     this.#selection.visible=!!selection && camera.pixels>=13
     if (selection) {

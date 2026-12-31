@@ -10,8 +10,8 @@ import { sideName } from './archive.ts'
 
 const controls = [
   ['Play or pause','Space'],['One decision','←  →'],['One order','[  ]'],['One stage','Shift ←  →'],
-  ['Opening or end','Home  End'],['Search','/'],['Action log','J'],['Jump to time','T'],
-  ['Whole theater','F'],['Opening area','R'],['Rotate','Q  E'],['Zoom','+  −'],['Map layers','L'],['Hex grid','G'],
+  ['One turn','Shift [  ]'],['Opening or end','Home  End'],['Search','/'],['Action log','J'],['Jump to time','T'],
+  ['Theater or return','F'],['Opening area','R'],['Rotate','Q  E'],['Zoom','+  −'],['Map layers','L'],['Hex grid','G'],
   ['Hide controls','H'],['Guide','?'],['Close','Esc'],
 ]
 function Guide({p}: Props) {
@@ -21,11 +21,13 @@ function Guide({p}: Props) {
     <p class="formation-name">Recorded simulation · Seed {reel.options.seed}</p>
     <Rows title="Explore">
       <p>Drag to pan. Scroll or pinch to zoom. Right-drag to orbit and tilt. On a touchscreen, twist or slide two fingers.</p>
-      <p>Select a miniature to open a unit record. Its hex links to the whole stack. A single piece represents one side’s stack and uses a representative model at tabletop scale.</p>
+      <p>Press F for the whole theater and F again to return. Choose a sheet from A to E to fly to that region. The letters show local weather. Switch off atmospheric effects in Map layers.</p>
+      <p>Select a miniature to open a unit record. One miniature represents one side’s stack. Select Stack to see the other units, or pick another weapon in Equipment to study its model.</p>
       <div class="key">{(['axis','cw'] as const).map(s=><span key={s}><b class={'mark '+s}/>{sideName[s]}</span>)}</div>
       <p>Theater markers group nearby stacks. Red and blue show sides. Bright paths show the current order. Dotted trails trace earlier moves. Flight and firing arcs only connect endpoints.</p>
     </Rows>
     <Rows title="Read the replay">
+      <p>Replay orders follows one unit. Route shows where it traveled. The unit graph spaces entries evenly, with gold ticks for orders. Pick a point to see the unit at that decision.</p>
       <p>The timeline shows recorded activity. Each bar uses the color of the side with more orders in that interval. Gold marks elapsed time. Select a headline to inspect a decision.</p>
       <p>The board shows the position after each action. A decision can advance the clock. The action log keeps the original issue time.</p>
       <p>TOE means table of organization and equipment. It measures strength in game points. CP shows points spent against the printed allowance. Equipment and supplies also use game quantities.</p>
@@ -39,7 +41,7 @@ function Guide({p}: Props) {
       <small>Verified state digest</small><div class="identifier">{reel.hash}</div>
     </Rows>
     <Rows title="Sources">
-      <p>Simulation of Richard H. Berg’s The Campaign for North Africa. This record depicts a game, not a historical reconstruction of the campaign.</p>
+      <p>Recorded game of Richard H. Berg’s The Campaign for North Africa. Miniatures are interpretive scale models. The orders and outcome belong to this simulation.</p>
       <p>Map and order-of-battle data adapted from memoriesadrift/cna, CC0 1.0, with engine corrections. The terrain, symbols and miniature geometry are drawn here.</p>
       <p>Three.js and Preact. Karla, Barlow Condensed, Source Serif 4 and IBM Plex Mono. License notices are embedded in the file.</p>
     </Rows>
@@ -79,7 +81,7 @@ export function Inspector({p}:Props) {
     </div>
     {which==='unit' && (p.focus.hex || playable) && <div class="panel-foot">
       {p.focus.hex && <button onClick={()=>p.selectHex(p.focus.hex!)}><Icon name="layers" size={15}/>Stack</button>}
-      {playable && <button class="primary" onClick={()=>p.togglePlay(true)}>
+      {playable && <button class="primary" aria-label={playing ? 'Pause unit replay' : undefined} onClick={()=>p.togglePlay(true)}>
         <Icon name={playing ? 'pause' : 'play'} size={14}/>
         {playing ? 'Pause' : p.orders.length ? 'Replay orders' : 'Replay changes'}
       </button>}

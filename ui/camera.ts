@@ -92,7 +92,7 @@ export class Camera {
 
   clamped(p: Pose): Pose {
     return { ...p, x: bound(p.x, -145, 145), z: bound(p.z, -58, 47), pitch: bound(p.pitch, 23, 88),
-      span: bound(p.span, Math.max(1.3, 1.56 / this.ratio), Math.max(190, 336 / this.ratio)) }
+      span: bound(p.span, Math.max(1.3, 1.56 / this.ratio), Math.max(190, 336 / this.ratio, 126 / this.usable)) }
   }
   set(next: Partial<Pose>) {
     this.flight = undefined

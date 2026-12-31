@@ -5,6 +5,7 @@ import { movingPieces } from './motion.ts'
 import { Diorama } from './diorama.ts'
 import { Overlay, type Hit } from './overlay.ts'
 import type { Frame } from './reel.ts'
+import {weatherNames} from './weather.ts'
 
 export interface View {
   frame: Frame
@@ -34,7 +35,8 @@ export class Field {
   #gesture?: Gesture
   #hover: string | null = null
   #home = true
-  #wide = false
+  #beforeAtlas?: { home: boolean, pose: Pose }
+  #macro?: string
   #busy = 0
   #dirty = false
   #transition?: { start: number, duration: number }
@@ -74,10 +76,11 @@ export class Field {
   }
   resize() {
     const width = this.#root.clientWidth, height = this.#root.clientHeight
-    const panel = this.#root.querySelector<HTMLElement>('#drawer')
+    const clean = !!this.#root.querySelector('.stage.clean')
+    const panel = !clean && this.#root.querySelector<HTMLElement>('#drawer')
     const mobile = width < 760 && height > 500
-    const header = this.#root.querySelector('header')!.clientHeight
-    const bottom = this.#root.querySelector('footer')!.clientHeight
+    const header = clean ? 0 : this.#root.querySelector('header')!.clientHeight
+    const bottom = clean ? 0 : this.#root.querySelector('footer')!.clientHeight
     const occupied = mobile && panel ? height - panel.offsetTop : bottom
     const inset = !mobile && panel ? panel.offsetWidth + 20 : 0
     const cam = this.camera
@@ -92,9 +95,9 @@ export class Field {
     if (width === cam.width && height === cam.height && header === cam.top && inset === cam.left && occupied === cam.bottom) return
     cam.resize(width, height, inset, header, occupied)
     if (this.#home) cam.set(cam.home(this.#scenario))
-    else if (this.#wide) cam.set(cam.theater())
-    else if (this.#view.focus.unit && this.#view.focus.hex && cam.pose.span < 13 && !cam.flight)
-      cam.set(this.#portrait(this.#view.focus.hex))
+    else if (this.#beforeAtlas) cam.set(cam.theater())
+    else if (this.#macro && this.#macro===this.#view.focus.hex && !cam.flight)
+      cam.set(this.#portrait(this.#macro))
     else if (!cam.flight) cam.set(cam.pose)
     const dpi = Math.min(devicePixelRatio, 2.5)
     this.overlay.resize(dpi)
@@ -131,15 +134,17 @@ export class Field {
     const placed=movingPieces(pieces,order,progress)
     if (moved || this.#dirty) {
       this.#needle.style.transform = 'rotate(' + cam.pose.bearing + 'deg)'
-      this.world?.draw(cam, placed, layers, order, progress, focus.hex)
+      this.world?.draw(cam, placed, layers, order, progress, frame.weather,focus.hex)
       this.#dirty = false
     }
-    this.overlay.draw(placed, layers, order, focus, this.#hover, progress, this.world ? undefined : frame.control)
+    this.overlay.draw(placed, layers, order, focus, this.#hover, progress, frame.weather, this.world ? undefined : frame.control)
     if (cam.flight || this.#transition) this.request()
   }
 
   fly(to: Partial<Pose>, duration = 700) {
-    this.#home = this.#wide = false
+    this.#leaveAtlas()
+    this.#home = false
+    this.#macro=undefined
     this.camera.fly(to, this.#view.reduced ? 0 : duration)
     this.#clearHover()
     this.request()
@@ -149,8 +154,18 @@ export class Field {
     this.#home = true
   }
   theater() {
+    if (this.#beforeAtlas) return
+    const saved = { home: this.#home, pose: this.camera.flight?.to ?? this.camera.pose }
     this.fly(this.camera.theater(), 920)
-    this.#wide = true
+    this.#beforeAtlas = saved
+    this.#root.classList.add('atlas')
+    this.resize()
+  }
+  #leaveAtlas() {
+    if (!this.#beforeAtlas) return
+    this.#beforeAtlas = undefined
+    this.#root.classList.remove('atlas')
+    this.resize()
   }
   #portrait(hex: string) {
     const {focus,pieces}=this.#view
@@ -161,6 +176,7 @@ export class Field {
     if (!onBoard(hex)) return
     const next = macro ? this.#portrait(hex) : this.camera.focus(hex, false)
     this.fly(next, macro ? 850 : 660)
+    if(macro)this.#macro=hex
   }
   locate(hex: string) {
     if (onBoard(hex)) this.fly({ ...this.camera.focus(hex, false), span: 16 })
@@ -181,7 +197,11 @@ export class Field {
   navigate(direction: string) {
     const c = this.camera, to = c.flight?.to ?? c.pose
     if (direction === 'home') return this.home()
-    if (direction === 'theater') return this.theater()
+    if (direction === 'theater') {
+      if (!this.#beforeAtlas) return this.theater()
+      const { home, pose } = this.#beforeAtlas
+      return home ? this.home() : this.fly(pose, 920)
+    }
     if (direction === 'north') return this.fly({ bearing: 0 }, 430)
     const zoom = direction === 'in' || direction === 'out'
     if (zoom) this.fly({ ...to, span: to.span * (direction === 'in' ? .65 : 1.54) }, 330)
@@ -190,7 +210,9 @@ export class Field {
       this.fly({ ...to, bearing: to.bearing + (direction === 'left' ? 25 : -25) }, 355)
   }
   #take() {
-    this.#home = this.#wide = false
+    this.#leaveAtlas()
+    this.#home = false
+    this.#macro=undefined
     this.#manual()
     this.camera.flight = undefined
     this.#clearHover()
@@ -202,25 +224,25 @@ export class Field {
   }
   #tooltip(p: Pixel, hit: Hit | null) {
     if (!hit || this.camera.flight) return this.#clearHover()
-    const { piece, hex } = hit, name = locationName(hex)
+    const { piece, hex, sheet } = hit, name = locationName(hex)
     const tip = this.#tip
     this.#hover = hex
     const who = piece?.name ?? (piece ? piece.kind === 'depot' ? 'Supply' :
       piece.kind === 'fighter' ? 'Aircraft' : piece.kind === 'ship' ? 'Fleet' : 'Ground' : '')
     tip.replaceChildren()
     const badge = document.createElement('strong')
-    badge.textContent = piece ? who : name
+    badge.textContent = sheet ? 'Explore sheet '+sheet : piece ? who : name
     if (piece) badge.className = piece.side
     tip.append(badge)
     const rest = document.createElement('span')
-    rest.textContent = [piece ? sideName[piece.side] : '', name !== hex ? hex : '', piece ? name : '',
+    rest.textContent = sheet?weatherNames[this.#view.frame.weather[sheet]] : [piece ? sideName[piece.side] : '', name !== hex ? hex : '', piece ? name : '',
       piece && piece.count > 1 ? piece.count + (piece.kind === 'fighter' ? ' aircraft' : piece.kind === 'ship' ? ' ships' : ' in stack') : '',
       !piece && this.#view.frame.control[hex] ? sideName[this.#view.frame.control[hex]] + ' control' : ''].filter(Boolean).join(' · ')
     if (rest.textContent) tip.append(rest)
     tip.hidden = false
     tip.style.left = bound(p.x + 16, 9, this.camera.width - tip.offsetWidth - 9) + 'px'
     tip.style.top = bound(p.y - tip.offsetHeight - 15, 7, this.camera.height - tip.offsetHeight - 7) + 'px'
-    this.#canvas.classList.toggle('over', !!piece)
+    this.#canvas.classList.toggle('over', !!piece || !!sheet)
     this.request(false)
   }
   #bind() {

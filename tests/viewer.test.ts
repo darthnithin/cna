@@ -8,7 +8,7 @@ import weapons from '../data/tables/weapon-systems.json' with {type:'json'}
 import {calendar} from '../src/calendar.ts'
 import {cells} from '../src/world/map.ts'
 import {Archive, category, inventory, nextIndex} from '../ui/archive.ts'
-import {orderPath, pieces, stacks, trails} from '../ui/board.ts'
+import {controlledHexes, orderPath, pieces, stacks, trails} from '../ui/board.ts'
 import {Camera} from '../ui/camera.ts'
 import {atPoint, center} from '../ui/geo.ts'
 import {miniature, type MiniatureKind, type Nation} from '../ui/miniatures.ts'
@@ -35,7 +35,7 @@ test('cell picking round trips all five sheets, the Malta inset and a tilted, of
     assert.equal(c.hit(p.x,p.y),id)
   }
   assert.equal(atPoint(-500,500),null)
-  for(const [w,h,left,bottom] of [[1440,900,380,140],[728,720,0,350],[390,844,0,400]]){
+  for(const [w,h,left,bottom] of [[1440,900,380,140],[728,720,0,350],[390,844,0,400],[740,360,0,80]]){
     c.resize(w,h,left,74,bottom)
     c.set(c.theater())
     for(const {id} of cells.values()){
@@ -50,6 +50,10 @@ test('indexed timeline and side views agree at every entry in the verified short
   assert.equal(a.last,source.actions.length)
   assert.equal(a.reel.hash,source.stateHash)
   assert.equal(a.reel.stages.length,3)
+  const owned=a.reel.frame(0).control
+  assert.ok('Tunis' in owned)
+  const projected=controlledHexes(owned)
+  assert.ok(projected.length && projected.every(([id])=>cells.has(id)))
   assert.equal(a.sequence('actions').length,a.last+1)
   for(let n=0;n<=a.last;n++){
     const f=a.reel.frame(n)

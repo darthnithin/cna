@@ -8,13 +8,16 @@ import { Inspector } from './inspector.tsx'
 function Header({ p }: Props) {
   const score = p.score?.points
   const count = (s: 'cw' | 'axis') => score ? score[s] : p.frame.stats[s].toe
+  const value=(s:'cw'|'axis')=>p.side && p.side!==s && !score ? '—' : fmt(count(s))
   return <header>
     <button class="brand" onClick={() => p.navigate('home')} title="Return to starting area (R)">
       <Emblem/><span>North Africa<small>Campaign replay</small></span>
     </button>
-    <button class="balance" onClick={()=>p.open('ledger')} title={score ? 'Victory points' : 'Active land strength in TOE points'}>
+    <button class="balance" onClick={()=>p.open('ledger')} title={score ? 'Victory points' : 'Active land strength in TOE points'}
+      aria-label={'Axis '+value('axis')+' Commonwealth '+value('cw')+(score?' VP':' TOE')}>
       {sides.map(s => <span key={s} class={'force ' + s}><b class={'mark ' + s} /><span>{sideName[s]}</span>
-        <strong>{p.side && p.side!==s && !score ? '—' : fmt(count(s))}</strong></span>)}
+        <span class="abbrev">{s==='cw'?'CW':'Axis'}</span>
+        <strong>{value(s)}</strong></span>)}
       <small>{score ? 'VP' : 'TOE'}</small>
     </button>
     <nav aria-label="Map tools">
@@ -52,7 +55,7 @@ function Popup({ p }: Props) {
       <button onClick={()=>p.open('time')}><Icon name="clock"/>Go to turn or action</button>
       <button onClick={()=>p.navigate('theater')}><Icon name="map"/>Whole theater</button>
       <button onClick={()=>p.navigate('home')}><Icon name="turn"/>Opening area</button>
-      <button onClick={()=>{p.close();p.clean=true;p.repaint()}}><Icon name="expand"/>Hide controls</button>
+      <button onClick={()=>p.hideControls()}><Icon name="expand"/>Hide controls</button>
       <hr/><button onClick={()=>p.open('about')}><Icon name="info"/>Guide &amp; sources</button>
     </>}
     {menu === 'mode' && <>
@@ -85,7 +88,7 @@ function Controls({p}: Props) {
       <Tool title="Zoom out (−)" icon="minus" action={()=>p.navigate('out')}/>
       <Tool title="Tilt map" icon="tilt" action={()=>p.navigate('tilt')}/>
     </div>
-    <Tool title="Whole theater (F)" icon="map" action={()=>p.navigate('theater')} className="fit"/>
+    <Tool title="Toggle whole theater (F)" icon="map" action={()=>p.navigate('theater')} className="fit"/>
   </aside>
 }
 
