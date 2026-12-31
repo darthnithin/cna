@@ -1,4 +1,4 @@
-import { rosterValues } from '../rosters.ts'
+import { editAttachments, editUnits, rosterValues } from '../rosters.ts'
 import { z } from 'zod'
 import { other, sides, type Game, type Side, type Unit } from '../model.ts'
 import { issue } from '../registry.ts'
@@ -172,13 +172,13 @@ const oasis = play('setup.oasis', 'setup', 'axis', '63.41', z.strictObject({
     for (const [key, value] of entries) record[key] = value
   }
   const r = s.registers
-  move(s.units)
+  move(editUnits(s))
   move(r.oa!)
   move(r.movement.profiles)
   move(r.combat.profiles)
   move(r.forces.profiles)
   move(r.forces.assigned)
-  move(r.forces.attached)
+  move(editAttachments(r.forces))
   move(r.transport.byHost)
   for (const id of ids) {
     s.units[id].id = id
