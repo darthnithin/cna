@@ -207,8 +207,13 @@ function payable(resource: Supply, amount: number, enough: boolean) {
 }
 
 // Plan all debits first, so a rejected split draw cannot partially consume stock.
-function debit(s: Game, pools: Pool[], resource: Supply, amount: number): void {
-  payable(resource, amount, pools.reduce((n, p) => n + p.stock[resource], 0) >= amount)
+function debit(s: Game, pools: Pool[], resource: Supply, amount: number, next = 0): void {
+  const available = pools.reduce((n, p) => n + p.stock[resource], 0)
+  payable(resource, amount, available >= amount)
+  if (next) {
+    payable(resource, next, available - amount >= next)
+    amount += next
+  }
   for (const p of pools) {
     if (amount === 0) break
     const used = Math.min(amount, p.stock[resource])
@@ -312,6 +317,15 @@ export function checkDraw(s: Game, u: Unit, resource: Supply, amount: number, so
 export function draw(s: Game, u: Unit, resource: Supply, amount: number, source?: string, index?: SupplyIndex): void {
   if (amount === 0 || specialSupply(s, u) || airBase(s, u, source) || (!source && unlimitedBase(s, u.side, u.hex))) return
   debit(s, poolsFor(s, u, resource, source, amount, index), resource, amount)
+}
+
+/** A force with both gun and close-assault assignments makes two charges
+ * against the same ordered local stores. Preserve which charge failed,
+ * and debit neither until both fit. Abstract supply bills a unit just once. */
+export function drawCombatAmmo(s: Game, u: Unit, guns: number, close: number, source?: string) {
+  check(s.logistics, 'Separate ammunition charges require the logistics game')
+  if (specialSupply(s, u) || (!source && unlimitedBase(s, u.side, u.hex))) return
+  debit(s, poolsFor(s, u, 'ammo', source, guns + close), 'ammo', guns, close)
 }
 
 export function drawAt(s: Game, side: Side, location: string, resource: Supply, amount: number, source?: string): void {

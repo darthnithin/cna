@@ -8,7 +8,7 @@ import { makeUnit, spend } from '../src/units.ts'
 import { supply as playSupply } from '../src/play/supply.ts'
 import { addCounter } from '../src/setup/oa.ts'
 import {
-  accessibleDepots, ammoCapacity, ammoCost, availableStock, canFuelMove, captureAt, deposit, draw, drawAt,
+  accessibleDepots, ammoCapacity, ammoCost, availableStock, canFuelMove, captureAt, deposit, draw, drawAt, drawCombatAmmo,
   dumpRoom, fuelCost, fuelMove, hasStock, isLoose, outOfAmmo, owesAmmo, siteAt, supply, supplyIndex, supplyProbe, tankCapacity, unlimitedBase,
 } from '../src/rules/supply.ts'
 
@@ -37,6 +37,26 @@ function choose(s: Game, name: string, data: unknown, actor: Side = 'axis'): Gam
   op.run(next, actor, data)
   return next
 }
+
+test('§§14–15 gun and close-assault charges share local stores in order, or fail without a debit', () => {
+  for (const source of [undefined, 'A']) {
+    const s = add(world(), 'A', { stock: { ammo: 8 } })
+    const u = put(s)
+    u.stock.ammo = 1
+    const separate = structuredClone(s)
+    draw(separate, separate.units.T, 'ammo', 3, source)
+    draw(separate, separate.units.T, 'ammo', 4, source)
+    drawCombatAmmo(s, u, 3, 4, source)
+    assert.deepEqual(s, separate)
+    for (const [available, charge] of [[2, 3], [3, 4], [6, 4]]) {
+      u.stock.ammo = source ? 20 : 1
+      s.depots.A.stock.ammo = source ? available : available - 1
+      const before = structuredClone(s)
+      assert.throws(() => drawCombatAmmo(s, u, 3, 4, source), new RegExp('need ' + charge))
+      assert.deepEqual(s, before)
+    }
+  }
+})
 
 test('§§32.16, 47.13 and R-119 — automatic supply follows actual map costs, ZOCs and combat escorts', () => {
   let s = add(world('land'), 'A', { stock: { ammo: 1, fuel: 1 } })

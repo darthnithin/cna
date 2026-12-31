@@ -7,7 +7,7 @@ import { pair, roll } from '../random.ts'
 import { issue } from '../registry.ts'
 import { RuleError, check, count, hex, id, positive, unit } from '../rules.ts'
 import {
-  armorProtection, armorTargets, barrageGuns, checkBarrage, checkForce, components, reserveDefenders, type ArmorLoss,
+  armorProtection, armorTargets, barrageGuns, checkBarrage, checkForce, components, heavyAssault, reserveDefenders, type ArmorLoss,
 } from '../rules/combat.ts'
 import { retreatTogether } from '../rules/command.ts'
 import { fortLevel, generalEngineer } from '../rules/engineering.ts'
@@ -15,7 +15,7 @@ import { canBombard, layforcePassage } from '../rules/fleet.ts'
 import { formation } from '../rules/forces.ts'
 import { knownUnit } from '../rules/recon.ts'
 import { cost, type Step } from '../rules/movement.ts'
-import { ammoCost, availableStock, canFuelMove } from '../rules/supply.ts'
+import { ammoCost, availableStock, canFuelMove, supplyIndex, type SupplyIndex } from '../rules/supply.ts'
 import { attachedTrucks, firstLine, truckLoss } from '../rules/transport.ts'
 import { counterBlocks, counterProfile } from '../setup/oa.ts'
 import { lose } from '../units.ts'
@@ -363,7 +363,7 @@ function alreadyAssigned(list: Choice[], u: Unit) {
   return list.reduce((n, f) => n + (f.unit === u.id ? f.anti + f.close : 0), 0)
 }
 
-function defaultChoice(s: Game, u: Unit, target: string, prior: Choice[]): Choice | undefined {
+function defaultChoice(s: Game, u: Unit, target: string, prior: Choice[], stock: SupplyIndex): Choice | undefined {
   if (!live(s, u) || u.pinned || u.cohesion <= -26 || book(s).retreated.includes(u.id) ||
       book(s).positions[u.id] === 'back' || prior.some(f => f.unit === u.id && f.target === target)) return
   const p = book(s).profiles[u.id], attack = u.side === s.phasing
@@ -372,8 +372,8 @@ function defaultChoice(s: Game, u: Unit, target: string, prior: Choice[]): Choic
   const uncommitted = u.toe - alreadyAssigned(prior, u)
   let n = uncommitted
   if (s.logistics) {
-    const price = ammoCost(s, u, close ? 'assault' : 'antiArmor', 1, p.heavyInfantry || p.protection > 0 && !p.halftrack)
-    if (price) n = Math.min(n, Math.floor(availableStock(s, u, 'ammo') / price))
+    const price = ammoCost(s, u, close ? 'assault' : 'antiArmor', 1, heavyAssault(p))
+    if (price) n = Math.min(n, Math.floor(availableStock(s, u, 'ammo', undefined, stock) / price))
   }
   const guns = p.augmented && !u.airPinned ? s.registers.forces.guns[u.id]?.quantity ?? 0 : 0
   if (n <= 0 && !guns) return
@@ -412,7 +412,9 @@ function tryCommit(s: Game, actor: Side, current: Choice[], extra: Choice) {
 function assignCompulsory(s: Game) {
   const actor = s.phasing!, enemy = other(actor)
   const list = choices(s, actor), prior = list.length
-  for (const [at, h] of Object.entries(s.registers.movement.hold)) {
+  const holds = Object.entries(s.registers.movement.hold)
+  const stock = prior || holds.length ? supplyIndex(s) : undefined
+  for (const [at, h] of holds) {
     if (!isLand(at) || !present(s, at, enemy).length) continue
     const needed = h.units.filter(k => s.units[k]?.status === 'active' && !s.units[k].pinned)
     if (!needed.length) continue
@@ -420,12 +422,12 @@ function assignCompulsory(s: Game) {
     // A fast approach that prevented a reaction binds that counter.
     for (const key of promised) {
       if (list.some(f => f.target === at && f.unit === key && f.close)) continue
-      const f = defaultChoice(s, s.units[key], at, list)
+      const f = defaultChoice(s, s.units[key], at, list, stock)
       if (f) tryCommit(s, actor, list, f)
     }
     if (list.some(f => f.target === at && f.close)) continue
     const candidates = neighbors(at).flatMap(h => present(s, h, actor))
-      .map(u => defaultChoice(s, u, at, list)).filter(f => !!f)
+      .map(u => defaultChoice(s, u, at, list, stock)).filter(f => !!f)
     const power = (f: Choice) => f.close * book(s).profiles[f.unit].attack
     candidates.sort((a, b) => Number(needed.includes(b.unit)) - Number(needed.includes(a.unit)) || power(b) - power(a))
     for (const f of candidates) if (tryCommit(s, actor, list, f)) break
@@ -438,7 +440,7 @@ function assignCompulsory(s: Game) {
   for (const at of unique(list.map(f => f.target))) {
     for (const u of present(s, at, enemy)) {
       if (submitted && !book(s).profiles[u.id].halftrack) continue
-      const f = defaultChoice(s, u, at, defense)
+      const f = defaultChoice(s, u, at, defense, stock)
       if (f && (f.close || f.anti || f.guns)) defending.push(f)
     }
   }

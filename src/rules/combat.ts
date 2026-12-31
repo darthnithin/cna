@@ -22,7 +22,7 @@ import { cost, distance, probeContact, routeStepSchema, satisfy } from './moveme
 import { recapture, recordCapture, surrenderUnit } from './prisoners.ts'
 import { requireWater } from './rations.ts'
 import { exposeDummy } from './recon.ts'
-import { ammoCost, availableStock, captureAt, checkDraw, draw, fuelMove, normalize, outOfAmmo, owesAmmo } from './supply.ts'
+import { ammoCost, availableStock, captureAt, checkDraw, draw, drawCombatAmmo, fuelMove, normalize, outOfAmmo, owesAmmo } from './supply.ts'
 import { attachedTrucks, firstLine, moveAttached, truckLoss, truckType } from './transport.ts'
 
 const dice = z.tuple([die, die])
@@ -544,6 +544,8 @@ function attackingFuel(s: Game, u: Unit, assault: boolean) {
     check(fueled(s, u), '§49.4 Fuel required to attack. Dismount infantry first if out of fuel')
 }
 
+export const heavyAssault = (p: Profile) => p.heavyInfantry || p.protection > 0 && !p.halftrack
+
 function payAmmo(s: Game, f: Allocation, role: 'anti' | 'close') {
   const amountUsed = f[role] + (role === 'anti' ? f.guns : 0)
   if (!amountUsed) return
@@ -552,7 +554,7 @@ function payAmmo(s: Game, f: Allocation, role: 'anti' | 'close') {
   const p = stats(s, u)
   const key = u.side + ':' + f.target
   const kind = role === 'anti' ? 'antiArmor' : 'assault'
-  const heavy = p.heavyInfantry || p.protection > 0 && !p.halftrack
+  const heavy = heavyAssault(p)
   const amount = ammoCost(s, u, kind, amountUsed, heavy, b.halfAmmo[key])
   draw(s, u, 'ammo', amount, f.source)
   if (!s.logistics) {
@@ -741,8 +743,14 @@ function validate(s: Game, actor: Side, list: Allocation[]) {
       '§15.24 A unit splitting its close assault must choose mutually adjacent targets')
   }
   for (const f of list) {
-    payAmmo(s, f, 'anti')
-    payAmmo(s, f, 'close')
+    if (s.logistics && f.close && (f.anti || f.guns)) {
+      const u = s.units[f.unit], p = stats(s, u)
+      drawCombatAmmo(s, u, ammoCost(s, u, 'antiArmor', f.anti + f.guns),
+        ammoCost(s, u, 'assault', f.close, heavyAssault(p)), f.source)
+    } else {
+      payAmmo(s, f, 'anti')
+      payAmmo(s, f, 'close')
+    }
     if (offensive) {
       const cp = f.anti || f.guns || !isProbe(s, f.target) ? 5 : 2
       const u = s.units[f.unit]
@@ -766,17 +774,15 @@ export function reserveDefenders(s: Game, actor: Side, committed: unknown[], can
   const list = force.parse({ assignments: committed }).assignments.map(f => ({ ...f, side: actor }))
   const remaining = new Set(candidates.map(f => f.unit))
   for (const f of list) remaining.delete(f.unit)
-  let ledger = reservation(s, actor, [...list, ...candidates])
+  const ledger = reservation(s, actor, [...list, ...candidates])
   validate(ledger, actor, list)
   return (entry: unknown) => {
     const f = { ...allocation.parse(entry), side: actor }
     check(remaining.has(f.unit) && !f.reassign, '§14.26 Expected a new, unswitched defender')
-    // A single draw is atomic. Isolate a two-role attempt in case the
-    // close-assault debit fails after the guns have taken their share.
-    const next = f.close && (f.anti || f.guns) ? reservation(ledger, actor, [f]) : ledger
-    validate(next, actor, [f])
+    // A defender pays no offensive CP. Its last step is one atomic debit
+    // even when both the guns and the close-assault role need ammunition.
+    validate(ledger, actor, [f])
     remaining.delete(f.unit)
-    ledger = next
   }
 }
 
