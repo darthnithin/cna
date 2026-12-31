@@ -128,6 +128,9 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
   const tri=layout==='trimotor' || id.startsWith('cant-z-506')
   const twin=layout==='twin'||id==='valentia'
   const big=twin||heavy||tri||boat
+  const bf110=id==='bf-110', beau=id.startsWith('beaufighter')
+  const twinFighter=bf110||beau||id.startsWith('ba-88')
+  const glazedNose=big && !tri && !twinFighter && !/^(bombay|sunderland|valentia|cant-z-501)/.test(id)
   const glider=boat && id!=='sunderland'
   const split=/^(bf-110|ba-88|b-r-20|a-28|halifax|b-24|b-25|bombay|s-m-84|63-11|cant-z-1007bis)/.test(id)
   const radial=/^(gladiator|sea-gladiator|swordfish|albacore|c-r-42|ar-196|lysander|c-200|g-50|ba-65|re-2000|f4f-|skua)/.test(id)
@@ -140,25 +143,26 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
   const camo=naval?0x485557:p.cw?skin.earth:p.nation==='it'?skin.olive:0x887347
   const sky=naval?0xc5cec3:skin.sky
   const cap=p.cw?skin.red:p.nation==='it'?skin.ivory:0xce982d
-  const [beam,h]=big?[boat?.536:.48,boat?.712:.56]:[bi?.389:.402,bi?.47:.487]
-  const aft=big? -4.96 : bi ? -3.32:-3.736
-  const nose=big?3.72:radial?2.128:long?2.928:2.612
+  const [beam,h]=bf110?[.402,.467]:big?[boat?.536:.48,boat?.712:.56]:[bi?.389:.402,bi?.47:.487]
+  const aft=bf110?-5.663:big? -4.96 : bi ? -3.32:-3.736
+  const nose=beau?2.706:bf110?3.513:big?3.72:radial?2.128:long?2.928:2.612
   const f=big?1.234:1
   const tint=p.cw?camo:skin.ivory
-  const tip=big && !tri ? .12 : radial?.935: .557
+  const tip=twinFighter?.416:big && !tri ? .12 : radial?.935: .557
   // A national recognition band encircles the rear fuselage.
   m.loft(body,[
     [aft,.189,.069,.073],[aft*.93,.191,.137,.178],[aft*.712,.173,beam*.554,h*.652],
     [aft*.634,.139,beam*.623,h*.701],[aft*.458,.077,beam*.844,h*.862],
     [aft*.167,.014,beam*.985,h],[.41,0,beam,h],[nose*.67,0,beam*.934,h*.932],
     [nose*.87,0,beam*.893,h*.825],[nose,0,beam*tip,h*tip],
-  ].map(frame),[camo,body,tint,body,camo,body,body,big&&!tri?p.blue:body,big&&!tri?p.glass:body])
+  ].map(frame),[camo,body,tint,body,camo,body,body,glazedNose?p.blue:body,glazedNose?p.glass:body])
+  if(twinFighter) m.oval(body,nose-.012,0,0,.137,h*tip,beam*tip,12)
   m.loft(sky,[
     [aft*.877,.087,.08,.154],[aft*.524,-h*.349,beam*.68,h*.48],[-.48,-h*.53,beam*.824,h*.548],
     [nose*.48,-h*.561,beam*.765,h*.509],[nose*.86,-h*.492,beam*.676,h*.394],
   ].map(frame))
   const span=heavy?7.28:big?6.317:bi?4.47:stuka?4.67:4.214
-  const wingY=parasol?.814:glider?1.53:boat?.57:bi?-.27:big?.076:-.218
+  const wingY=parasol?.814:glider?1.53:boat?.57:bi?-.27:twinFighter?-.208:big?.076:-.218
   const engines=heavy?[1.746,3.664]:twin||tri?[1.76]:[]
   const wingRoot=bi?1.445:big?2.79:2.246
   const wingCenter=big?.302:bi?.119:.245
@@ -235,9 +239,23 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
       m.rod(p.iron,[x,.112,s*.328],[x-.071,.096,s*.457],.052,6)
     }
     if (big) {
-      for(const dz of engines) engine(m,p,s*dz,wingY-.126,dz>3?1.631:2.08,heavy?.431:.526,
+      for(const dz of engines) engine(m,p,s*dz,wingY+(twinFighter?.209:-.126),bf110?2.908:beau?2.384:dz>3?1.631:2.08,heavy?.431:bf110?.416:.526,
         !/^(bf-110|he-111|ju-88)/.test(id),3,body,cap)
-      for(let j=0;j<5;j++) m.box(p.blue,-1.756+j*.382,.191,s*beam*.952,.176,.149,.034,.013)
+      if(twinFighter){
+        const z=s*1.76
+        m.rod(body,[-.72,-.156,z],[1.764,0,z],.233,12,bf110?.388:.478)
+        if(bf110) {
+          m.box(body,1.786,-.368,z,.86,.24,.417,.077,.042)
+          m.box(skin.ink,2.187,-.361,z,.11,.102,.354,.014)
+          for(let i=0;i<6;i++)m.rod(p.iron,[2.324-i*.131,.018,z+.348*s],[2.246-i*.131,-.009,z+.459*s],.043,6)
+          for(const [a,r,d] of [[skin.ivory,.216,.005],[skin.ink,.121,.029]]) {
+            const depth=(beam*.938+d)*s
+            m.box(a,-1.619,.038,depth,.581,r,.034)
+            m.box(a,-1.619,.038,depth,r,.58,.034)
+          }
+          for(const y of [-.064,.085])m.rod(skin.ink,[nose-.067,y,s*.079],[nose+.119,y,s*.079],.032,6)
+        }
+      } else for(let j=0;j<5;j++) m.box(p.blue,-1.756+j*.382,.191,s*beam*.952,.176,.149,.034,.013)
     } else if(!bi) {
       for (const d of [1.614,1.855]) m.rod(p.iron,[.92,-.066,d*s],[1.329,-.066,d*s],.024,6)
     }
@@ -257,13 +275,15 @@ export function fighter(m:Sculpt,p:Paint,variant='') {
     m.box(body,x,-.46,0,1.019,.421,.601,.129,.066)
     m.box(p.iron,x+.517,-.493,0,.044,.191,.446,.019)
   }
-  const forward=big ? (tri?1.486:2.156) : bi?-.501:-.296
-  glazing(m,p,forward,h*.774,stuka||parasol||id.startsWith('bf-110')?2.65:big?1.764:1.636,.489*f,beam*.855,open)
+  const forward=bf110?.776:beau?1.384:big ? (tri?1.486:2.156) : bi?-.501:-.296
+  glazing(m,p,forward,h*.774,stuka||parasol||bf110?2.65:big?1.764:1.636,(bf110?.371:.489)*f,beam*.855,open)
   if(tri&&id.startsWith('s-m-79')) m.oval(body,.662,.647,0,1.074,.294,.371)
-  if(big&&!tri&&!glider){
+  if(big&&!tri&&!glider&&!twinFighter){
     m.drum(p.shadow,heavy?-1.7:-1.6,h*.845,0,.256,.117)
     m.oval(p.glass,-1.66,h*.882,0,.243,.194,.236)
   }
+  if(beau)m.oval(p.glass,-1.574,h*.869,0,.358,.219,.231)
+  if(bf110)m.rod(skin.ink,[-.412,.604,0],[-1.16,.792,0],.025,6)
   if (id.startsWith('swordfish')||id.startsWith('ro-37')) glazing(m,p,-1.499,h*.685,.928,.392,beam*.747,true)
   if (!bi) m.rod(camo,[forward-.884,h*.871,0],[forward-.962,h+.493,0],.027,6,.014)
   tail(m,p,id,aft+.614*f,.215,split,f,body)

@@ -127,7 +127,10 @@ test('Last Chance reel matches engine after every decision, including backward s
   for (let rev = 0; rev <= reel.actions.length; rev++) {
     if (rev) {
       const e = log.actions[rev - 1]
-      const { revision, summary, unit, from, to, target, changed, ...actual } = reel.actions[rev - 1]
+      const { revision, summary, unit, airframe, from, to, target, changed, ...actual } = reel.actions[rev - 1]
+      const plane = unit ? s.registers.air.planes[unit] : undefined
+      assert.equal(airframe?.model, plane?.model)
+      if (plane?.designation) assert.equal(airframe?.designation,plane.designation)
       assert.deepEqual(actual, e)
       assert.equal(revision, rev)
       assert.ok(summary.length)

@@ -291,11 +291,12 @@ function subject(s: Game, entry: LogEntry) {
 function summary(entry: LogEntry): string {
   const { data, name, phase } = entry
   switch (name) {
-    case 'pass': return 'Confirm ' + graph[phase].title
+    case 'pass': return graph[phase].title
     case 'railPlan': return 'Schedule water train for ' + data.turn + '.' + data.stage
     case 'declare': return (data.first === 'axis' ? 'Axis' : 'Commonwealth') + ' moves first'
     case 'select': return 'Select ' + (graph[text(data.segment) as Game['phase']]?.title ?? data.segment)
-    case 'air.assign': return 'Assign ' + titleCase(text(data.mission) ?? 'air mission')
+    case 'air.assign': return data.mission==='recon' ? 'Assign reconnaissance' :
+      'Assign ' + titleCase(text(data.mission) ?? 'air mission').toLowerCase()
     case 'movement.move': return 'Move formation'
     case 'movement.react': return 'React to movement'
     case 'combat.barragePlan': return 'Plan barrage'
@@ -324,13 +325,16 @@ export function compileReel(input: unknown): PackedReel {
         throw new Error('Out-of-sequence action')
       }
       const { unit, from, target } = subject(s, entry)
+      const plane=unit ? s.registers.air.planes[unit] : undefined
+      const airframe=plane && {model:plane.model,designation:plane.designation??titleCase(plane.model.split(':').at(-1)!)}
       const before = s.world!.draws
       runAction(s, { name: entry.name, actor: entry.actor, data: entry.data })
       verifyDice(s, before, entry.dice)
       const changed = index.capture(s)
       const at = location(s, unit)
       const to = at && at !== from ? at : null
-      actions.push({ ...entry, revision, summary: summary(entry), unit, from, to, target: target ?? to, changed })
+      actions.push({ ...entry, revision, summary: summary(entry), unit, ...(airframe && {airframe}),
+        from, to, target: target ?? to, changed })
     } catch (error) {
       throw new Error('Action ' + revision + ' (' + entry.name + ') failed. ' +
         (error instanceof Error ? error.message : String(error)), { cause: error })

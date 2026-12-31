@@ -20,6 +20,8 @@ export interface ReelAction extends LogEntry {
   summary: string
   /** Primary selected counter, airframe or vessel, when one was named. */
   unit: string | null
+  /** Type of the first aircraft named by this order at the time of issue. */
+  airframe?: {model:string, designation:string}
   from: string | null
   to: string | null
   target: string | null
