@@ -4,6 +4,7 @@ import { type BoardOrder, type Focus, landmarks, type Layer, type Piece, type Po
 import { Camera, type Pixel, type Projection } from './camera.ts'
 import { atPoint, center } from './geo.ts'
 import { elevation } from './terrain.ts'
+import type { Placement } from './motion.ts'
 import type { Side } from './reel.ts'
 
 type Brush = CanvasRenderingContext2D
@@ -72,7 +73,7 @@ export class Overlay {
     const hex = hit?.hex ?? this.camera.hit(p.x, p.y)
     return hit ?? (hex ? { hex } : null)
   }
-  draw(pieces: Piece[], layers: Record<Layer, boolean>, order: BoardOrder, focus: Focus, hover: string | null,
+  draw(pieces: Placement[], layers: Record<Layer, boolean>, order: BoardOrder, focus: Focus, hover: string | null,
     progress: number, fallback?: Record<string, Side>) {
     const c = this.brush, camera = this.camera
     c.clearRect(0, 0, camera.width, camera.height)
@@ -82,21 +83,22 @@ export class Overlay {
     this.#reserved = []
     if (fallback) this.#flat(fallback, layers)
     if (layers.labels) this.#regions()
+    const physical=!fallback && camera.pixels>=13
     if (layers.trails) {
-      for (const path of order.history) this.#trace(path, '#fff2c1b5', 2.5, true)
-      if (order.event && order.route.length) this.#order(order, progress)
+      if (!physical) for (const path of order.history) this.#trace(path, '#fff2c1b5', 2.5, true)
+      if (order.event && order.route.length) this.#order(order, progress, physical)
     }
     const final = focus.hex
-    const near = !fallback && camera.pixels >= 13
+    const near=physical
     if (final && !near) this.#halo(final, true)
     if (hover && hover !== final && (!near || camera.pixels < 110)) this.#halo(hover, false)
     const onscreen = pieces.map(piece => {
-      const p = camera.project(piece.x, elevation(piece.hex) + .14, piece.z)
+      const p = camera.project(piece.x, (piece.rise ?? elevation(piece.hex)) + .14, piece.z)
       return { piece, p }
     }).filter(({ p }) => camera.visible(p, p.scale * 1.5)).sort((a, b) => b.p.y - a.p.y)
     if (near) {
       for (const { p, piece } of onscreen) {
-        const k = piece.split ? .59 : 1
+        const k = (piece.size??1)*(piece.split ? .59 : 1)
         const h = Math.max(20, p.scale * k * (piece.kind === 'infantry' ? 1.28 : 1.1))
         const box = { x: p.x, y: p.y - h * .19, w: Math.max(19, p.scale * k * 1.22), h }
         this.hits.push({ ...box, piece, hex: piece.hex })
@@ -174,7 +176,7 @@ export class Overlay {
     c.stroke()
     c.setLineDash([])
   }
-  #order({ event, route }: BoardOrder, progress: number) {
+  #order({ event, route }: BoardOrder, progress: number, physical:boolean) {
     if (!event) return
     const c = this.brush, cam = this.camera, kind = category(event)
     const target = cam.projectHex(route.at(-1)!, .145)
@@ -182,6 +184,7 @@ export class Overlay {
     if (target.scale < 0 || origin.scale < 0) return
     const ink = light[event.actor]
     const airborne = kind === 'air' || kind === 'combat'
+    if (physical && !airborne) return
     if (route.length > 1) {
       if (airborne) {
         const arc = Math.min(122, Math.hypot(target.x - origin.x, target.y - origin.y) * .38)
@@ -215,7 +218,7 @@ export class Overlay {
         }
       }
     }
-    if (!cam.visible(target, target.scale * 1.7)) return
+    if (physical || !cam.visible(target, target.scale * 1.7)) return
     const r = bound(target.scale * .764, 13, 204)
     c.save()
     c.translate(target.x, target.y)

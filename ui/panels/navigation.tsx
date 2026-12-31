@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks'
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { cells } from '../../src/world/map.ts'
 import { bound, categories, kindName, modes, sideName, sides, titleAction, type Category, type Mode } from '../archive.ts'
 import { human, locationName, onBoard, placeName, terrainName } from '../board.ts'
@@ -8,7 +8,18 @@ import type { ReelUnit, Side } from '../reel.ts'
 import { fmt, orderText, stamp } from '../transport.tsx'
 import { Entry, IconBadge, Pages, UnitEntry } from './common.tsx'
 
+function useTypingTarget(active: boolean) {
+  const input = useRef<HTMLInputElement>(null)
+  useLayoutEffect(()=>{
+    if (active && input.current) {
+      input.current.focus({preventScroll:true})
+      input.current.select()
+    }
+  },[active])
+  return input
+}
 export function Time({p}: Props) {
+  const input=useTypingTarget(true)
   const {archive, frame, rev, last} = p
   const {stages} = archive.reel
   const [turn,setTurn] = useState(frame.turn)
@@ -36,7 +47,7 @@ export function Time({p}: Props) {
       </div>
     </div>
     <form class="section" onSubmit={e=>{e.preventDefault();jump(+number)}}>
-      <label>Action number<input autoFocus inputMode="numeric" type="number" required step={1} min={0} max={last} value={number}
+      <label>Action number<input ref={input} inputMode="numeric" type="number" required step={1} min={0} max={last} value={number}
         onFocus={e=>e.currentTarget.select()} onInput={e=>set(e.currentTarget.value)}/></label>
       <button class="primary wide" disabled={!number || +number>last || +number<0 || !Number.isInteger(+number)}>Inspect action<Icon name="arrow" size={16}/></button>
       <p class="note">Enter 0 for deployment or 1–{fmt(last)} to see the position immediately after that decision.</p>
@@ -79,10 +90,11 @@ const places = [...cells].filter(([id])=>placeName(id)).map(([id])=>id).sort((a,
 function SearchBox({value,set,hint,auto=false,accept}: {
   value:string, set:(s:string)=>void, hint:string, auto?:boolean, accept?:()=>void
 }) {
+  const input=useTypingTarget(auto)
   return <div class="searchbox"><Icon name="search" size={17}/>
-    <input autoFocus={auto} autoComplete="off" autoCapitalize="off" placeholder={hint} aria-label={hint} value={value}
+    <input ref={input} autoComplete="off" autoCapitalize="off" placeholder={hint} aria-label={hint} value={value}
       onKeyDown={e=>{if(e.key==='Enter' && !e.isComposing) accept?.()}} onInput={e=>set(e.currentTarget.value)}/>
-    {!!value && <Tool icon="close" title="Clear" size={14} action={()=>set('')}/>}</div>
+    {!!value && <Tool icon="close" title="Clear" size={14} action={()=>{set('');input.current?.focus()}}/>}</div>
 }
 export function Search({ p }: Props) {
   const { archive,frame } = p
@@ -100,7 +112,7 @@ export function Search({ p }: Props) {
       const rank = q ? score(id,locationName(id)) : 1
       if (!rank) continue
       const cell=cells.get(id)!
-      result.push({name:locationName(id),rank:rank+.1,sub:id+' · '+terrainName[cell.terrain],action:()=>p.selectHex(id)})
+      result.push({name:locationName(id),rank:rank+(q?.1:0),sub:id+' · '+terrainName[cell.terrain],action:()=>p.selectHex(id)})
     }
     if (type==='units' || type==='all') for (const u of frame.units) {
       const n=u.masked ? 0 : archive.ordered(u.id)

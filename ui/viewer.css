@@ -299,6 +299,8 @@ html,body { margin:0; padding:0 }
 #drawer .dispatch { background:#0a171d66; padding:10px 12px; color:#e4e7dc; margin:12px 0 0; font-size:13px; border-radius:8px; line-height:1.45 }
 #drawer .dispatch small { color:var(--glow); letter-spacing:.04em; margin-bottom:3px }
 #drawer .section { border-top:1px solid var(--panel-line); margin:15px 0 0; padding:15px 0 0 }
+#drawer .stack-group { display:flex; flex-direction:column }
+#drawer .section.first { order:-1 }
 #drawer .subhead { display:flex; align-items:center; justify-content:space-between; margin:0 0 10px; gap:5px }
 #drawer .subhead:not(:first-child) { margin-top:13px }
 #drawer .section small { color:var(--glow); font-size:10px; letter-spacing:.12em }

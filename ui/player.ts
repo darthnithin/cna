@@ -63,7 +63,7 @@ export class Player {
       const loss = this.frame.units.find(u => !u.masked && (before.get(u.id)?.toe ?? 0) > u.toe && onBoard(u.hex))
       if (loss) route.push(loss.hex)
     }
-    const figures = pieces(this.groups, this.lens, id ?? event?.unit, this.model)
+    const figures = pieces(this.groups, this.lens, id ?? event?.unit, this.model, this.focus)
     return { frame: this.frame, layers: this.layers, focus: this.focus, pieces: figures, order: { event, route, history }, reduced: this.reduced }
   }
   repaint(scene = false) {
@@ -92,12 +92,14 @@ export class Player {
   }
   open(drawer: Drawer) {
     this.stop()
+    this.clean=false
     const same = this.drawer === drawer
     this.#clear()
     if (!same) this.drawer = drawer
     this.repaint(true)
   }
   popup(menu: Menu) {
+    this.clean=false
     this.menu = this.menu === menu ? undefined : menu
     this.repaint()
   }
@@ -121,7 +123,7 @@ export class Player {
     if (lens !== 'all' && lens !== 'ground') this.field?.theater()
   }
   showAt(lens: 'air' | 'fleet', model: string) {
-    this.lens = lens
+    this.focus = { ...this.focus, domain:lens }
     this.model = model
     this.repaint(true)
     if (this.focus.hex) this.field?.inspect(this.focus.hex, true)
@@ -145,13 +147,18 @@ export class Player {
     if (this.clean) { this.clean = false; this.repaint(); return }
     if (!hit) { this.close(); return }
     if (hit.piece?.unit) this.selectUnit(hit.piece.unit)
+    else if (hit.piece?.kind==='fighter' || hit.piece?.kind==='ship') {
+      this.selectHex(hit.hex)
+      this.showAt(hit.piece.kind==='fighter'?'air':'fleet',hit.piece.model!)
+    }
     else this.selectHex(hit.hex)
   }
   selectHex(hex: string) {
+    if (!onBoard(hex)) return
     this.stop()
     this.#clear()
     this.drawer = 'stack'
-    this.focus = onBoard(hex) ? { hex } : {}
+    this.focus = { hex, domain: this.lens==='air'||this.lens==='fleet'||this.lens==='supply'?this.lens:undefined }
     this.repaint(true)
     this.field?.inspect(hex, false)
   }
@@ -180,7 +187,7 @@ export class Player {
     this.following = true
     this.routeMode = false
     this.repaint(true)
-    if (this.focus.hex) this.field?.inspect(this.focus.hex, !!this.focus.unit)
+    if (this.focus.hex) this.field?.inspect(this.focus.hex, !!this.focus.unit || !!this.model)
     else this.field?.direct(this.view.order.route, 1, false)
   }
   followRoute() {
@@ -290,6 +297,7 @@ export class Player {
     if (e.altKey || e.ctrlKey || e.metaKey) return
     if (e.key === 'Escape') { this.close(); return }
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return
+    if (e.key === ' ' && e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return
     switch (e.key.toLowerCase()) {
       case ' ': this.togglePlay(); break
       case 'arrowright': case 'arrowleft':

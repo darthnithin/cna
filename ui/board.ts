@@ -42,12 +42,15 @@ export interface Piece extends Point {
   variant: string
   nation: Nation
   unit?: ReelUnit
+  model?: string
+  name?: string
   count: number
   split: boolean
 }
 export interface Focus {
   hex?: string
   unit?: string
+  domain?: 'air' | 'fleet' | 'supply'
 }
 /** Tabletop headings are illustrative. Keep the portrait camera about
  * forty degrees ahead of a vehicle's broadside on either side of the line. */
@@ -70,14 +73,17 @@ export function stacks(f: Frame) {
 }
 export function aircraftCount(a: AirGroup[]) { return a.reduce((n, x) => n + x.count, 0) }
 const kinds: Record<UnitKind, MiniatureKind> = {
-  armor: 'tank', gun: 'artillery', infantry: 'infantry', raider: 'infantry', recce: 'truck', truck: 'truck',
+  armor: 'tank', gun: 'artillery', infantry: 'infantry', raider: 'infantry', recce: 'infantry', truck: 'truck',
   recovery: 'truck', hq: 'hq', other: 'infantry', sgsu: 'hq', engineer: 'infantry',
 }
 export function modelKind(u: ReelUnit, weapon?: string): MiniatureKind {
   if (!weapon && (u.kind === 'hq' || u.kind === 'sgsu')) return 'hq'
   const eq = u.equipment.find(e => e.weapon === weapon) ?? u.equipment[0]
   if (eq?.type === 'tank') return 'tank'
+  if (eq?.type === 'recce' || eq?.weapon==='armoured-car') return 'scout'
+  if (u.kind==='recce' && /camel/i.test(u.name)) return 'camel'
   if (eq?.type === 'anti-air' || eq?.type === 'artillery' || eq?.type === 'anti-tank') return 'artillery'
+  if (u.kind==='recce' && u.motorized) return u.italian ? 'truck' : 'scout'
   return u.kind === 'armor' && !u.toe && !u.masked ? 'hq' : kinds[u.kind]
 }
 export function nationOf(s: Side, unit?: ReelUnit, model = ''): Nation {
@@ -105,11 +111,13 @@ function lead(s: Stack, focus?: string | null) {
 
 /** One figure represents one side's stack in a hex. The inspector retains
  * every counter. Two sides occupying a hex get separate half-size figures. */
-export function pieces(groups: Stack[], lens: Lens, focus?: string | null, chosen?: string) {
+export function pieces(groups: Stack[], base: Lens, focus?: string | null, chosen?: string, selected?: Focus) {
   const visible: Piece[] = []
   const used = new Map<string, Piece>()
   for (const s of groups) {
     if (!onBoard(s.hex)) continue
+    const here = selected?.hex===s.hex
+    const lens=here && selected.domain ? selected.domain : base
     const { x, z } = center(s.hex)
     let kind: MiniatureKind | undefined, unit: ReelUnit | undefined, count = 0
     const rep = lead(s, focus)
@@ -131,13 +139,16 @@ export function pieces(groups: Stack[], lens: Lens, focus?: string | null, chose
     if (!kind && lens === 'all' && s.depots.length) { kind = 'depot'; count = s.depots.length }
     if (!kind) continue
     const equipment = unit?.equipment.find(e => e.weapon === chosen && unit?.id === focus) ?? unit?.equipment[0]
-    const flight = s.air.find(g => g.model === chosen) ?? s.air.reduce<AirGroup | undefined>(
+    const flight = (here ? s.air.find(g => g.model === chosen) : undefined) ?? s.air.reduce<AirGroup | undefined>(
       (best, g) => !best || g.count > best.count ? g : best, undefined)
+    const ship=(here ? s.fleet.find(v=>v.id===chosen) : undefined) ?? s.fleet[0]
     const type = kind === 'fighter' ? flight?.model : equipment?.weapon
     const variant = type?.split(':').at(-1) ??
-      (kind === 'ship' ? (s.fleet.find(v=>v.id===chosen) ?? s.fleet[0])?.name : kind === 'truck' ? unit?.name.split(' ')[0].toLowerCase() : '') ?? ''
+      (kind === 'ship' ? ship?.name : kind === 'truck' ? unit?.name.split(' ')[0].toLowerCase() : '') ?? ''
     const nation = nationOf(s.side, unit, type)
-    const p: Piece = { x, z, hex: s.hex, side: s.side, kind, variant, nation, unit, count, split: false }
+    const model = kind === 'ship' ? ship?.id : type
+    const name = kind === 'ship' ? ship?.name : kind === 'fighter' ? flight?.designation : unit?.name
+    const p: Piece = { x, z, hex: s.hex, side: s.side, kind, variant, nation, unit, count, split: false, model, name }
     const other = used.get(s.hex)
     if (other) {
       p.split = other.split = true

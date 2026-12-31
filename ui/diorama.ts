@@ -1,7 +1,9 @@
 import * as THREE from 'three'
 import { bound } from './archive.ts'
 import { type BoardOrder, type Layer, type Piece, yawOffset } from './board.ts'
-import { Camera, mix } from './camera.ts'
+import { Camera } from './camera.ts'
+import { Traces } from './traces.ts'
+import type { Placement } from './motion.ts'
 import { center } from './geo.ts'
 import { miniature, type MiniatureKind } from './miniatures.ts'
 import type { Side } from './reel.ts'
@@ -9,6 +11,7 @@ import { elevation, terrain } from './terrain.ts'
 
 const sizes: Record<MiniatureKind, number> = {
   tank: 1.16, infantry: .76, truck: 1.08, artillery: 1.18, fighter: 1.26, ship: 1.38, hq: .94, depot: .96,
+  scout:1.08, camel:1.01,
 }
 const tau = Math.PI * 2
 const baseY = .026, cap = .095
@@ -47,17 +50,46 @@ function plinth(side: Side) {
   return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .58, metalness: .15 }))
 }
 
-function contactShadow(vehicle = false) {
+function contactShadow() {
   const size = 96, data = new Uint8Array(size * size * 4)
   for (let i = 0; i < size * size; i++) {
     const d = Math.hypot((i % size + .5) / size - .5, (Math.floor(i / size) + .5) / size - .5)
-    data[i * 4 + 3] = Math.round((vehicle?135:116) * (1 - bound((d - .249) / .208, 0, 1)) ** 2)
+    data[i * 4 + 3] = Math.round(116 * (1 - bound((d - .249) / .208, 0, 1)) ** 2)
   }
   const map = new THREE.DataTexture(data, size, size)
   map.magFilter = THREE.LinearFilter
   map.needsUpdate = true
-  return new THREE.Mesh(new THREE.PlaneGeometry(vehicle ? 1.21 : 1.96, vehicle ? .654 : 1.96).rotateX(-Math.PI / 2),
+  return new THREE.Mesh(new THREE.PlaneGeometry(1.96, 1.96).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
+}
+
+// Bake a small contact map from each actual model. The bottom of a tyre,
+// a boot sole and a track shoe should all meet the enamel in the right place.
+function footprint(g: THREE.BufferGeometry) {
+  const n=72, data=new Uint8Array(n*n*4), pos=g.getAttribute('position')
+  const step=1.16/n
+  for(let i=0;i<pos.count;i++){
+    const y=pos.getY(i)
+    if(y>.19)continue
+    const x0=n/2+pos.getX(i)/step,z0=n/2-pos.getZ(i)/step
+    const radius=3.38+y*27, dark=163*(1-y/.19)
+    for(let z=Math.max(0,Math.ceil(z0-radius));z<=Math.min(n-1,z0+radius);z++)
+      for(let x=Math.max(0,Math.ceil(x0-radius));x<=Math.min(n-1,x0+radius);x++) {
+        const offset=(z*n+x)*4
+        const t=Math.max(0,1-((x-x0)**2+(z-z0)**2)/radius**2)
+        data[offset]=39
+        data[offset+1]=26
+        data[offset+2]=16
+        data[offset+3]=Math.max(data[offset+3],Math.round(t*t*dark))
+      }
+  }
+  const map=new THREE.DataTexture(data,n,n)
+  map.magFilter=THREE.LinearFilter
+  map.minFilter=THREE.LinearMipmapLinearFilter
+  map.generateMipmaps=true
+  map.needsUpdate=true
+  return new THREE.Mesh(new THREE.PlaneGeometry(1.16,1.16).rotateX(-Math.PI/2),
+    new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
 }
 
 /** Each geometry is allocated once, shared by every visible instance and
@@ -91,35 +123,27 @@ class Figures {
     obj.scale.setScalar(size)
     obj.updateMatrix()
     batch.setMatrixAt(batch.count++, obj.matrix)
+    return batch.geometry
   }
-  draw(pieces: Piece[], camera: Camera, order: BoardOrder, progress: number) {
+  draw(pieces: Placement[], camera: Camera) {
     for (const m of this.#batches.values()) m.count = 0
-    const event = order.event
     for (const piece of pieces) {
       const { kind, side, hex } = piece
-      let { x, z } = piece
-      let y = elevation(hex), heading = (side === 'axis' ? 0 : Math.PI) + yawOffset(hex)
-      if (progress < 1 && event?.to === hex && piece.unit?.id === event.unit && order.route.length > 1) {
-        const t = progress * (order.route.length - 1), i = Math.floor(t)
-        const a = center(order.route[i]), b = center(order.route[i + 1])
-        x = mix(a.x, b.x, t - i)
-        z = mix(a.z, b.z, t - i)
-        y = mix(elevation(order.route[i]), elevation(order.route[i + 1]), t - i) + .12 * Math.sin((t - i) * Math.PI)
-        const angle = Math.atan2(a.z - b.z, b.x - a.x)
-        heading += Math.atan2(Math.sin(angle - heading), Math.cos(angle - heading)) * Math.min(1, (1 - progress) * 6)
-      }
+      const { x, z } = piece
+      const y = piece.rise ?? elevation(hex)
+      const heading = piece.yaw ?? ((side === 'axis' ? 0 : Math.PI) + yawOffset(hex))
       const p = camera.project(x, y, z)
       if (!camera.visible(p, p.scale * 1.8) || camera.pixels < 13) continue
-      const s = (piece.split ? .59 : 1) * bound(1.24 - p.scale / 260, 1, 1.17)
+      const s = (piece.size ?? 1) * (piece.split ? .59 : 1) * bound(1.24 - p.scale / 260, 1, 1.17)
       this.#add('ao', contactShadow, x + .03 * s, y + .022, z + .035 * s, 0, s)
       this.#add(side, () => plinth(side), x, y + baseY, z, 0, s)
       const { variant, nation } = piece
       const size = variant === 'cv-33-l3-35' ? .847 : sizes[kind]
-      if ((kind==='tank' || kind==='truck' || kind==='artillery') && p.scale>32) {
-        this.#add('ao-contact', () => contactShadow(true), x, y + baseY + (cap + .003) * s, z, heading,Math.min(1,size) * s)
-      }
-      this.#add(nation + '/' + kind + '/' + variant, () => miniature(kind, side, variant, nation).children[0] as THREE.Mesh,
+      const key = nation + '/' + kind + '/' + variant
+      const shape = this.#add(key, () => miniature(kind, side, variant, nation).children[0] as THREE.Mesh,
         x, y + baseY + cap * s, z, heading, size * s)
+      if (p.scale>45) this.#add('ao:'+key,()=>footprint(shape),
+        x, y + baseY + (cap + .003) * s, z, heading,size * s)
     }
     for (const m of this.#batches.values()) {
       m.visible = m.count !== 0
@@ -133,6 +157,7 @@ export class Diorama {
   readonly scene = new THREE.Scene()
   readonly #land = terrain()
   readonly #figures = new Figures()
+  readonly #traces = new Traces()
   #last?: Piece[]
   readonly #sun = new THREE.DirectionalLight(0xffe9c9, 2.36)
   readonly #selection = new THREE.Mesh(
@@ -160,7 +185,7 @@ export class Diorama {
     this.#control.frustumCulled = false
     const bounce = new THREE.DirectionalLight(0xffefd8,.57)
     bounce.position.set(24,12,37)
-    this.scene.add(sky, sun, sun.target, bounce, this.#land.group, this.#figures.group, this.#control, this.#selection)
+    this.scene.add(sky, sun, sun.target, bounce, this.#land.group, this.#figures.group, this.#control, this.#selection, this.#traces.group)
   }
   control(ownership: Record<string, Side>) {
     const hexes = this.#control
@@ -178,7 +203,7 @@ export class Diorama {
     this.renderer.setPixelRatio(dpi)
     this.renderer.setSize(camera.width, camera.height, false)
   }
-  draw(camera: Camera, pieces: Piece[], layers: Record<Layer, boolean>, order: BoardOrder, progress: number, selection?:string) {
+  draw(camera: Camera, pieces: Placement[], layers: Record<Layer, boolean>, order: BoardOrder, progress: number, selection?:string) {
     if (pieces !== this.#last) {
       this.#land.clearBases(pieces.map(p=>p.hex))
       this.#last=pieces
@@ -192,7 +217,8 @@ export class Diorama {
     c.left = c.bottom = -size
     c.top = c.right = size
     c.updateProjectionMatrix()
-    this.#figures.draw(pieces, camera, order, progress)
+    this.#figures.draw(pieces, camera)
+    this.#traces.draw(order,camera.pixels,progress,layers.trails)
     this.#land.grid.visible = layers.grid
     this.#land.routes.visible = layers.routes
     this.#control.visible = layers.control

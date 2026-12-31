@@ -1,6 +1,7 @@
 import { bound, sideName } from './archive.ts'
 import { type BoardOrder, type Focus, type Layer, locationName, onBoard, type Piece, yawOffset } from './board.ts'
 import { Camera, ease, type Pixel, type Pose } from './camera.ts'
+import { movingPieces } from './motion.ts'
 import { Diorama } from './diorama.ts'
 import { Overlay, type Hit } from './overlay.ts'
 import type { Frame } from './reel.ts'
@@ -119,12 +120,13 @@ export class Field {
       if (progress === 1) this.#transition = undefined
       this.#dirty = true
     }
+    const placed=movingPieces(pieces,order,progress)
     if (moved || this.#dirty) {
       this.#needle.style.transform = 'rotate(' + cam.pose.bearing + 'deg)'
-      this.world?.draw(cam, pieces, layers, order, progress, focus.hex)
+      this.world?.draw(cam, placed, layers, order, progress, focus.hex)
       this.#dirty = false
     }
-    this.overlay.draw(pieces, layers, order, focus, this.#hover, progress, this.world ? undefined : frame.control)
+    this.overlay.draw(placed, layers, order, focus, this.#hover, progress, this.world ? undefined : frame.control)
     if (cam.flight || this.#transition) this.request()
   }
 
@@ -189,7 +191,7 @@ export class Field {
     const { piece, hex } = hit, name = locationName(hex)
     const tip = this.#tip
     this.#hover = hex
-    const who = piece?.unit?.name ?? (piece ? piece.kind === 'depot' ? 'Supply' :
+    const who = piece?.name ?? (piece ? piece.kind === 'depot' ? 'Supply' :
       piece.kind === 'fighter' ? 'Aircraft' : piece.kind === 'ship' ? 'Fleet' : 'Ground' : '')
     tip.replaceChildren()
     const badge = document.createElement('strong')

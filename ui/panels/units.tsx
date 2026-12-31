@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks'
 import { cells } from '../../src/world/map.ts'
 import { commodities, kindName, nextIndex, sideName, signed, sides, titleAction, type Change } from '../archive.ts'
-import { aircraftCount, human, locationName, onBoard, placeName, terrainName } from '../board.ts'
+import { aircraftCount, human, locationName, modelKind, nationOf, onBoard, placeName, terrainName } from '../board.ts'
 import { Icon, Tool } from '../icons.tsx'
+import { shipClass } from '../miniatures/craft.ts'
 import type { Props } from '../player.ts'
 import type { ReelUnit } from '../reel.ts'
 import { fmt, stamp } from '../transport.tsx'
@@ -50,8 +51,9 @@ function Affiliation({ p, u }: Props & { u: ReelUnit }) {
   </Rows>
 }
 function Equipment({p,u}: Props & {u:ReelUnit}) {
-  if (!u.equipment.length) return null
-  const selected = p.model ?? u.equipment[0].weapon
+  const scout=modelKind(u,p.model)==='scout'
+  if (!u.equipment.length && !scout) return null
+  const selected = p.model ?? u.equipment[0]?.weapon
   return <Rows title="Equipment" extra={<span class="faint">TOE points</span>}>
     {u.equipment.map(e=><Entry key={e.weapon} title={e.name} sub={human(e.type)}
       active={selected === e.weapon}
@@ -60,6 +62,8 @@ function Equipment({p,u}: Props & {u:ReelUnit}) {
       tooltip={'Show ' + e.name + ' on map'}
       action={()=>{ p.model=e.weapon; p.repaint(true); p.centerSelection() }}/>)}
     {u.equipment.length>1 && <p class="note">Select equipment to change the representative miniature.</p>}
+    {scout && <p class="note">Representative scout · {({it:'AB 41',de:'Sd.Kfz. 222',cw:'Rolls-Royce'})[nationOf(u.side,u)]} silhouette.
+      The record does not specify the chassis.</p>}
   </Rows>
 }
 export function Unit({p}: Props) {
@@ -114,11 +118,19 @@ export function Unit({p}: Props) {
 
 export function Hex({p}: Props) {
   const hex = p.focus.hex!, cell = cells.get(hex), groups = p.groups.filter(g=>g.hex===hex)
+  const domain = p.focus.domain
+  const air = groups.flatMap(g=>g.air).find(a=>a.model===p.model)
+  const ship = groups.flatMap(g=>g.fleet).find(a=>a.id===p.model)
   const control = p.frame.control[hex]
   const notes = [cell?.country && human(cell.country), cell && terrainName[cell.terrain], cell?.port && 'Port',
-    cell?.coastal && 'Coast', cell?.settlement && human(cell.settlement)]
+    cell?.coastal && 'Coast', cell?.settlement && cell.terrain!=='city' && human(cell.settlement)]
   return <>
-    <h2>{locationName(hex)}</h2>
+    {air || ship ? <div class={'identity '+(air??ship)!.side}>
+      <IconBadge side={(air??ship)!.side} icon={air?'air':'fleet'}/>
+      <div><small>{air?air.count+' · '+human(air.kind):shipClass(ship!.name)}</small>
+        <h2>{air?.designation ?? ship?.name}</h2></div>
+    </div> : <h2>{locationName(hex)}</h2>}
+    {(air||ship) && <p>{locationName(hex)}</p>}
     <p class="formation-name">{[placeName(hex) && hex, ...notes].filter(Boolean).join(' · ')}</p>
     {control && <p class="pin-row"><span class={'mark '+control}/>{sideName[control]} control</p>}
     {!groups.length && <Rows><p class="note">No forces visible here.</p></Rows>}
@@ -127,22 +139,22 @@ export function Hex({p}: Props) {
       if (!g) return null
       const { units, air, fleet, depots } = g
       const detail = p.side && side!==p.side
-      return <div class={side} key={side}>
+      return <div class={'stack-group '+side} key={side}>
         {!!units.length && <Rows title={sideName[side]+' · '+units.length+' on land'}
           extra={!detail && <span class="faint">{fmt(units.reduce((n,u)=>n+u.toe,0))} TOE</span>}>
           <Pages list={units} render={u=><UnitEntry p={p} u={u} key={u.id}/>} size={8}/>
         </Rows>}
-        {depots.map(d=><Rows key={d.id} title={sideName[side]+' · '+human(d.kind)} extra={<Icon name="supply" size={15}/>}>
+        {depots.map(d=><Rows key={d.id} className={domain==='supply'?'first':''} title={sideName[side]+' · '+human(d.kind)} extra={<Icon name="supply" size={15}/>}>
           {d.masked ? <p class="note">Contents hidden</p> : <StockGrid after={d.stock} before={p.before.depots.find(o=>o.id===d.id)?.stock}/>}
         </Rows>)}
-        {!!air.length && <Rows title={sideName[side]+' · '+aircraftCount(air)+' aircraft'}>
+        {!!air.length && <Rows className={domain==='air'?'first':''} title={sideName[side]+' · '+aircraftCount(air)+' aircraft'}>
           {air.map(a=><Entry title={a.designation} sub={human(a.kind)+(a.airborne?' · On mission':' · Based here')}
             value={<span class="amount">{a.count}</span>} icon={<IconBadge side={side} icon="air"/>}
-            active={p.model===a.model && p.lens==='air'} action={()=>p.showAt('air',a.model)}/>)}
+            active={p.model===a.model && domain==='air'} action={()=>p.showAt('air',a.model)}/>)}
         </Rows>}
-        {!!fleet.length && <Rows title={sideName[side]+' · '+fleet.length+' ships'}>
-          {fleet.map(v=><Entry key={v.id} title={v.name} icon={<IconBadge side={side} icon="fleet"/>}
-            active={p.model===v.id && p.lens==='fleet'} action={()=>p.showAt('fleet',v.id)}/>)}
+        {!!fleet.length && <Rows className={domain==='fleet'?'first':''} title={sideName[side]+' · '+fleet.length+' ships'}>
+          {fleet.map(v=><Entry key={v.id} title={v.name} sub={shipClass(v.name)} icon={<IconBadge side={side} icon="fleet"/>}
+            active={p.model===v.id && domain==='fleet'} action={()=>p.showAt('fleet',v.id)}/>)}
         </Rows>}
       </div>
     })}
