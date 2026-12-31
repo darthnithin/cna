@@ -185,6 +185,16 @@ test('an invalid order after many rolls restores the complete board, receipts an
       assert.deepStrictEqual(m.snapshot(),before)
       assert.deepStrictEqual(m.log(),receipts)
     }
+    if (m.length === 67) {
+      // Syntactically valid and in phase, but the second leg is illegal.
+      // Exercise rule rollback separately from rejecting malformed input.
+      const bad = { actor, name, data:{ ...data, path:[...data.path, 'E9999'] } }
+      const before = m.snapshot(), receipts = m.log()
+      assert.equal(m.validate(bad).ok, false)
+      assert.throws(() => m.submit(bad))
+      assert.deepStrictEqual(m.snapshot(), before)
+      assert.deepStrictEqual(m.log(), receipts)
+    }
     m.submit({actor,name,data})
   }
   assert.deepEqual(m.log().actions,log.actions.slice(0,100))
@@ -195,6 +205,29 @@ test('an invalid order after many rolls restores the complete board, receipts an
   }
   assert.deepStrictEqual(m.snapshot(),resumed.snapshot())
   assert.deepEqual(m.log().actions,log.actions.slice(0,105))
+})
+
+test('long uninterrupted play, alternative orders and preview reads conserve every receipt', () => {
+  const log = JSON.parse(readFileSync(new URL('../examples/last-chance.json',import.meta.url),'utf8'))
+  const m = createMatch(log.options)
+  const ports = { axis:m.port('axis'), cw:m.port('cw') }
+  for (const { actor, name, data } of log.actions.slice(0, 260)) {
+    const order = { actor, name, data }
+    if ([223, 231, 247].includes(m.length)) {
+      const before = m.snapshot(), receipts = m.log()
+      const view = ports.axis.view(), status = ports.cw.status()
+      assert.deepEqual(m.validate(order), { ok: true })
+      assert.deepEqual(m.snapshot(), before)
+      assert.deepEqual(m.log(), receipts)
+      assert.deepEqual(ports.axis.view(), view)
+      assert.deepEqual(ports.cw.status(), status)
+      assert.equal(m.validate({ actor, name:'pass', data:{ extra:true } }).ok, false)
+      assert.deepEqual(m.validate(order), { ok: true })
+    }
+    m.submit(order)
+  }
+  assert.deepEqual(m.log().actions, log.actions.slice(0, 260))
+  assert.deepEqual(m.snapshot(), replay(m.log()).snapshot())
 })
 
 test('reads during a prepared transition expose only the committed revision, including moves and dice', () => {

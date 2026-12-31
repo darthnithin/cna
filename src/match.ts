@@ -78,9 +78,13 @@ export class Match {
   readonly #setupDice: number[]
   readonly #history: LogEntry[] = []
   // A committed position is represented by the board, or by its private
-  // checkpoint plus at most 31 receipts while a validated order is pending.
+  // checkpoint plus at most 127 receipts while a validated order is pending.
   #state?: Game
   #checkpoint?: { revision: number, state: Game }
+  // Amortize whole-board copies during sustained play. After any restore
+  // (including a read of the committed position during a preview), return
+  // to short intervals for callers exploring several alternatives.
+  #interval = 32
   #prepared?: { action: ParsedAction, state: Game, before: ReturnType<typeof stamp>, draws: number }
 
   constructor(config: Config = {}) {
@@ -91,8 +95,10 @@ export class Match {
   #restore() {
     const { revision, state } = this.#checkpoint!
     this.#checkpoint = undefined
+    this.#interval = 8
     for (let i = revision; i < this.length; i++) {
       const { actor, name, data } = this.#history[i]
+      indexRosters(state)
       runAction(state, { actor, name, data })
     }
     return state
@@ -120,8 +126,10 @@ export class Match {
   // failure discard the entire draft, including any debits and die rolls.
   #apply(run: () => void) {
     const s = this.#current
-    if (!this.#checkpoint || this.length - this.#checkpoint.revision >= 32)
+    if (!this.#checkpoint || this.length - this.#checkpoint.revision >= this.#interval) {
+      if (this.#checkpoint) this.#interval = Math.min(128, 2 * this.#interval)
       this.#checkpoint = { revision: this.length, state: copyGame(s) }
+    }
     try { run() } catch (error) {
       this.#state = this.#restore()
       throw error
